@@ -3,7 +3,9 @@
 // last always there and a gap where pages are left out, and Next. The page is the model, counted
 // from 1, which the page keeps in its address beside the list's search and order. Past `jumpFrom`
 // pages, a box goes straight to one, held to the pages there are. With one page it shows nothing.
-// It is navigation, named by `label`, and the page shown is marked as the current one.
+// It is navigation, named by `label`, and the page shown is marked as the current one. On a
+// phone's width it keeps to one line: Previous and Next show their icons alone, still named by
+// their words, and the page numbers make way for where the list stands ("Page 3 of 20").
 import { computed, ref, useId } from 'vue'
 import {
   PaginationEllipsis,
@@ -28,6 +30,8 @@ const props = withDefaults(
     previousLabel?: string
     nextLabel?: string
     jumpLabel?: string
+    /** Where the list stands, shown in place of the page numbers on a phone's width. */
+    positionText?: (page: number, count: number) => string
   }>(),
   {
     label: 'Pages',
@@ -36,6 +40,7 @@ const props = withDefaults(
     previousLabel: 'Previous',
     nextLabel: 'Next',
     jumpLabel: 'Go to page',
+    positionText: (page: number, count: number) => `Page ${String(page)} of ${String(count)}`,
   },
 )
 
@@ -76,12 +81,14 @@ function jump(): void {
       <li>
         <PaginationPrev class="kit-pagination__button" :aria-label="previousLabel">
           <slot name="previous-icon"><KitGlyph name="previous" /></slot>
-          {{ previousLabel }}
+          <span class="kit-pagination__word">{{ previousLabel }}</span>
         </PaginationPrev>
       </li>
+      <li class="kit-pagination__position">{{ positionText(page, pageCount) }}</li>
       <li
         v-for="(item, index) in items"
         :key="item.type === 'page' ? `page-${String(item.value)}` : `gap-${String(index)}`"
+        class="kit-pagination__item"
       >
         <PaginationListItem
           v-if="item.type === 'page'"
@@ -94,7 +101,7 @@ function jump(): void {
       </li>
       <li>
         <PaginationNext class="kit-pagination__button" :aria-label="nextLabel">
-          {{ nextLabel }}
+          <span class="kit-pagination__word">{{ nextLabel }}</span>
           <slot name="next-icon"><KitGlyph name="next" /></slot>
         </PaginationNext>
       </li>
@@ -182,6 +189,31 @@ function jump(): void {
     justify-content: center;
     min-width: var(--kit-space-lg);
     color: var(--kit-text-muted);
+  }
+
+  /* Where the list stands, which shows only in place of the page numbers on a phone. */
+  .kit-pagination__position {
+    display: none;
+    padding-inline: var(--kit-space-xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* A phone's width keeps it to one line, as a row of numbers would wrap Next onto a second. */
+  @media (width < 30rem) {
+    .kit-pagination__word,
+    .kit-pagination__item {
+      display: none;
+    }
+
+    .kit-pagination__position {
+      display: list-item;
+      list-style: none;
+    }
+
+    .kit-pagination__list .kit-pagination__button {
+      padding: 0;
+    }
   }
 
   .kit-pagination__jump {

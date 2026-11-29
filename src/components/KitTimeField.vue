@@ -7,7 +7,7 @@
 import { computed } from 'vue'
 import type { TimeValue } from 'reka-ui'
 import { TimeFieldInput, TimeFieldRoot } from 'reka-ui'
-import { hourWords, localLocale, readTime, writeTime } from './dates'
+import { localLocale, partAttrs, partText, readTime, writeTime } from './dates'
 
 const props = withDefaults(
   defineProps<{
@@ -87,10 +87,9 @@ const maxValue = computed(() => readTime(props.max))
           v-else
           :part="segment.part"
           class="kit-date-field__part"
-          v-bind="hourWords(segments, segment)"
-          :aria-invalid="invalid || undefined"
+          v-bind="partAttrs(segments, segment, invalid)"
         >
-          {{ segment.value }}
+          {{ partText(segment) }}
         </TimeFieldInput>
       </template>
     </span>

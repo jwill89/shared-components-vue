@@ -54,6 +54,18 @@ describe('KitPagination', () => {
     expect(await axeFindings(wrapper)).toEqual([])
   })
 
+  it('says where the list stands, for a phone’s width, and names Previous and Next by their words', async () => {
+    const { wrapper } = page(20, 3)
+    await nextTick()
+    // Shown only on a phone's width, where the numbers make way for it (e2e/navigation.spec.ts).
+    expect(wrapper.get('.kit-pagination__position').text()).toBe('Page 3 of 20')
+    expect(wrapper.findAll('.kit-pagination__word').map((word) => word.text())).toEqual([
+      'Previous',
+      'Next',
+    ])
+    expect(wrapper.findAll('.kit-pagination__item').length).toBeGreaterThan(0)
+  })
+
   it('moves by its buttons, and can’t go before the first page or past the last', async () => {
     const { wrapper, shown } = page(3)
     await nextTick()

@@ -186,6 +186,10 @@ test('the third wave’s pieces never send the page sideways on a phone', async 
   await page.setViewportSize({ width: 375, height: 800 })
   await page.goto('/#work')
   await expect(work(page).getByRole('group', { name: 'Signing ends', exact: true })).toBeVisible()
+  // A row's words stay whole on one line, its Up and Down wrapping under them instead.
+  const words = work(page).locator('.kit-reorder-list__content').first()
+  const line = await words.evaluate((element) => parseFloat(getComputedStyle(element).lineHeight))
+  expect((await words.boundingBox())?.height).toBeLessThanOrEqual(line * 1.1)
   const widths = await page.evaluate(() => ({
     page: document.documentElement.scrollWidth,
     view: document.documentElement.clientWidth,

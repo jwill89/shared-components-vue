@@ -58,7 +58,8 @@ describe('KitTimeField', () => {
     const { wrapper } = clock('20:30', { hourCycle: 12 })
     await nextTick()
     expect(wrapper.get('[data-reka-time-field-segment="dayPeriod"]').text()).toBe('PM')
-    expect(parts(wrapper.element)[0]?.textContent.trim()).toBe('8')
+    // Shown in two digits, as every hour and minute is, so the parts take even room.
+    expect(parts(wrapper.element)[0]?.textContent.trim()).toBe('08')
     // Reka reads the hour as "20 PM"; the kit reads it as shown.
     expect(parts(wrapper.element)[0]?.getAttribute('aria-valuetext')).toBe('8 PM')
     expect(parts(wrapper.element)[1]?.getAttribute('aria-valuetext')).toBe('30')
@@ -75,10 +76,14 @@ describe('KitTimeField', () => {
     expect(state.value).toBe('')
   })
 
-  it('marks a time outside its first and last as invalid', async () => {
+  it('marks a time outside its first and last as invalid, to a screen reader too', async () => {
     const { wrapper } = clock('07:00', { min: '08:00', max: '22:00' })
     await nextTick()
     expect(wrapper.get('.kit-time-field').attributes('data-invalid')).toBe('')
+    // Reka's own word on each part stands, with no field error to say it.
+    expect(
+      parts(wrapper.element).every((part) => part.getAttribute('aria-invalid') === 'true'),
+    ).toBe(true)
   })
 
   it('reads a time it can’t parse as none, and is marked in each part when its field is in error', async () => {

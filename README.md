@@ -366,7 +366,7 @@ setToastDurations({ success: 3000, error: 6000 })
 </KitMenu>
 ```
 
-`KitPagination` is the pages of a long list: Previous, the page numbers around the one shown, and Next, with a box that goes straight to a page past `jumpFrom` pages. Its model is the page, from 1, which the page keeps in the address with the list's search and order; with one page it shows nothing.
+`KitPagination` is the pages of a long list: Previous, the page numbers around the one shown, and Next, with a box that goes straight to a page past `jumpFrom` pages. Its model is the page, from 1, which the page keeps in the address with the list's search and order; with one page it shows nothing. On a phone's width it keeps to one line, Previous and Next as their icons and where the list stands (`position-text`, "Page 3 of 20") in place of the numbers.
 
 ```vue
 <KitPagination v-model:page="page" :page-count="pageCount" label="Pages of books" />

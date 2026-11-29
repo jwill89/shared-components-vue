@@ -78,6 +78,21 @@ describe('KitDatePicker', () => {
     expect(day('28')?.hasAttribute('data-disabled')).toBe(true)
   })
 
+  it('marks a date outside its first and last as invalid, to a screen reader too', async () => {
+    const { wrapper } = picker('2026-11-05', { min: '2026-11-10' })
+    await nextTick()
+    expect(wrapper.get('.kit-date-picker').attributes('data-invalid')).toBe('')
+    expect(
+      wrapper
+        .findAll('.kit-date-field__part')
+        .every((part) => part.attributes('aria-invalid') === 'true'),
+    ).toBe(true)
+
+    const { wrapper: within } = picker('2026-11-12', { min: '2026-11-10' })
+    await nextTick()
+    expect(within.findAll('.kit-date-field__part[aria-invalid]')).toHaveLength(0)
+  })
+
   it('reads a date it can’t parse as none, rather than failing', async () => {
     const { wrapper } = picker('2026-13-45')
     await nextTick()

@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- A date's and a time's day, month, hour and minute show in two digits ("03", "09"), so the parts take even room and the separators sit close, and the part being typed in is filled with the accent, where it was washed and ringed. In KitDatePicker, KitDateRangePicker and KitTimeField.
+- KitPagination keeps to one line on a phone's width: Previous and Next show their icons alone, still named by their words, and where the list stands ("Page 3 of 20", `positionText`) takes the page numbers' place, where Next wrapped onto a line of its own.
+- KitReorderList puts a row's Up and Down on a line of their own under its words where the row is too narrow for both, where the words were squeezed.
+
+### Fixed
+
+- A date or time outside a field's `min` and `max` is said to be invalid to a screen reader, part by part, and drawn with the error's edge, in KitDatePicker, KitDateRangePicker and KitTimeField; the kit's own binding had wiped what Reka sets.
+
 ## [0.14.0] - 2026-11-27
 
 ### Added
@@ -260,6 +272,7 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.14.0...HEAD
 [0.14.0]: https://github.com/jwill89/shared-components-vue/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/jwill89/shared-components-vue/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/jwill89/shared-components-vue/compare/v0.11.0...v0.12.0

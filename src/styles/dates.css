@@ -27,7 +27,9 @@
     outline-offset: var(--kit-focus-ring-offset);
   }
 
-  .kit-date-field.is-invalid {
+  /* In error by the page's word (`invalid`), or by Reka's, for a value outside `min` and `max`. */
+  .kit-date-field.is-invalid,
+  .kit-date-field[data-invalid] {
     border-color: var(--kit-danger);
     box-shadow: inset 0 0 0 1px var(--kit-danger);
   }
@@ -48,12 +50,12 @@
     min-width: 0;
   }
 
-  /* Each part is as wide as its digits, sitting close to the separators as a date is written,
-     and pressed over the box's whole height, lying over its borders as the button at its end does;
-     a part showing one digit is still `--kit-width-date-part` wide. What a part being typed in is
-     marked with, a wash of the accent and a ring inside it as an open list's option has, is drawn
-     by its `::before`, short of the box's top and bottom, so it never meets the field's border, and
-     within the part's own width, so it never covers a separator. */
+  /* Each part is as wide as its digits, two for all but the year (`partText`), so the separators
+     fall evenly and sit close as a date is written, and is pressed over the box's whole height,
+     lying over its borders as the button at its end does, and at least `--kit-width-date-part`
+     wide. The part being typed in is filled with the accent, as a native field marks it, by its
+     `::before`: short of the box's top and bottom, so it never meets the field's border, and within
+     the part's own width, so it never covers a separator. */
   .kit-date-field__part {
     box-sizing: border-box;
     position: relative;
@@ -64,7 +66,7 @@
     min-inline-size: var(--kit-width-date-part);
     min-block-size: var(--kit-control-height);
     margin-block: calc(-1 * var(--kit-control-border-width));
-    padding: 0 var(--kit-space-2xs);
+    padding: 0 calc(var(--kit-space-2xs) / 2);
   }
 
   .kit-date-field__part::before {
@@ -75,17 +77,17 @@
     content: '';
   }
 
+  .kit-date-field__part[data-placeholder] {
+    color: var(--kit-text-muted);
+  }
+
   .kit-date-field__part:focus {
     outline: none;
+    color: var(--kit-on-accent);
   }
 
   .kit-date-field__part:focus::before {
-    background: color-mix(in srgb, var(--kit-surface-raised) 88%, var(--kit-accent));
-    box-shadow: inset 0 0 0 var(--kit-control-border-width) var(--kit-focus-ring);
-  }
-
-  .kit-date-field__part[data-placeholder] {
-    color: var(--kit-text-muted);
+    background: var(--kit-accent);
   }
 
   .kit-date-field__literal,
@@ -93,12 +95,7 @@
     color: var(--kit-text-muted);
   }
 
-  /* A separator keeps a little room either side, so a marked part's ring stands clear of it. */
-  .kit-date-field__literal {
-    padding-inline: calc(var(--kit-space-2xs) / 2);
-  }
-
-  /* The zone's name follows the time it is the time of: "1:00 PM CST". */
+  /* The zone's name follows the time it is the time of: "01:00 PM CST". */
   .kit-date-field__zone {
     padding-inline-start: var(--kit-space-xs);
     font-size: var(--kit-text-size-sm);

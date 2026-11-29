@@ -91,15 +91,34 @@ interface Part {
 }
 
 /**
- * The words a 12-hour clock's hour is read by, bound over Reka's, which give its 24-hour value
- * with the half of the day ("13 PM", as of Reka 2.11): the hour as shown, with its half ("1 PM").
- * Nothing for any other part, or an hour not yet typed, so Reka's own words stand there.
+ * What a part binds over Reka's own attributes, which the kit's outrank, so only where each
+ * applies: an attribute bound as nothing would wipe Reka's own.
+ * - A 12-hour clock's hour is read as shown, with its half of the day ("1 PM"), where Reka reads
+ *   its 24-hour value ("13 PM", as of Reka 2.11).
+ * - A field the page marks in error (`invalid`) has each part say so; otherwise Reka's own
+ *   `aria-invalid` stands, which it sets on a value outside `min` and `max`.
  */
-export function hourWords(parts: readonly Part[], part: Part): Record<string, string> {
+export function partAttrs(
+  parts: readonly Part[],
+  part: Part,
+  invalid: boolean,
+): Record<string, string> {
   const half = parts.find((each) => each.part === 'dayPeriod')?.value
-  return part.part === 'hour' && half && /^\d+$/.test(part.value)
-    ? { 'aria-valuetext': `${String(Number(part.value))} ${half}` }
-    : {}
+  return {
+    ...(part.part === 'hour' && half && /^\d+$/.test(part.value)
+      ? { 'aria-valuetext': `${String(Number(part.value))} ${half}` }
+      : {}),
+    ...(invalid ? { 'aria-invalid': 'true' } : {}),
+  }
+}
+
+/**
+ * What a part shows: a day, month, hour or minute always in two digits ("03", "09"), as a
+ * native date field writes them, so each takes the same room and the separators fall evenly.
+ * A year, the half of the day, and a part not yet typed in show as they are.
+ */
+export function partText(part: Part): string {
+  return part.part !== 'year' && /^\d$/.test(part.value) ? `0${part.value}` : part.value
 }
 
 /** The short name of `zone` at a moment, as the locale writes it ("GMT", "PST", "GMT+1"). */

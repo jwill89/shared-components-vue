@@ -95,6 +95,15 @@ describe('KitDateRangePicker', () => {
     expect(state).toEqual({ start: '2026-11-10', end: '2026-11-14' })
   })
 
+  it('marks a run starting before its first date as invalid, to a screen reader too', async () => {
+    const { wrapper } = range('2026-11-05', '2026-11-14', { min: '2026-11-10' })
+    await nextTick()
+    // Drawn with the error's edge, as a field the page marks in error is.
+    expect(wrapper.get('.kit-date-range-picker').attributes('data-invalid')).toBe('')
+    const marked = wrapper.findAll('.kit-date-field__part[aria-invalid="true"]')
+    expect(marked.length).toBeGreaterThan(0)
+  })
+
   it('holds the run to its first and last dates', async () => {
     const { wrapper } = range('2026-11-12', '2026-11-14', { min: '2026-11-10', max: '2026-11-25' })
     await nextTick()

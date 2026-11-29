@@ -33,10 +33,11 @@ import {
 } from 'reka-ui'
 import KitGlyph from './KitGlyph.vue'
 import {
-  hourWords,
   localLocale,
   localZone,
   midnight,
+  partAttrs,
+  partText,
   readDay,
   readMoment,
   writeDay,
@@ -159,10 +160,9 @@ const described = computed(
             v-else
             :part="segment.part"
             class="kit-date-field__part"
-            v-bind="hourWords(segments, segment)"
-            :aria-invalid="invalid || undefined"
+            v-bind="partAttrs(segments, segment, invalid)"
           >
-            {{ segment.value }}
+            {{ partText(segment) }}
           </DatePickerInput>
         </template>
         <span v-if="time" :id="zoneId" class="kit-date-field__zone">{{ shownZone }}</span>

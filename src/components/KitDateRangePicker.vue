@@ -30,7 +30,7 @@ import {
   DateRangePickerTrigger,
 } from 'reka-ui'
 import KitGlyph from './KitGlyph.vue'
-import { localLocale, readDay, writeDay } from './dates'
+import { localLocale, partAttrs, partText, readDay, writeDay } from './dates'
 
 const props = withDefaults(
   defineProps<{
@@ -141,9 +141,9 @@ const ends = computed(() => [
                 :part="segment.part"
                 :type="half.type"
                 class="kit-date-field__part"
-                :aria-invalid="invalid || undefined"
+                v-bind="partAttrs(segments[half.type], segment, invalid)"
               >
-                {{ segment.value }}
+                {{ partText(segment) }}
               </DateRangePickerInput>
             </template>
             <span v-if="at === 0" class="kit-date-field__between" aria-hidden="true">–</span>

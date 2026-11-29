@@ -151,6 +151,20 @@ test('pagination moves by its buttons and goes straight to a page typed', async 
   )
 })
 
+test('on a phone, pagination keeps to one line, saying where the list stands', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto('/')
+  const pages = page.getByRole('navigation', { name: 'Pages of the catalogue' })
+  await expect(pages.getByText('Page 5 of 40')).toBeVisible()
+  await expect(pages.getByRole('button', { name: 'Page 5' })).toBeHidden()
+  const previous = await pages.getByRole('button', { name: 'Previous' }).boundingBox()
+  const next = pages.getByRole('button', { name: 'Next' })
+  const after = await next.boundingBox()
+  expect(after?.y).toBe(previous?.y)
+  await next.click()
+  await expect(pages.getByText('Page 6 of 40')).toBeVisible()
+})
+
 test('a date is typed in its parts, and the due date can’t come before the lending date', async ({
   page,
 }) => {

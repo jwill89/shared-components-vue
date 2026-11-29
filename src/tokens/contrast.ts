@@ -96,8 +96,7 @@ export const ALERT_TINT = 0.06
 /**
  * How much of the accent the option under the keyboard or pointer, in an open list, is washed
  * with. option-list.css writes the same number, KitFileField.vue does for its zone while files
- * are held over it, and dates.css does for the part of a date being typed in and the days
- * between a range's ends.
+ * are held over it, and dates.css does for the days between a range's ends.
  */
 export const OPTION_HIGHLIGHT = 0.12
 

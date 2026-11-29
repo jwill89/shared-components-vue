@@ -283,26 +283,28 @@ const last = computed(() => rows.value.length - 1)
       <span class="kit-reorder-list__content">
         <slot name="row" :row="row" :index="index">{{ nameOf(row) }}</slot>
       </span>
-      <KitButton
-        variant="plain"
-        size="small"
-        data-move="up"
-        :aria-label="upLabel(nameOf(row))"
-        :disabled="disabled || index === 0"
-        @click="step(index, index - 1, 'up')"
-      >
-        {{ upText }}
-      </KitButton>
-      <KitButton
-        variant="plain"
-        size="small"
-        data-move="down"
-        :aria-label="downLabel(nameOf(row))"
-        :disabled="disabled || index === last"
-        @click="step(index, index + 1, 'down')"
-      >
-        {{ downText }}
-      </KitButton>
+      <span class="kit-reorder-list__moves">
+        <KitButton
+          variant="plain"
+          size="small"
+          data-move="up"
+          :aria-label="upLabel(nameOf(row))"
+          :disabled="disabled || index === 0"
+          @click="step(index, index - 1, 'up')"
+        >
+          {{ upText }}
+        </KitButton>
+        <KitButton
+          variant="plain"
+          size="small"
+          data-move="down"
+          :aria-label="downLabel(nameOf(row))"
+          :disabled="disabled || index === last"
+          @click="step(index, index + 1, 'down')"
+        >
+          {{ downText }}
+        </KitButton>
+      </span>
     </li>
   </ol>
 </template>
@@ -316,10 +318,13 @@ const last = computed(() => rows.value.length - 1)
     list-style: none;
   }
 
+  /* A row too narrow for its words beside its buttons puts Up and Down on a line of their own
+     under the words, at its end, rather than squeeze the words. */
   .kit-reorder-list__row {
     position: relative;
     box-sizing: border-box;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--kit-space-xs);
     min-height: var(--kit-control-height);
@@ -327,9 +332,15 @@ const last = computed(() => rows.value.length - 1)
   }
 
   .kit-reorder-list__content {
-    flex: 1;
+    flex: 1 1 12rem;
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+
+  .kit-reorder-list__moves {
+    display: flex;
+    gap: var(--kit-space-xs);
+    margin-inline-start: auto;
   }
 
   /* The handle takes the touch for itself: a finger on it drags the row and doesn't scroll. */
