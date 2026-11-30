@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-11-30
+
+### Added
+
+- KitNavList, in an app with Vue Router, marks the link holding a page under it as well as the one leading to it (a ticket's page under Tickets, `aria-current="true"`), the deepest where several hold it; `exact` keeps a link, such as an overview's, to its own page. The group holding the page on screen opens on each move into it, and the rest stay as the person left them, kept in the browser under `remember`. A folded heading that holds the page on screen is marked as its link would be, and described as holding it (`holdingText`). On a phone its button names the page on screen after the list, and the list folds away once another page is chosen.
+- KitFileField hands the files it takes to an `add` event, so an app that sends each file as it is chosen binds no model and keeps its own list, which `held` counts against `max-files`. It lists the files already saved (`saved`, with each one's picture where it has one) above those chosen, each with a Remove that asks the app to take it out (`removeSaved`); a field of one shows its saved file until another is chosen.
+- KitDiscordEmbedEditor offers none of the parts an app keeps none of (`omit`, by their places in Discord's shape: `author.url`, `timestamp`, `footer.icon_url`), leaving what the embed holds there as it is.
+- KitDiscordEmbedEditor writes the app's words in place of any or all of its own (`words`, over `DISCORD_EMBED_EDITOR_WORDS` from the `/editor` entry), so a page that writes "colour" reads as one; and hands the app's icons on to every control inside it, through the slots those take: its Markdown editors' `tool-<name>`, its date pickers' `open-icon`, `previous-icon` and `next-icon`, its selects' and color field's `chevron` and `check`, and the color field's `clear`.
+- KitMarkdownEditor writes the app's words in place of any or all of its own (`words`, over `MARKDOWN_EDITOR_WORDS` from the `/editor` entry): its tools' names, its link and Time popovers, its count and what a screen reader hears; and KitDiscordEmbedEditor hands such words on to its Markdown editors (`editorWords`).
+- KitMarkdownEditor draws the app's icons in its Time popover's date picker and select, through the slots those take (`open-icon`, `previous-icon`, `next-icon`, `chevron`, `check`).
+
+### Changed
+
+- KitFileField reads its pictures' previews into `data:` addresses, which a content security policy of `img-src 'self' data:` allows, where it refused the `blob:` ones.
+
+### Fixed
+
+- KitNavList, in an app with Vue Router, opens the group holding the page on screen, where every group started folded unless the app set `current`.
+- KitDiscordMessagePreview's sender's picture, whose name is written beside it, is presentation; Reka drew it as an image with no name, which axe refuses once it loads.
+- A disabled KitSlider says so to a screen reader (`aria-disabled`), where Reka only took its thumb out of the tab order.
+
 ## [0.14.1] - 2026-11-30
 
 ### Changed
@@ -274,7 +295,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.14.1...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/jwill89/shared-components-vue/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/jwill89/shared-components-vue/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/jwill89/shared-components-vue/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/jwill89/shared-components-vue/compare/v0.12.0...v0.13.0

@@ -128,7 +128,13 @@ const visitorPageSize = ref<number | undefined>(5)
 
     <h3>KitNavList</h3>
     <div class="layout-row">
-      <KitNavList label="Settings" :items="sections" foldable class="layout-side" />
+      <KitNavList
+        label="Settings"
+        :items="sections"
+        foldable
+        remember="playground-settings"
+        class="layout-side"
+      />
       <KitNavList label="This record" :items="pages" horizontal class="layout-wide" />
     </div>
 

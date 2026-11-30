@@ -1,10 +1,14 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
-import { flushPromises } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { h, nextTick, reactive } from 'vue'
+import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import KitFileField from '../components/KitFileField.vue'
+import type { KitSavedFile } from '../components/KitFileField.vue'
+import KitFormField from '../components/KitFormField.vue'
+import type { KitFieldBinding } from '../components/KitFormField.vue'
 import { announce } from '../composables/useAnnouncer'
-import { axeFindings, field, unmountKept } from './helpers'
+import { soon } from '../../shared/test/web/wait.js'
+import { axeFindings, field, kept, unmountKept } from './helpers'
 
 vi.mock(import('../composables/useAnnouncer'), async (original) => ({
   ...(await original()),
@@ -34,14 +38,34 @@ function listed(wrapper: VueWrapper): string[] {
   return wrapper.findAll('.kit-file-field__name').map((name) => name.text())
 }
 
-beforeEach(() => {
-  let made = 0
-  vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
-    made += 1
-    return `blob:picture-${String(made)}`
-  })
-  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
-})
+/**
+ * A field whose app keeps its own list, as one that sends each file as it is chosen: no model,
+ * what is saved passed back, a saved file's Remove taken at its word.
+ */
+function ownList(saved: KitSavedFile[], props: Record<string, unknown> = {}) {
+  const state = reactive({ saved, added: [] as File[][] })
+  const wrapper = kept(
+    mount(KitFormField, {
+      props: { label: 'Pictures', group: true },
+      slots: {
+        default: (binding: KitFieldBinding) =>
+          h(KitFileField, {
+            ...binding,
+            ...props,
+            saved: state.saved,
+            onAdd: (files: File[]) => {
+              state.added.push(files)
+            },
+            onRemoveSaved: (_file: KitSavedFile, at: number) => {
+              state.saved = state.saved.filter((_, index) => index !== at)
+            },
+          }),
+      },
+      attachTo: document.body,
+    }),
+  )
+  return { wrapper, state }
+}
 
 afterEach(() => {
   unmountKept()
@@ -169,21 +193,104 @@ describe('KitFileField', () => {
     expect(document.activeElement).toBe(wrapper.get('.kit-file-field__choose').element)
   })
 
-  it('shows each picture small, with an address it gives back once the picture goes', async () => {
+  it('shows each picture small, read into a data: address a content security policy allows', async () => {
     const cover = file('cover.png', 'image/png')
-    const { wrapper } = field(
+    const { wrapper, state } = field(
       KitFileField,
       [cover, file('notes.pdf', 'application/pdf')],
       { label: 'Files', group: true },
       { multiple: true, previews: true },
     )
-    const shown = wrapper.findAll('img')
-    expect(shown).toHaveLength(1)
-    expect(shown[0]?.attributes('src')).toBe('blob:picture-1')
+    const shown = await soon(() => {
+      const found = wrapper.findAll('img')
+      if (found.length !== 1) {
+        throw new Error('No picture is shown yet.')
+      }
+      return found
+    })
+    expect(shown[0]?.attributes('src')).toMatch(/^data:image\/png;base64,/)
     expect(shown[0]?.attributes('alt')).toBe('')
+    // Read once: a file added after it keeps the address it has.
+    const read = vi.spyOn(FileReader.prototype, 'readAsDataURL')
+    state.value = [...(state.value as File[]), file('back.txt', 'text/plain')]
+    await flushPromises()
+    expect(read).not.toHaveBeenCalled()
     await wrapper.get('.kit-file-field__remove').trigger('click')
     await flushPromises()
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:picture-1')
+    expect(wrapper.findAll('img')).toHaveLength(0)
+  })
+
+  it('shows no picture for one it can’t read', async () => {
+    vi.spyOn(FileReader.prototype, 'readAsDataURL').mockImplementation(function (this: FileReader) {
+      this.dispatchEvent(new ProgressEvent('error'))
+    })
+    const { wrapper } = field(
+      KitFileField,
+      [file('cover.png', 'image/png')],
+      { label: 'Files', group: true },
+      { previews: true },
+    )
+    await flushPromises()
+    expect(listed(wrapper)).toEqual(['cover.png'])
+    expect(wrapper.find('img').exists()).toBe(false)
+  })
+
+  it('hands the files taken to an app that keeps its own list, counting what it holds', async () => {
+    const { wrapper, state } = ownList([], { multiple: true, maxFiles: 3, held: 1 })
+    const first = file('a.png', 'image/png')
+    await pick(wrapper, [first, file('b.png', 'image/png'), file('c.png', 'image/png')])
+    expect(state.added).toEqual([[first, expect.any(File)]])
+    expect(wrapper.get('[role="alert"]').text()).toBe('Only 3 files fit, so 1 was left out.')
+    // The app lists what it sent itself; the field lists nothing.
+    expect(wrapper.find('.kit-file-field__files').exists()).toBe(false)
+    expect(announce).toHaveBeenCalledWith('a.png and b.png added.', 'polite')
+  })
+
+  it('lists what is saved above what is chosen, and its Remove asks the app to take it out', async () => {
+    const { wrapper, state } = ownList(
+      [
+        { name: 'shelf.png', src: 'https://cdn.example/shelf.png', size: 2048 },
+        { name: 'atlas.png' },
+      ],
+      { multiple: true, maxFiles: 3, previews: true },
+    )
+    expect(listed(wrapper)).toEqual(['shelf.png', 'atlas.png'])
+    expect(wrapper.get('img').attributes('src')).toBe('https://cdn.example/shelf.png')
+    expect(wrapper.findAll('.kit-file-field__size').map((size) => size.text())).toEqual(['2 kB'])
+    expect(await axeFindings(wrapper)).toEqual([])
+
+    await pick(wrapper, [file('a.png', 'image/png'), file('b.png', 'image/png')])
+    expect(state.added).toHaveLength(1)
+    expect(state.added[0]).toHaveLength(1)
+
+    await wrapper.findAll('.kit-file-field__remove')[0]?.trigger('click')
+    await flushPromises()
+    expect(state.saved).toEqual([{ name: 'atlas.png' }])
+    expect(announce).toHaveBeenCalledWith('shelf.png removed.', 'polite')
+    expect(document.activeElement?.textContent.trim()).toBe('Remove atlas.png')
+    await wrapper.get('.kit-file-field__remove').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('.kit-file-field__choose').element)
+  })
+
+  it('shows the saved file in a field of one until a file is chosen to replace it', async () => {
+    const { wrapper, state } = field(
+      KitFileField,
+      [],
+      { label: 'Banner', group: true },
+      { saved: [{ name: 'banner.png' }] },
+    )
+    expect(listed(wrapper)).toEqual(['banner.png'])
+    const chosen = file('new.png', 'image/png')
+    await pick(wrapper, [chosen])
+    expect(state.value).toEqual([chosen])
+    expect(listed(wrapper)).toEqual(['new.png'])
+    // A press the app doesn't act on says nothing, and moves nothing.
+    state.value = []
+    await nextTick()
+    await wrapper.get('.kit-file-field__remove').trigger('click')
+    await flushPromises()
+    expect(announce).not.toHaveBeenCalledWith('banner.png removed.', 'polite')
   })
 
   it('says what it takes in as many words as it has limits', () => {

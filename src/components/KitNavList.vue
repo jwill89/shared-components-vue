@@ -2,18 +2,24 @@
 // A list of links to the pages of one part of an app: a settings area's sections, a record's
 // pages, a console's menu. `<KitNavList label="Settings" :items="sections" />`. Each item is a
 // link, never a button that calls the router, so it opens in a new tab as a link does; through
-// RouterLink where the app has Vue Router, which marks the page on screen itself, and `current`
-// marks it where the app has none. The page on screen is drawn bold, on the sunken surface,
-// with a bar of the accent at its start, and is `aria-current="page"`, so it never rests on
-// color alone. An item's icon comes from the `icon` slot, given the item.
+// RouterLink where the app has Vue Router. The page on screen is drawn bold, on the sunken
+// surface, with a bar of the accent at its start, and is `aria-current="page"`, so it never rests
+// on color alone. With Vue Router the list finds that page itself: the item it leads to, or else
+// the one holding it (a ticket's page under Tickets), marked `aria-current="true"`, the deepest
+// where several hold it. An item with `exact`, such as a part's overview, is marked on its own
+// page alone. Without the router, `current` marks it. An item's icon comes from the `icon` slot.
 //
 // Items with a `group` gather under that heading; given `foldable`, each heading is a button that
-// folds its links away, and the group holding the page on screen starts open. On a phone the list
-// folds away behind a button with the list's name, which opens it; `horizontal` lays the links
-// out in a row instead, as tabs over the page's content, for a few pages of one record.
-import { computed, ref, useId } from 'vue'
+// folds its links away. The group holding the page on screen opens by itself, on the first visit
+// and on each move into it, and the rest stay as the person left them, kept in this browser under
+// `remember`. Folded, a heading holding the page on screen is marked as its link would be, and
+// is described as holding it (`holdingText`), so its name stays its words. On a phone the list folds away behind a button with the list's name and
+// the page on screen, which opens it, and it folds again once another page is chosen;
+// `horizontal` lays the links out in a row instead, as tabs over the page's content, for a few
+// pages of one record.
+import { computed, ref, useId, watch } from 'vue'
 import KitGlyph from './KitGlyph.vue'
-import { appRouterLink, linkBinding } from './links'
+import { appRouter, appRouterLink, linkBinding, routePath } from './links'
 import type { KitLinkTarget } from './links'
 import { byHeading } from './options'
 import { filled } from './slots'
@@ -25,6 +31,8 @@ export interface KitNavItem {
   to: KitLinkTarget
   /** Whether it is the page on screen, where the app has no Vue Router to say so. */
   current?: boolean
+  /** Whether it is marked on its own page alone, never one under it, as a part's overview is. */
+  exact?: boolean
   /** The heading it sits under. */
   group?: string
 }
@@ -36,10 +44,19 @@ const props = withDefaults(
     items: KitNavItem[]
     /** Whether each heading folds its links away. */
     foldable?: boolean
+    /** The name the open headings are kept under in this browser; none keeps them. */
+    remember?: string
     /** Lays the links out in a row, as tabs. */
     horizontal?: boolean
+    /** What describes a folded heading that holds the page on screen. */
+    holdingText?: string
   }>(),
-  { foldable: false, horizontal: false },
+  {
+    foldable: false,
+    remember: undefined,
+    horizontal: false,
+    holdingText: 'holds the page on screen',
+  },
 )
 
 defineSlots<{
@@ -48,37 +65,99 @@ defineSlots<{
 }>()
 
 const routerLink = appRouterLink()
+const router = routerLink ? appRouter() : undefined
 const listId = `${useId()}-list`
 const runs = computed(() => byHeading(props.items))
+
+/** The item for the page on screen, and whether it leads there itself or holds the page. */
+const here = computed<{ item: KitNavItem; exact: boolean } | undefined>(() => {
+  const marked = props.items.find((item) => item.current)
+  if (marked || !router) {
+    return marked && { item: marked, exact: true }
+  }
+  const path = router.currentRoute.value.path
+  let found: { item: KitNavItem; exact: boolean; length: number } | undefined
+  for (const item of props.items) {
+    const leads = routePath(router, item.to)
+    const holds = leads !== undefined && !item.exact && path.startsWith(`${leads}/`)
+    if (leads !== undefined && (leads === path || holds) && leads.length > (found?.length ?? -1)) {
+      found = { item, exact: leads === path, length: leads.length }
+    }
+  }
+  return found && { item: found.item, exact: found.exact }
+})
 
 // Whether the list is open on a phone, where it folds away behind its button.
 const open = ref(false)
 
-// The headings folded away. The one holding the page on screen starts open.
-const folded = ref(
-  new Set(
-    props.foldable
-      ? runs.value
-          .filter((run) => run.heading && !run.options.some((item) => item.current))
-          .map((run) => run.heading)
-      : [],
-  ),
-)
-
-function fold(heading: string | undefined): void {
-  const next = new Set(folded.value)
-  if (next.has(heading)) {
-    next.delete(heading)
-  } else {
-    next.add(heading)
-  }
-  folded.value = next
+/** Where the open headings are kept in this browser, if anywhere. */
+function keptName(): string | undefined {
+  return props.remember ? `kit-nav-list:${props.remember}` : undefined
 }
 
-/** What an item's link binds: where it leads, and whether it is the page on screen. */
+function readKept(): string[] {
+  const name = keptName()
+  try {
+    const kept: unknown = name ? JSON.parse(localStorage.getItem(name) ?? '[]') : []
+    return Array.isArray(kept)
+      ? kept.filter((heading): heading is string => typeof heading === 'string')
+      : []
+  } catch {
+    // Storage refused, or something not the list's under the name: each heading starts folded.
+    return []
+  }
+}
+
+// The headings open now: those the person opened, and the one holding the page on screen.
+const opened = ref(new Set<string>(readKept()))
+
+function keep(): void {
+  const name = keptName()
+  try {
+    if (name) {
+      localStorage.setItem(name, JSON.stringify([...opened.value]))
+    }
+  } catch {
+    // A browser that keeps nothing still folds and opens the headings for this visit.
+  }
+}
+
+function fold(heading: string): void {
+  const next = new Set(opened.value)
+  if (!next.delete(heading)) {
+    next.add(heading)
+  }
+  opened.value = next
+  keep()
+}
+
+function shown(heading: string | undefined): boolean {
+  return !props.foldable || heading === undefined || opened.value.has(heading)
+}
+
+/** Whether a folded heading holds the page on screen. */
+function holding(heading: string): boolean {
+  return !opened.value.has(heading) && here.value?.item.group === heading
+}
+
+// A move to another page folds the phone's list away and opens the heading holding it.
+watch(
+  () => here.value?.item,
+  (item) => {
+    open.value = false
+    if (props.foldable && item?.group !== undefined && !opened.value.has(item.group)) {
+      opened.value = new Set([...opened.value, item.group])
+      keep()
+    }
+  },
+  { immediate: true },
+)
+
+/** What an item's link binds: where it leads, and whether it is the page on screen or holds it. */
 function link(item: KitNavItem): Record<string, unknown> {
-  // RouterLink marks the page on screen itself; without it, `current` does.
-  const current = item.current ? { 'aria-current': 'page' } : {}
+  // Bound only where it is marked: one bound as undefined would wipe RouterLink's own.
+  const current =
+    here.value?.item === item ? { 'aria-current': here.value.exact ? 'page' : 'true' } : {}
   return { ...linkBinding(routerLink, item.to), ...current }
 }
 </script>
@@ -98,6 +177,7 @@ function link(item: KitNavItem): Record<string, unknown> {
       @click="open = !open"
     >
       {{ label }}
+      <span v-if="here" class="kit-nav-list__toggle-page">{{ here.item.label }}</span>
       <KitGlyph name="chevron" class="kit-nav-list__chevron" />
     </button>
     <div :id="listId" class="kit-nav-list__body">
@@ -107,19 +187,27 @@ function link(item: KitNavItem): Record<string, unknown> {
             v-if="foldable"
             type="button"
             class="kit-nav-list__heading kit-nav-list__fold"
-            :aria-expanded="!folded.has(run.heading)"
+            :class="{ 'is-holding': holding(run.heading) }"
+            :aria-expanded="shown(run.heading)"
             :aria-controls="`${listId}-${String(at)}`"
+            :aria-describedby="holding(run.heading) ? `${listId}-${String(at)}-holding` : undefined"
             @click="fold(run.heading)"
           >
             {{ run.heading }}
             <KitGlyph name="chevron" class="kit-nav-list__chevron" />
           </button>
+          <span
+            v-if="foldable && holding(run.heading)"
+            :id="`${listId}-${String(at)}-holding`"
+            hidden
+            >{{ holdingText }}</span
+          >
           <span v-else :id="`${listId}-${String(at)}-heading`" class="kit-nav-list__heading">
             {{ run.heading }}
           </span>
         </template>
         <ul
-          v-show="!folded.has(run.heading)"
+          v-show="shown(run.heading)"
           :id="`${listId}-${String(at)}`"
           class="kit-nav-list__links"
           :aria-labelledby="
@@ -207,6 +295,21 @@ function link(item: KitNavItem): Record<string, unknown> {
     font-weight: var(--kit-font-weight-strong);
   }
 
+  /* The page on screen, after the list's name, where it stays on one line. */
+  .kit-nav-list__toggle-page {
+    overflow: hidden;
+    margin-inline-start: auto;
+    color: var(--kit-text-muted);
+    font-weight: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Lined up with the links' words, past the bar a heading holding the page on screen takes. */
+  .kit-nav-list__fold {
+    border-inline-start: 3px solid transparent;
+  }
+
   .kit-nav-list__link {
     box-sizing: border-box;
     display: flex;
@@ -237,10 +340,18 @@ function link(item: KitNavItem): Record<string, unknown> {
     text-decoration: underline;
   }
 
-  .kit-nav-list__link[aria-current='page'] {
+  .kit-nav-list__link[aria-current='page'],
+  .kit-nav-list__link[aria-current='true'] {
     border-inline-start-color: var(--kit-accent);
     background: var(--kit-surface-sunken);
     font-weight: var(--kit-font-weight-strong);
+  }
+
+  /* Folded, a heading holding the page on screen is marked as its link would be. */
+  .kit-nav-list__fold.is-holding {
+    border-inline-start-color: var(--kit-accent);
+    background: var(--kit-surface-sunken);
+    color: var(--kit-text);
   }
 
   .kit-nav-list__icon {
@@ -270,7 +381,8 @@ function link(item: KitNavItem): Record<string, unknown> {
     border-radius: var(--kit-radius-md) var(--kit-radius-md) 0 0;
   }
 
-  .kit-nav-list.is-horizontal .kit-nav-list__link[aria-current='page'] {
+  .kit-nav-list.is-horizontal .kit-nav-list__link[aria-current='page'],
+  .kit-nav-list.is-horizontal .kit-nav-list__link[aria-current='true'] {
     border-bottom-color: var(--kit-accent);
   }
 

@@ -28,6 +28,7 @@ import type {
   KitChoiceOption,
   KitComboboxOption,
   KitFileKind,
+  KitSavedFile,
   KitSelectOption,
 } from '@jwill89/shared-components-vue'
 import PlaygroundIcon from '../PlaygroundIcon.vue'
@@ -68,6 +69,24 @@ const pictures: KitFileKind[] = [
 ]
 const cover = ref<File[]>([])
 const scans = ref<File[]>([])
+
+// Photos sent as each is chosen, the list kept here as an app keeps it once its server has them.
+const shelfSvg =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="100%" height="100%" fill="hsl(30 45% 35%)"/></svg>'
+const shelfPhotos = ref<KitSavedFile[]>([
+  { name: 'oak-shelf.svg', src: `data:image/svg+xml,${encodeURIComponent(shelfSvg)}`, size: 1024 },
+])
+
+function sent(files: File[]): void {
+  shelfPhotos.value = [
+    ...shelfPhotos.value,
+    ...files.map((file) => ({ name: file.name, size: file.size })),
+  ]
+}
+
+function takenOut(_file: KitSavedFile, at: number): void {
+  shelfPhotos.value = shelfPhotos.value.filter((_, index) => index !== at)
+}
 
 const price = ref('300')
 const website = ref('')
@@ -209,6 +228,23 @@ const highlight = ref('#5865f2cc')
           multiple
           :max-files="4"
           drop
+        />
+      </KitFormField>
+      <KitFormField
+        v-slot="field"
+        label="Photos of the shelf"
+        hint="Each is sent as it is chosen."
+        group
+      >
+        <KitFileField
+          v-bind="field"
+          :accept="pictures"
+          multiple
+          :max-files="3"
+          previews
+          :saved="shelfPhotos"
+          @add="sent"
+          @remove-saved="takenOut"
         />
       </KitFormField>
     </div>

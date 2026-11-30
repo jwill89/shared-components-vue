@@ -9,6 +9,8 @@
 // kit's one stylesheet, with every other component's.
 export { default as KitDiscordEmbedEditor } from './KitDiscordEmbedEditor.vue'
 export { default as KitMarkdownEditor } from './KitMarkdownEditor.vue'
+export { DISCORD_EMBED_EDITOR_WORDS, MARKDOWN_EDITOR_WORDS } from './words'
+export type { KitDiscordEmbedEditorWords, KitMarkdownEditorWords } from './words'
 export type { KitEditorExtension, KitEditorMenuItem, KitEditorTool } from './tools'
 export type { KitEditorDialect, KitEditorProfile } from './writer'
 export type { KitDiscordSuggest, KitDiscordSuggestion, KitDiscordSuggestionKind } from './suggest'
@@ -18,6 +20,7 @@ export type {
   KitDiscordButtonEmoji,
   KitDiscordEmbed,
   KitDiscordEmbedField,
+  KitDiscordEmbedPart,
   KitDiscordLinkButton,
   KitDiscordPictureChoice,
 } from '../discord/embed'

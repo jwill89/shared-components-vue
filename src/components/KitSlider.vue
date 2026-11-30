@@ -93,6 +93,7 @@ function committed(values: number[]): void {
         :aria-describedby="describedBy"
         :aria-valuetext="valueText ? said : undefined"
         :aria-invalid="invalid || undefined"
+        :aria-disabled="disabled || undefined"
       />
     </SliderRoot>
     <!-- Shown for the eye; a screen reader hears the value from the thumb itself. -->

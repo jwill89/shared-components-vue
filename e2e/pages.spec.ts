@@ -54,11 +54,32 @@ test('a list of links folds behind its button on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 })
   await page.goto('/')
   const nav = page.getByRole('navigation', { name: 'Settings' })
-  const toggle = nav.getByRole('button', { name: 'Settings' })
+  // The button says the page on screen after the list's name.
+  const toggle = nav.getByRole('button', { name: 'Settings Passkeys' })
   await expect(nav.getByRole('link', { name: 'Profile' })).toBeHidden()
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   await expect(nav.getByRole('link', { name: 'Passkeys' })).toHaveAttribute('aria-current', 'page')
+})
+
+test('a folded heading marks the page on screen, and the list keeps its folds', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const nav = page.getByRole('navigation', { name: 'Settings' })
+  const you = nav.getByRole('button', { name: 'You' })
+  const library = nav.getByRole('button', { name: 'The library' })
+  await expect(you).toHaveAttribute('aria-expanded', 'true')
+  await you.click()
+  await expect(you).toHaveAccessibleName('You')
+  await expect(you).toHaveAccessibleDescription('holds the page on screen')
+  await library.click()
+  expect(await axeViolations(page, { tags: AAA })).toEqual([])
+
+  await page.reload()
+  // The heading holding the page opens again; the one opened stays open.
+  await expect(you).toHaveAttribute('aria-expanded', 'true')
+  await expect(library).toHaveAttribute('aria-expanded', 'true')
 })
 
 test('a persistent dialog stays through Escape, and its own button closes it', async ({ page }) => {

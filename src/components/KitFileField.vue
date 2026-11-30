@@ -11,9 +11,17 @@
 // refused, each in words saying why, which a screen reader hears at once; the rest are added,
 // and it hears that too. A choice in a field of one replaces the file there. Each file is listed
 // with its size and a Remove button that names it, and, given `previews`, a picture is shown
-// small beside it; removing one moves focus to the next file's Remove, or back to the button.
+// small beside it, read into a `data:` address, which a content security policy allows where it
+// allows any; removing one moves focus to the next file's Remove, or back to the button.
+//
+// Every choice that adds files is also an `add` event, with the files added. An app that sends
+// each file as it is chosen and keeps its own list binds no model: the field then keeps and lists
+// nothing, and counts the files the app holds (`held`) against `maxFiles`. What is already saved
+// (`saved`) is listed above the files chosen, each with its picture where it has one and a Remove
+// that asks the app to take it out (`removeSaved`); it counts against `maxFiles` too, and a field
+// of one shows it until a file is chosen to replace it.
 // The server checks every file again: these checks only save a wasted upload.
-import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import KitButton from './KitButton.vue'
 import { announce } from '../composables/useAnnouncer'
 import { formatBytes, formatCount, formatList } from '../format'
@@ -25,6 +33,15 @@ import { formatBytes, formatCount, formatList } from '../format'
 export interface KitFileKind {
   type: string
   name: string
+}
+
+/** A file already saved, which the field lists above those chosen. */
+export interface KitSavedFile {
+  name: string
+  /** Its picture's address, shown small beside its name with `previews`. */
+  src?: string
+  /** Its size in bytes, where the app knows it. */
+  size?: number
 }
 
 const props = withDefaults(
@@ -42,7 +59,7 @@ const props = withDefaults(
     maxSize?: number
     /** Whether it holds several files. */
     multiple?: boolean
-    /** The most files it holds, where it holds several. */
+    /** The most files it holds, where it holds several, those saved and held among them. */
     maxFiles?: number
     /** Which camera a phone opens for the picker: the one facing the person, or the other. */
     capture?: 'user' | 'environment'
@@ -50,6 +67,10 @@ const props = withDefaults(
     drop?: boolean
     /** Shows each picture small beside its name. */
     previews?: boolean
+    /** The files already saved, listed above those chosen. */
+    saved?: KitSavedFile[]
+    /** How many files the app holds in a list of its own, where it binds no model. */
+    held?: number
     /** The button's words, in place of "Choose a file" or "Choose files". */
     chooseLabel?: string
   }>(),
@@ -66,17 +87,33 @@ const props = withDefaults(
     capture: undefined,
     drop: false,
     previews: false,
+    saved: () => [],
+    held: 0,
     chooseLabel: undefined,
   },
 )
 
-const model = defineModel<File[]>({ required: true })
+const emit = defineEmits<{
+  /** Files chosen or dropped that the field took. */
+  add: [files: File[]]
+  /** A saved file's Remove was pressed: the app takes it out of `saved`. */
+  removeSaved: [file: KitSavedFile, at: number]
+}>()
+
+// The files chosen, where the app keeps them here; unbound, the field keeps none.
+const model = defineModel<File[]>()
 
 const madeId = useId()
 const fieldId = computed(() => props.id ?? madeId)
 const limitsId = computed(() => `${fieldId.value}-limits`)
 const picker = useTemplateRef<HTMLInputElement>('picker')
 const list = useTemplateRef<HTMLElement>('list')
+
+const chosen = computed(() => model.value ?? [])
+// A field of one shows what is saved until a file is chosen to replace it.
+const shownSaved = computed(() =>
+  props.multiple || !chosen.value.length ? props.saved : ([] as KitSavedFile[]),
+)
 
 const room = computed(() => (props.multiple ? props.maxFiles : 1))
 const kinds = computed(() =>
@@ -138,13 +175,13 @@ function takes(file: File): boolean {
 }
 
 /** Adds what fits of the files chosen or dropped, and says why the rest were refused. */
-function add(chosen: readonly File[]): void {
-  if (props.disabled || chosen.length === 0) {
+function add(given: readonly File[]): void {
+  if (props.disabled || given.length === 0) {
     return
   }
   const reasons: string[] = []
   const fitting: File[] = []
-  for (const file of chosen) {
+  for (const file of given) {
     if (!takes(file)) {
       reasons.push(`${file.name} isn’t a ${kinds.value} file.`)
     } else if (file.size > props.maxSize) {
@@ -155,8 +192,9 @@ function add(chosen: readonly File[]): void {
       fitting.push(file)
     }
   }
-  const kept = props.multiple ? model.value : []
-  const space = Math.max(room.value - kept.length, 0)
+  const kept = props.multiple ? chosen.value : []
+  const holding = props.multiple ? kept.length + props.saved.length + props.held : 0
+  const space = Math.max(room.value - holding, 0)
   const added = fitting.slice(0, space)
   const left = fitting.length - added.length
   if (left > 0) {
@@ -166,7 +204,10 @@ function add(chosen: readonly File[]): void {
   }
   refused.value = reasons.join(' ')
   if (added.length) {
-    model.value = [...kept, ...added]
+    if (model.value) {
+      model.value = [...kept, ...added]
+    }
+    emit('add', added)
     announce(
       `${formatList(
         added.map((file) => file.name),
@@ -212,15 +253,8 @@ function dropped(event: DragEvent): void {
   add([...(event.dataTransfer?.files ?? [])])
 }
 
-/** Takes a file out, and moves focus to the next file's Remove, the last one's, or the button. */
-async function remove(at: number): Promise<void> {
-  const file = model.value[at]
-  if (!file) {
-    return
-  }
-  model.value = model.value.filter((_, index) => index !== at)
-  refused.value = ''
-  announce(`${file.name} removed.`, 'polite')
+/** Moves focus to the Remove now at `at`, the last one, or back to the button. */
+async function focusAfter(at: number): Promise<void> {
   await nextTick()
   const removes = list.value?.querySelectorAll<HTMLElement>('.kit-file-field__remove') ?? []
   const next = removes[Math.min(at, removes.length - 1)]
@@ -231,36 +265,80 @@ async function remove(at: number): Promise<void> {
   }
 }
 
-// A preview's address, made once for each picture shown and given back once it goes.
-const addresses = new Map<File, string>()
+/** Takes a chosen file out, and moves focus to the next file's Remove, or the button. */
+async function remove(at: number): Promise<void> {
+  const file = chosen.value[at]
+  if (!file) {
+    return
+  }
+  model.value = chosen.value.filter((_, index) => index !== at)
+  refused.value = ''
+  announce(`${file.name} removed.`, 'polite')
+  await focusAfter(shownSaved.value.length + at)
+}
+
+// The saved file whose Remove was pressed, until the app takes it out of `saved`.
+let leaving: { file: KitSavedFile; at: number } | undefined
+
+function removeSaved(at: number): void {
+  const file = shownSaved.value[at]
+  if (file) {
+    leaving = { file, at }
+    emit('removeSaved', file, at)
+  }
+}
+
+// Once the app has taken it out, it is said, and focus moves on as it does from a chosen file.
+watch(
+  () => props.saved.length,
+  async (now, before) => {
+    const gone = leaving
+    if (gone && now < before) {
+      leaving = undefined
+      announce(`${gone.file.name} removed.`, 'polite')
+      await focusAfter(gone.at)
+    }
+  },
+)
+
+/** A picture's `data:` address, or none where it can't be read. */
+function readPicture(file: File): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    const reader = new FileReader()
+    reader.addEventListener('load', () => {
+      resolve(typeof reader.result === 'string' ? reader.result : undefined)
+    })
+    reader.addEventListener('error', () => {
+      resolve(undefined)
+    })
+    reader.readAsDataURL(file)
+  })
+}
+
+// Each picture chosen, read once while it is shown; a read that a later one overtakes is dropped.
 const pictureAddresses = ref(new Map<File, string>())
+let reads = 0
 
 watch(
-  [model, () => props.previews],
-  ([files, previews]) => {
-    const shown = new Set(previews ? files.filter((f) => f.type.startsWith('image/')) : [])
-    for (const [file, address] of addresses) {
-      if (!shown.has(file)) {
-        URL.revokeObjectURL(address)
-        addresses.delete(file)
-      }
+  [chosen, () => props.previews],
+  async ([files, previews]) => {
+    reads += 1
+    const turn = reads
+    const shown = previews ? files.filter((file) => file.type.startsWith('image/')) : []
+    const read = await Promise.all(
+      shown.map(
+        async (file) =>
+          [file, pictureAddresses.value.get(file) ?? (await readPicture(file))] as const,
+      ),
+    )
+    if (turn === reads) {
+      pictureAddresses.value = new Map(
+        read.filter((pair): pair is readonly [File, string] => pair[1] !== undefined),
+      )
     }
-    for (const file of shown) {
-      if (!addresses.has(file)) {
-        addresses.set(file, URL.createObjectURL(file))
-      }
-    }
-    pictureAddresses.value = new Map(addresses)
   },
   { immediate: true },
 )
-
-onBeforeUnmount(() => {
-  for (const address of addresses.values()) {
-    URL.revokeObjectURL(address)
-  }
-  addresses.clear()
-})
 </script>
 
 <template>
@@ -310,9 +388,23 @@ onBeforeUnmount(() => {
     </KitButton>
     <p v-if="limits" :id="limitsId" class="kit-file-field__limits">{{ limits }}</p>
     <p class="kit-file-field__refused" role="alert">{{ refused }}</p>
-    <ul v-if="model.length" ref="list" class="kit-file-field__files">
+    <ul v-if="shownSaved.length || chosen.length" ref="list" class="kit-file-field__files">
       <li
-        v-for="(file, at) in model"
+        v-for="(file, at) in shownSaved"
+        :key="`saved-${file.name}-${String(at)}`"
+        class="kit-file-field__file"
+      >
+        <img v-if="previews && file.src" :src="file.src" alt="" class="kit-file-field__preview" />
+        <span class="kit-file-field__name">{{ file.name }}</span>
+        <span v-if="file.size !== undefined" class="kit-file-field__size">
+          {{ formatBytes(file.size) }}
+        </span>
+        <KitButton variant="plain" class="kit-file-field__remove" @click="removeSaved(at)">
+          Remove<span class="kit-file-field__hidden">{{ ` ${file.name}` }}</span>
+        </KitButton>
+      </li>
+      <li
+        v-for="(file, at) in chosen"
         :key="`${file.name}-${String(at)}`"
         class="kit-file-field__file"
       >

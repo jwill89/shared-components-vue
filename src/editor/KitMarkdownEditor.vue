@@ -12,7 +12,11 @@
 // It sits in a `group` KitFormField, whose caption names it (`labelledBy`), and takes the
 // field's `id`, `describedBy` and `invalid` as every control does. `limit` counts the Markdown it
 // writes, which is what a server and Discord count. Icons come in through the `tool-<name>`
-// slots (`tool-bold`, `tool-heading-2`); a tool with none shows a sign of its own.
+// slots (`tool-bold`, `tool-heading-2`); a tool with none shows a sign of its own. The Time
+// popover's date picker and select take theirs through the slots those take (`open-icon`,
+// `previous-icon`, `next-icon`, `chevron`, `check`), so the app's icons are its own there too.
+// Every word it writes, its tools' names among them, is the app's to change (`words`, over
+// MARKDOWN_EDITOR_WORDS).
 //
 // An app's own pieces come in through `extensions`, each with its Markdown and its tools, which
 // stand as a group of their own: each shown only while it applies to the text at the cursor, and
@@ -75,6 +79,8 @@ import {
   type KitEditorMenuItem,
   type KitEditorTool,
 } from './tools'
+import { MARKDOWN_EDITOR_WORDS } from './words'
+import type { KitMarkdownEditorWords } from './words'
 import type { KitEditorDialect, KitEditorProfile } from './writer'
 
 const props = withDefaults(
@@ -106,6 +112,8 @@ const props = withDefaults(
     disabled?: boolean
     /** What the toolbar is called to a screen reader. */
     toolbarLabel?: string
+    /** The words to write in place of the editor's own, any or all of them. */
+    words?: Partial<KitMarkdownEditorWords>
   }>(),
   {
     id: undefined,
@@ -123,13 +131,29 @@ const props = withDefaults(
     placeholder: '',
     disabled: false,
     toolbarLabel: 'Formatting',
+    words: () => ({}),
   },
 )
 
 const emit = defineEmits<{ blur: [] }>()
 const model = defineModel<string>({ required: true })
 
-defineSlots<Record<`tool-${string}`, () => unknown>>()
+defineSlots<
+  Record<`tool-${string}`, () => unknown> & {
+    /** The Time popover's calendar button's icon, as KitDatePicker's `open-icon`. */
+    'open-icon'?: () => unknown
+    /** Its calendar's previous month's icon. */
+    'previous-icon'?: () => unknown
+    /** Its calendar's next month's icon. */
+    'next-icon'?: () => unknown
+    /** The icon that shows its select opens, as KitSelect's `chevron`. */
+    chevron?: () => unknown
+    /** The mark beside its select's chosen option. */
+    check?: () => unknown
+  }
+>()
+
+const said = computed<KitMarkdownEditorWords>(() => ({ ...MARKDOWN_EDITOR_WORDS, ...props.words }))
 
 const surface = useTemplateRef<HTMLDivElement>('surface')
 const frame = useTemplateRef<HTMLDivElement>('frame')
@@ -149,16 +173,16 @@ const counted = computed(() => Number.isFinite(props.limit))
 const left = computed(() => props.limit - used.value)
 const over = computed(() => left.value < 0)
 const count = computed(() => {
-  const shown = `${formatCount(used.value)} / ${formatCount(props.limit)}`
-  return over.value ? `${shown} (${formatCount(-left.value)} over)` : shown
+  const shown = said.value.count(formatCount(used.value), formatCount(props.limit))
+  return over.value ? `${shown} ${said.value.countOver(formatCount(-left.value))}` : shown
 })
 const countAnnouncement = computed(() => {
   if (!counted.value || left.value > warnAt) {
     return ''
   }
   return over.value
-    ? `${formatCount(-left.value)} characters over the limit`
-    : `${formatCount(left.value)} characters left`
+    ? said.value.charactersOver(formatCount(-left.value))
+    : said.value.charactersLeft(formatCount(left.value))
 })
 
 // -- Names ------------------------------------------------------------------------------------
@@ -240,9 +264,7 @@ function suggestionWords(item: KitDiscordSuggestion): string {
 
 const listAnnouncement = computed(() => {
   const size = list.value?.items.length ?? 0
-  return size
-    ? `${formatCount(size)} suggestion${size === 1 ? '' : 's'}; up and down to choose`
-    : ''
+  return size ? said.value.suggestionsFound(formatCount(size), size) : ''
 })
 
 function place(rect: DOMRect | null): void {
@@ -296,7 +318,7 @@ const headingLevels = computed(
 const appGroups = props.extensions.map(toolsOf)
 /** Every tool, shown or not, in its group. */
 const allGroups = computed(() =>
-  [...kitTools(props.dialect, props.profile, headingLevels.value), ...appGroups].filter(
+  [...kitTools(props.dialect, props.profile, headingLevels.value, said.value), ...appGroups].filter(
     (group) => group.length,
   ),
 )
@@ -423,9 +445,7 @@ function applyLink(): void {
     props.dialect === 'discord' ? /^https?:\/\/\S+$/i : /^(?:https?:\/\/|mailto:)\S+$/i
   if (!allowed.test(href)) {
     linkError.value =
-      props.dialect === 'discord'
-        ? 'Use a web address, starting https://.'
-        : 'Use a web address, starting https://, or an email address, starting mailto:.'
+      props.dialect === 'discord' ? said.value.linkWebOnly : said.value.linkWebOrEmail
     return
   }
   const chain = editor.chain().focus()
@@ -469,18 +489,11 @@ const timeChosen = computed(() => {
   return Number.isNaN(at) ? null : Math.floor(at / 1000)
 })
 
-const TIME_STYLES: readonly [KitDiscordTimeStyle, string][] = [
-  ['f', 'Date and time'],
-  ['F', 'Day, date and time'],
-  ['d', 'Short date'],
-  ['D', 'Long date'],
-  ['t', 'Short time'],
-  ['T', 'Long time'],
-  ['R', 'Relative'],
-]
+const TIME_STYLES: readonly KitDiscordTimeStyle[] = ['f', 'F', 'd', 'D', 't', 'T', 'R']
 
 const timeStyles = computed(() =>
-  TIME_STYLES.map(([value, words]) => {
+  TIME_STYLES.map((value) => {
+    const words = said.value.timeStyles[value]
     const example =
       timeChosen.value === null ? null : formatTime(timeChosen.value, value, names.value)
     return { value, label: example ? `${words}: ${example}` : words }
@@ -490,7 +503,7 @@ const timeStyles = computed(() =>
 function insertTime(): void {
   const editor = engine.value?.editor
   if (!editor || timeChosen.value === null) {
-    timeError.value = 'Choose a date and a time.'
+    timeError.value = said.value.timeMissing
     return
   }
   const raw = `<t:${String(timeChosen.value)}:${timeStyle.value}>`
@@ -523,7 +536,7 @@ function attributes(): Record<string, string> {
   if (props.labelledBy) {
     out['aria-labelledby'] = props.labelledBy
   } else {
-    out['aria-label'] = props.label ?? 'Formatted text'
+    out['aria-label'] = props.label ?? said.value.text
   }
   if (describedBy.value) {
     out['aria-describedby'] = describedBy.value
@@ -673,7 +686,7 @@ function role(item: KitDiscordSuggestion): string | undefined {
                 </ToolbarButton>
               </template>
               <form class="kit-markdown-editor__form" novalidate @submit.prevent="applyLink">
-                <KitFormField v-slot="field" label="Link address" :error="linkError">
+                <KitFormField v-slot="field" :label="said.linkAddress" :error="linkError">
                   <KitTextField
                     v-bind="field"
                     v-model="linkHref"
@@ -683,10 +696,10 @@ function role(item: KitDiscordSuggestion): string | undefined {
                   />
                 </KitFormField>
                 <div class="kit-markdown-editor__actions">
-                  <KitButton type="submit" variant="primary">Apply</KitButton>
-                  <KitButton v-if="pressed.link" variant="quiet" @click="removeLink"
-                    >Remove the link</KitButton
-                  >
+                  <KitButton type="submit" variant="primary">{{ said.linkApply }}</KitButton>
+                  <KitButton v-if="pressed.link" variant="quiet" @click="removeLink">{{
+                    said.linkRemove
+                  }}</KitButton>
                 </div>
               </form>
             </KitPopover>
@@ -712,18 +725,38 @@ function role(item: KitDiscordSuggestion): string | undefined {
               <form class="kit-markdown-editor__form" novalidate @submit.prevent="insertTime">
                 <KitFormField
                   v-slot="field"
-                  label="Date and time"
-                  hint="In your own time zone; each reader sees it in theirs."
+                  :label="said.timeMoment"
+                  :hint="said.timeMomentHint"
                   :error="timeError"
                   group
                 >
-                  <KitDatePicker v-bind="field" v-model="timeMoment" time />
+                  <KitDatePicker
+                    v-bind="field"
+                    v-model="timeMoment"
+                    time
+                    :open-label="said.openCalendar"
+                    :previous-label="said.previousMonth"
+                    :next-label="said.nextMonth"
+                  >
+                    <template v-if="$slots['open-icon']" #open-icon>
+                      <slot name="open-icon" />
+                    </template>
+                    <template v-if="$slots['previous-icon']" #previous-icon>
+                      <slot name="previous-icon" />
+                    </template>
+                    <template v-if="$slots['next-icon']" #next-icon>
+                      <slot name="next-icon" />
+                    </template>
+                  </KitDatePicker>
                 </KitFormField>
-                <KitFormField v-slot="field" label="Shown as">
-                  <KitSelect v-bind="field" v-model="timeStyle" :options="timeStyles" />
+                <KitFormField v-slot="field" :label="said.timeStyle">
+                  <KitSelect v-bind="field" v-model="timeStyle" :options="timeStyles">
+                    <template v-if="$slots.chevron" #chevron><slot name="chevron" /></template>
+                    <template v-if="$slots.check" #check><slot name="check" /></template>
+                  </KitSelect>
                 </KitFormField>
                 <div class="kit-markdown-editor__actions">
-                  <KitButton type="submit" variant="primary">Insert the time</KitButton>
+                  <KitButton type="submit" variant="primary">{{ said.timeInsert }}</KitButton>
                 </div>
               </form>
             </KitPopover>
@@ -800,7 +833,7 @@ function role(item: KitDiscordSuggestion): string | undefined {
           :id="listId"
           class="kit-option-list kit-markdown-editor__suggestions"
           role="listbox"
-          aria-label="Suggestions"
+          :aria-label="said.suggestions"
           :style="{ top: `${listPlace.top}px`, left: `${listPlace.left}px` }"
         >
           <div class="kit-option-list__viewport">

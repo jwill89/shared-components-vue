@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { h, nextTick } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { Extension, type Editor } from '@tiptap/core'
 import KitMarkdownEditor from '../editor/KitMarkdownEditor.vue'
@@ -619,6 +619,63 @@ describe('KitMarkdownEditor’s tools', () => {
     address.form?.requestSubmit()
     await flushPromises()
     expect(state.value).toBe('here')
+  })
+
+  it('draws the app’s icons in the Time popover’s date picker and select', async () => {
+    const icon = (name: string) => () => h('svg', { 'data-icon': name })
+    const { wrapper } = field(
+      KitMarkdownEditor,
+      '',
+      { label: 'Message', group: true },
+      { dialect: 'discord' },
+      {
+        'open-icon': icon('calendar'),
+        'previous-icon': icon('previous'),
+        'next-icon': icon('next'),
+        chevron: icon('chevron'),
+        check: icon('check'),
+      },
+    )
+    await nextTick()
+    await press(tool(wrapper.element, 'Time'))
+    const form = await soon(() => {
+      const found = document.querySelector<HTMLFormElement>('.kit-popover form')
+      expect(found).not.toBeNull()
+      return found!
+    })
+    expect(form.querySelector('.kit-date-field__open [data-icon="calendar"]')).not.toBeNull()
+    expect(form.querySelector('[data-icon="chevron"]')).not.toBeNull()
+    // None of the kit's own marks shows beside the app's.
+    expect(form.querySelectorAll('.kit-date-field__open svg')).toHaveLength(1)
+  })
+
+  it('writes the app’s words in place of its own, its tools’ names among them', async () => {
+    const { wrapper } = await editor('Hi', {
+      dialect: 'discord',
+      limit: 10,
+      words: {
+        bold: 'Gras',
+        heading: (level: number) => `Titre ${String(level)}`,
+        time: 'Heure',
+        timeStyle: 'Affichée comme',
+        timeStyles: { f: 'Date', F: 'Jour', d: 'd', D: 'D', t: 't', T: 'T', R: 'Relative' },
+        count: (used: string, most: string) => `${used} sur ${most}`,
+      },
+    })
+    expect(toolNames(wrapper.element)).toEqual(
+      expect.arrayContaining(['Gras', 'Italic', 'Titre 1', 'Heure']),
+    )
+    expect(wrapper.get('.kit-markdown-editor__count').text()).toBe('2 sur 10')
+    await press(tool(wrapper.element, 'Heure'))
+    const form = await soon(() => {
+      const found = document.querySelector<HTMLFormElement>('.kit-popover form')
+      expect(found).not.toBeNull()
+      return found!
+    })
+    expect(form.textContent).toContain('Affichée comme')
+    // The rest are the editor's own.
+    expect(form.textContent).toContain('Insert the time')
+    expect(await axeFindings(wrapper)).toEqual([])
   })
 
   it('refuses a time with no date and time', async () => {

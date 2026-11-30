@@ -136,6 +136,11 @@ describe('KitDiscordMessagePreview', () => {
     expect(wrapper.get('.kit-discord-message__name').text()).toBe('shelf bot')
     expect(wrapper.get('.kit-discord-message__tag').text()).toBe('App')
     expect(wrapper.get('.kit-discord-message__avatar-initial').text()).toBe('S')
+    // Its name is beside it, so its picture is presentation: Reka's `role="img"` with no name
+    // fails axe once the picture loads, which jsdom never does.
+    expect(wrapper.get('.kit-discord-message__avatar-image').attributes('role')).toBe(
+      'presentation',
+    )
     expect(wrapper.findAll('.kit-discord-embed')).toHaveLength(2)
     expect(wrapper.get('.kit-discord-message__attachment').attributes('alt')).toBe('An extra shelf')
     expect(wrapper.find('.kit-discord-message__empty').exists()).toBe(false)

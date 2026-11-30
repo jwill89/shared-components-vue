@@ -163,6 +163,35 @@ test('files chosen in the picker are listed, and one of the wrong kind refused i
   await expect(field.getByRole('button', { name: 'Choose files, or drop them here' })).toBeFocused()
 })
 
+test('a picture chosen shows from a data: address, and a saved one goes once the app takes it out', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const cover = controls(page).getByRole('group', { name: 'Cover picture' })
+  await cover.locator('input[type="file"]').setInputFiles({
+    name: 'cover.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('png'),
+  })
+  await expect(cover.locator('img')).toHaveAttribute('src', /^data:image\/png;base64,/)
+
+  const shelf = controls(page).getByRole('group', { name: 'Photos of the shelf' })
+  await expect(shelf.locator('.kit-file-field__name')).toHaveText(['oak-shelf.svg'])
+  await shelf.locator('input[type="file"]').setInputFiles({
+    name: 'top-shelf.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('png'),
+  })
+  await expect(shelf.locator('.kit-file-field__name')).toHaveText([
+    'oak-shelf.svg',
+    'top-shelf.png',
+  ])
+  expect(await axeViolations(page, { tags: AAA })).toEqual([])
+  await shelf.getByRole('button', { name: 'Remove oak-shelf.svg' }).click()
+  await expect(shelf.locator('.kit-file-field__name')).toHaveText(['top-shelf.png'])
+  await expect(shelf.getByRole('button', { name: 'Remove top-shelf.png' })).toBeFocused()
+})
+
 test('a closed part stays in the page for find in page, and opens by key', async ({ page }) => {
   await page.goto('/')
   const button = page.getByRole('button', { name: 'Where the collection came from' })

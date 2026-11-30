@@ -82,9 +82,16 @@ const NEW_TAB = { target: '_blank', rel: 'noreferrer noopener' } as const
 
 <template>
   <div class="kit-discord-message">
-    <!-- The sender's name is written beside it, so the picture needs none of its own. -->
+    <!-- The sender's name is written beside it, so the picture needs none of its own. Reka draws
+         it as `role="img"`, which with no name axe refuses once it loads; it is presentation. -->
     <AvatarRoot class="kit-discord-message__avatar">
-      <AvatarImage v-if="avatar" class="kit-discord-message__avatar-image" :src="avatar" alt="" />
+      <AvatarImage
+        v-if="avatar"
+        class="kit-discord-message__avatar-image"
+        :src="avatar"
+        alt=""
+        role="presentation"
+      />
       <AvatarFallback class="kit-discord-message__avatar-initial" aria-hidden="true">
         {{ initial }}
       </AvatarFallback>

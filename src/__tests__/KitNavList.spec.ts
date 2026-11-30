@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { defineComponent, h, nextTick } from 'vue'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import KitButton from '../components/KitButton.vue'
 import KitMenu from '../components/KitMenu.vue'
@@ -16,6 +16,53 @@ const sections = [
   { label: 'Members', to: '/settings/members', group: 'Server' },
   { label: 'Roles', to: '/settings/roles', group: 'Server' },
 ]
+
+/** A stand-in for Vue Router's router: the page on screen, and the path each link leads to. */
+function stubRouter(path: string) {
+  const currentRoute = ref({ path })
+  return {
+    currentRoute,
+    resolve(to: string | object): { path: string } {
+      if (typeof to !== 'string') {
+        throw new Error('No route by that name.')
+      }
+      return { path: to }
+    },
+  }
+}
+
+const serverPages = [
+  { label: 'Overview', to: '/servers/1', exact: true },
+  { label: 'Tickets', to: '/servers/1/tickets', group: 'Support' },
+  { label: 'Answers', to: '/servers/1/tickets/answers', group: 'Support' },
+  { label: 'Roles', to: '/servers/1/roles', group: 'Setup' },
+  { label: 'Gone', to: { name: 'gone' }, group: 'Setup' },
+]
+
+/** The console's list in an app with Vue Router, on `path`. */
+function routed(path: string, props: Record<string, unknown> = {}) {
+  const router = stubRouter(path)
+  const wrapper = kept(
+    mount(KitNavList, {
+      props: { label: 'Server', items: serverPages, foldable: true, ...props },
+      global: { components: { RouterLink }, config: { globalProperties: { $router: router } } },
+      attachTo: document.body,
+    }),
+  )
+  return { wrapper, router }
+}
+
+function marks(wrapper: ReturnType<typeof routed>['wrapper']): (string | undefined)[] {
+  return wrapper.findAll('a').map((link) => link.attributes('aria-current'))
+}
+
+function heading(wrapper: ReturnType<typeof routed>['wrapper'], words: string) {
+  const found = wrapper.findAll('.kit-nav-list__fold').find((fold) => fold.text().startsWith(words))
+  if (!found) {
+    throw new Error(`No heading ${words}.`)
+  }
+  return found
+}
 
 /** A stand-in for Vue Router's RouterLink, registered as an app with the router has it. */
 const RouterLink = defineComponent({
@@ -87,10 +134,10 @@ describe('KitNavList', () => {
     expect(await axeFindings(wrapper)).toEqual([])
   })
 
-  it('opens and closes behind its button on a phone, which names it', async () => {
+  it('opens and closes behind its button on a phone, which names it and the page on screen', async () => {
     const wrapper = kept(mount(KitNavList, { props: { label: 'Settings', items: sections } }))
     const toggle = wrapper.get('.kit-nav-list__toggle')
-    expect(toggle.text()).toBe('Settings')
+    expect(toggle.text().replace(/\s+/g, ' ')).toBe('Settings Passkeys')
     expect(toggle.attributes('aria-controls')).toBe(
       wrapper.get('.kit-nav-list__body').attributes('id'),
     )
@@ -113,6 +160,86 @@ describe('KitNavList', () => {
       '#router/settings/profile',
       '#router/settings/passkeys',
     ])
+  })
+
+  it('finds the page on screen through the app’s router, or the deepest link holding it', async () => {
+    const { wrapper, router } = routed('/servers/1/tickets/42')
+    // Tickets holds a ticket's page; the overview, `exact`, is marked on its own page alone.
+    expect(marks(wrapper)).toEqual([undefined, 'true', undefined, undefined, undefined])
+    expect(heading(wrapper, 'Support').attributes('aria-expanded')).toBe('true')
+    expect(heading(wrapper, 'Setup').attributes('aria-expanded')).toBe('false')
+    expect(await axeFindings(wrapper)).toEqual([])
+
+    router.currentRoute.value = { path: '/servers/1/tickets/answers' }
+    await nextTick()
+    expect(marks(wrapper)).toEqual([undefined, undefined, 'page', undefined, undefined])
+
+    router.currentRoute.value = { path: '/servers/1' }
+    await nextTick()
+    expect(marks(wrapper)).toEqual(['page', undefined, undefined, undefined, undefined])
+  })
+
+  it('opens the heading a move leads into, and folds the phone’s list once a page is chosen', async () => {
+    const { wrapper, router } = routed('/servers/1')
+    const toggle = wrapper.get('.kit-nav-list__toggle')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+
+    router.currentRoute.value = { path: '/servers/1/roles' }
+    await nextTick()
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(toggle.text().replace(/\s+/g, ' ')).toBe('Server Roles')
+    expect(heading(wrapper, 'Setup').attributes('aria-expanded')).toBe('true')
+    expect(marks(wrapper).at(-2)).toBe('page')
+  })
+
+  it('marks a folded heading holding the page on screen, and is described as holding it', async () => {
+    const { wrapper } = routed('/servers/1/tickets')
+    const support = heading(wrapper, 'Support')
+    expect(support.classes()).not.toContain('is-holding')
+    await support.trigger('click')
+    expect(support.classes()).toContain('is-holding')
+    // Its name stays its words; what it holds is its description.
+    expect(support.text()).toBe('Support')
+    const described = document.getElementById(support.attributes('aria-describedby') ?? '')
+    expect(described?.textContent).toBe('holds the page on screen')
+    expect(await axeFindings(wrapper)).toEqual([])
+    await support.trigger('click')
+    expect(support.attributes('aria-describedby')).toBeUndefined()
+  })
+
+  it('keeps the headings open in this browser under `remember`', async () => {
+    localStorage.setItem('kit-nav-list:server', JSON.stringify(['Setup', 7]))
+    const { wrapper } = routed('/servers/1', { remember: 'server' })
+    expect(heading(wrapper, 'Setup').attributes('aria-expanded')).toBe('true')
+    await heading(wrapper, 'Support').trigger('click')
+    expect(JSON.parse(localStorage.getItem('kit-nav-list:server') ?? '')).toEqual([
+      'Setup',
+      'Support',
+    ])
+
+    const { wrapper: again } = routed('/servers/1', { remember: 'server' })
+    expect(heading(again, 'Support').attributes('aria-expanded')).toBe('true')
+    localStorage.removeItem('kit-nav-list:server')
+  })
+
+  it('folds and opens for this visit alone where the browser keeps nothing', async () => {
+    const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('Storage is off.')
+    })
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('Storage is off.')
+    })
+    try {
+      const { wrapper } = routed('/servers/1', { remember: 'server' })
+      const setup = heading(wrapper, 'Setup')
+      expect(setup.attributes('aria-expanded')).toBe('false')
+      await setup.trigger('click')
+      expect(setup.attributes('aria-expanded')).toBe('true')
+    } finally {
+      read.mockRestore()
+      write.mockRestore()
+    }
   })
 })
 

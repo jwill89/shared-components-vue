@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { nextTick } from 'vue'
+import { h, nextTick } from 'vue'
 import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import KitColorField from '../components/KitColorField.vue'
 import KitDatePicker from '../components/KitDatePicker.vue'
@@ -153,6 +153,96 @@ describe('KitDiscordEmbedEditor', () => {
     await nextTick()
     expect(state.embed.image).toBeUndefined()
     expect(state.embed.author).toBeUndefined()
+  })
+
+  it('offers none of the parts an app keeps none of, leaving what is there as it is', async () => {
+    const labels = (wrapper: VueWrapper): string[] =>
+      wrapper.findAll('.kit-form-field__label').map((label) => label.text())
+    const held = { title: 'Book club', author: { name: 'Sam', url: 'https://a.b' } }
+    const { wrapper, state } = await embedEditor(held, {
+      pictures: PICTURES,
+      omit: ['author.url', 'author.icon_url', 'footer.icon_url', 'timestamp'],
+    })
+    expect(labels(wrapper)).toEqual(
+      expect.arrayContaining(['Author', 'Footer', 'Picture, large', 'Picture, small']),
+    )
+    for (const left of ['Author’s link', 'Author’s picture', 'Footer’s picture']) {
+      expect(() => byLabel(wrapper, left)).toThrow()
+    }
+    expect(wrapper.text()).not.toContain('Time in the footer')
+    expect(await axeFindings(wrapper)).toEqual([])
+    byLabel(wrapper, 'Author').findComponent(KitTextField).vm.$emit('update:modelValue', 'Ana')
+    await nextTick()
+    expect(state.embed.author).toEqual({ name: 'Ana', url: 'https://a.b' })
+
+    const { wrapper: few } = await embedEditor(
+      {},
+      {
+        pictures: PICTURES,
+        omit: ['url', 'author', 'color', 'image', 'thumbnail', 'fields', 'footer'],
+      },
+    )
+    expect(labels(few)).toEqual(['Title', 'Words', 'Time in the footer'])
+    expect(few.text()).not.toContain('Add a field')
+  })
+
+  it('writes the app’s words in place of its own, any or all of them', async () => {
+    const { wrapper } = await embedEditor(
+      { title: 'Book club', fields: [{ name: 'When', value: 'Friday' }] },
+      {
+        words: {
+          color: 'Colour',
+          colors: 'Discord’s colours',
+          fieldName: (place: number) => `Name of field ${String(place)}`,
+          on: 'Beside',
+          addField: 'New field',
+          count: (used: string, most: string, embed: string) => `${used} of ${most} in ${embed}`,
+        },
+      },
+    )
+    expect(() => byLabel(wrapper, 'Colour')).not.toThrow()
+    expect(wrapper.findComponent(KitColorField).props('presetsLabel')).toBe('Discord’s colours')
+    expect(() => byLabel(wrapper, 'Name of field 1')).not.toThrow()
+    expect(wrapper.findComponent(KitSwitch).props('onLabel')).toBe('Beside')
+    expect(wrapper.text()).toContain('New field')
+    expect(wrapper.get('.kit-discord-embed-editor__count').text()).toBe('19 of 6,000 in Embed 1')
+    // Its Markdown editors take theirs through `editorWords`.
+    const { wrapper: named } = await embedEditor({}, { editorWords: { bold: 'Gras' } })
+    for (const each of named.findAllComponents(KitMarkdownEditor)) {
+      expect(each.props('words')).toEqual({ bold: 'Gras' })
+    }
+    // The rest are the editor's own.
+    expect(() => byLabel(wrapper, 'Title')).not.toThrow()
+    expect(() => byLabel(wrapper, 'Field 1’s words')).not.toThrow()
+    expect(await axeFindings(wrapper)).toEqual([])
+  })
+
+  it('hands the app’s icons on to every control inside it', async () => {
+    const icon = (name: string) => () => h('svg', { 'data-icon': name })
+    const wrapper = kept(
+      mount(KitDiscordEmbedEditor, {
+        props: {
+          modelValue: { title: 'Book club', color: 0x5865f2, timestamp: '2026-11-30T12:00:00Z' },
+          pictures: PICTURES,
+        },
+        slots: {
+          'tool-bold': icon('bold'),
+          'open-icon': icon('calendar'),
+          chevron: icon('chevron'),
+          clear: icon('clear'),
+          'add-icon': icon('add'),
+        },
+        attachTo: document.body,
+      }),
+    )
+    await flushPromises()
+    // The title's and the words' toolbars each have Bold.
+    expect(wrapper.findAll('[data-icon="bold"]')).toHaveLength(2)
+    expect(wrapper.find('.kit-date-field__open [data-icon="calendar"]').exists()).toBe(true)
+    for (const select of wrapper.findAllComponents(KitSelect)) {
+      expect(select.find('[data-icon="chevron"]').exists()).toBe(true)
+    }
+    expect(wrapper.findComponent(KitColorField).find('[data-icon="clear"]').exists()).toBe(true)
   })
 
   it('adds, changes and removes fields, up to Discord’s 25', async () => {

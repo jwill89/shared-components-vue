@@ -49,6 +49,9 @@ const pictures = [
   { url: 'attachment://atlas.png', label: 'The atlas on its side' },
 ]
 
+// The bot's own picture, so the end-to-end run's axe meets one loaded.
+const avatar = drawn(150)
+
 /** An upload as the browser shows it. */
 function picture(url: string): KitDiscordPicture | undefined {
   return uploads[url]
@@ -110,6 +113,7 @@ const shelfColor = ref('#1abc9c')
           <figcaption>As Discord will show it</figcaption>
           <KitDiscordMessagePreview
             sender="Shelf bot"
+            :avatar="avatar"
             content="This week’s **book club**:"
             :embeds="[embed]"
             :components="buttons"

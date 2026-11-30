@@ -231,12 +231,18 @@ A lone `KitCheckbox` is a field of its own: its words are its label, and it take
 </KitFormField>
 ```
 
-`KitFileField` sends files, in a `group` field: a button opens the device's picker, or with `drop` a wide zone takes dropped files as well. It says under the button what it takes, refuses in words a file of a kind it doesn't take (`accept`, each kind with its name), one over `max-size`, or more than `max-files`, and lists each file with a Remove button that names it, and with `previews`, the picture. The server checks every file again:
+`KitFileField` sends files, in a `group` field: a button opens the device's picker, or with `drop` a wide zone takes dropped files as well. It says under the button what it takes, refuses in words a file of a kind it doesn't take (`accept`, each kind with its name), one over `max-size`, or more than `max-files`, and lists each file with a Remove button that names it, and with `previews`, the picture, read into a `data:` address. The server checks every file again:
 
 ```vue
 <KitFormField v-slot="field" label="Scans" group>
   <KitFileField v-model="scans" v-bind="field" :accept="[{ type: 'image/png', name: 'PNG' }, { type: 'application/pdf', name: 'PDF' }]" :max-size="25 * 1024 * 1024" multiple :max-files="4" drop />
 </KitFormField>
+```
+
+Each choice it takes is an `add` event too. An app that sends each file as it is chosen binds no model and keeps its own list, which `held` counts against `max-files`, or passes what it has saved as `saved` (`KitSavedFile`: a name, and a picture's `src` and a `size` where it has them), listed above the files chosen; a saved file's Remove asks the app to take it out (`removeSaved`), and once it is gone the field says so and moves focus on:
+
+```vue
+<KitFileField v-bind="field" :accept="pictures" multiple :max-files="8" previews :saved="photos" @add="upload" @remove-saved="removePhoto" />
 ```
 
 A dialog grows to its `width`: `narrow`, the default, `wide` for a long form, or `widest` for a record shown whole. A `persistent` one closes only by its own buttons, with no Close button, Escape or press outside, as an age check must; and while `busy`, no dialog closes at all. `ask()` puts a question with more than one way to go ahead through the same host as `confirm()`, and resolves to the value of the answer chosen, or `null` for Cancel:
@@ -375,8 +381,10 @@ setToastDurations({ success: 3000, error: 6000 })
 A tab's `count` shows after its words. A `KitMenuItem` given `to` or `href` is a link, which opens in a new tab as a link does. `KitNavList` is a list of links to one part of an app's pages, the page on screen marked, its groups folding under their headings with `foldable`, folding away behind a button on a phone, or laid in a row with `horizontal`:
 
 ```vue
-<KitNavList label="Settings" :items="[{ label: 'Profile', to: '/settings/profile', group: 'You' }, { label: 'Members', to: '/settings/members', group: 'Server' }]" foldable />
+<KitNavList label="Settings" :items="[{ label: 'Profile', to: '/settings/profile', group: 'You' }, { label: 'Members', to: '/settings/members', group: 'Server' }]" foldable remember="settings" />
 ```
+
+With Vue Router it finds the page on screen itself: the link leading to it, or else the deepest link holding it, as Tickets holds a ticket's page, marked `aria-current="true"`; an item with `exact` (an overview) is marked on its own page alone. Without the router, an item's `current` marks it. The group holding the page on screen opens on each move into it, and the rest stay as the person left them, kept in the browser under `remember`; a folded heading holding the page on screen is marked, and described as holding it. On a phone the button names the page on screen, and the list folds away once another page is chosen.
 
 ### Tables
 
@@ -464,7 +472,7 @@ const KitMarkdownEditor = defineAsyncComponent(() =>
 </KitFormField>
 ```
 
-It sits in a `group` field, whose caption names it, since a label's `for` reaches only a form control. A toolbar of what it can write sits above the text, and Markdown typed straight in (a line started with `#`, `>` or `-` and a space, `**bold**`) takes its form as it is typed; pasted text is read as Markdown, and copied text is written as Markdown. Its `limit` counts the Markdown it writes, which is what a server counts. A tool's icon comes through its `tool-<name>` slot (`tool-bold`, `tool-heading-2`, `tool-link`); a tool with none draws a sign of its own.
+It sits in a `group` field, whose caption names it, since a label's `for` reaches only a form control. A toolbar of what it can write sits above the text, and Markdown typed straight in (a line started with `#`, `>` or `-` and a space, `**bold**`) takes its form as it is typed; pasted text is read as Markdown, and copied text is written as Markdown. Its `limit` counts the Markdown it writes, which is what a server counts. A tool's icon comes through its `tool-<name>` slot (`tool-bold`, `tool-heading-2`, `tool-link`); a tool with none draws a sign of its own. The Time popover's date picker and select take the app's icons through the slots they take themselves: `open-icon`, `previous-icon`, `next-icon`, `chevron` and `check`. Every word it writes is the app's to change: `words` takes any of them (`KitMarkdownEditorWords`), its tools' names, its popovers, its count and what a screen reader hears, and the rest stay as `MARKDOWN_EDITOR_WORDS` holds them.
 
 `dialect` says which Markdown it writes. `commonmark`, the default, is for an app's own pages; its toolbar offers headings 2 and 3 unless `headings` says otherwise. `discord` writes Discord's own: `__` is underline, with a button of its own, and bold is always `**`; spoilers, subtext and a quote to the end of the message; every line is its own. Discord's mentions, channels, roles, emoji, times and commands show by the `names` the app gives, and as `@`, `#`, `:` or `/` is typed the editor asks `suggest(kind, query)` for what matches, so a server's members are searched rather than listed whole; the one chosen goes in as its token. The Time tool puts in a time from a date with its time, typed in the person's own zone, and how Discord should show it. `profile` narrows a dialect for one field: `inline` takes marks only, on one line, for an embed's title or a field's name, and `plain` takes no Markdown at all, for a footer.
 
@@ -503,6 +511,10 @@ const widgets: KitEditorExtension = {
   :names="names" :suggest="searchServer" :errors="problems"
 />
 ```
+
+Every word it writes is the app's to change: `words` takes any of them (`KitDiscordEmbedEditorWords`), and the rest stay its own, as `DISCORD_EMBED_EDITOR_WORDS` holds them; a word with a place or the embed's name in it is a function of it (`fieldName: (place) => …`). The app's icons reach every control inside it through the slots those take: `tool-<name>` for its Markdown editors, `open-icon`, `previous-icon` and `next-icon` for the calendars, `chevron` and `check` for the selects and the color's swatches, `clear` for the color's clear button, and `add-icon` and `remove-icon` for its own buttons. Its Markdown editors take their words from `editorWords`.
+
+An app that keeps fewer of the embed's parts names those it keeps none of in `omit`, by their places (`url`, `author`, `author.url`, `author.icon_url`, `color`, `image`, `thumbnail`, `fields`, `footer`, `footer.icon_url`, `timestamp`), and they aren't offered.
 
 Given `v-model:components`, the message's rows of buttons in Discord's shape (`KitDiscordActionRow`), it edits the message's link buttons too: each button's words, link and emoji, up to `max-buttons`, five by default, written back five to a row as Discord lays them out.
 

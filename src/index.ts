@@ -41,6 +41,7 @@ export type {
   KitDiscordButtonEmoji,
   KitDiscordEmbed,
   KitDiscordEmbedField,
+  KitDiscordEmbedPart,
   KitDiscordLinkButton,
   KitDiscordPicture,
   KitDiscordPictureChoice,
@@ -56,7 +57,7 @@ export { default as KitDrawer } from './components/KitDrawer.vue'
 export { default as KitEmptyState } from './components/KitEmptyState.vue'
 export { default as KitErrorState } from './components/KitErrorState.vue'
 export { default as KitFileField } from './components/KitFileField.vue'
-export type { KitFileKind } from './components/KitFileField.vue'
+export type { KitFileKind, KitSavedFile } from './components/KitFileField.vue'
 export { default as KitFormField } from './components/KitFormField.vue'
 export type { KitFieldBinding } from './components/KitFormField.vue'
 export { default as KitHelpTip } from './components/KitHelpTip.vue'

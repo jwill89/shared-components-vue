@@ -61,6 +61,8 @@ describe('KitSlider', () => {
     await flushPromises()
     const thumb = wrapper.get('[role="slider"]')
     expect(thumb.attributes('aria-invalid')).toBe('true')
+    // Reka only takes the thumb out of the tab order; a screen reader's browse mode still meets it.
+    expect(thumb.attributes('aria-disabled')).toBe('true')
     expect(wrapper.find('.kit-slider__value').exists()).toBe(false)
     await thumb.trigger('keydown', { key: 'ArrowRight' })
     expect(state.value).toBe(5)

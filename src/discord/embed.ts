@@ -46,6 +46,23 @@ export interface KitDiscordPictureChoice {
   label: string
 }
 
+/**
+ * A part of an embed an editor can leave out, for an app that keeps no such part, named by its
+ * place in Discord's shape. Leaving out `author` or `footer` leaves out the parts inside it too.
+ */
+export type KitDiscordEmbedPart =
+  | 'url'
+  | 'author'
+  | 'author.url'
+  | 'author.icon_url'
+  | 'color'
+  | 'image'
+  | 'thumbnail'
+  | 'fields'
+  | 'footer'
+  | 'footer.icon_url'
+  | 'timestamp'
+
 /** What Discord takes in one embed, in characters. */
 export const DISCORD_EMBED_LIMITS = {
   title: 256,
