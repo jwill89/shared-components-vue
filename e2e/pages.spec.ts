@@ -60,6 +60,13 @@ test('a list of links folds behind its button on a phone', async ({ page }) => {
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   await expect(nav.getByRole('link', { name: 'Passkeys' })).toHaveAttribute('aria-current', 'page')
+
+  // As the window widens past where it folds, the list stands open with no button.
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(toggle).toBeHidden()
+  await expect(nav.getByRole('link', { name: 'Profile' })).toBeVisible()
+  await page.setViewportSize({ width: 375, height: 800 })
+  await expect(toggle).toBeVisible()
 })
 
 test('a folded heading marks the page on screen, and the list keeps its folds', async ({
@@ -70,6 +77,16 @@ test('a folded heading marks the page on screen, and the list keeps its folds', 
   const you = nav.getByRole('button', { name: 'You' })
   const library = nav.getByRole('button', { name: 'The library' })
   await expect(you).toHaveAttribute('aria-expanded', 'true')
+  // Each heading is drawn once, as its button; a link with none keeps its place after them.
+  await expect(nav.getByText('You', { exact: true })).toHaveCount(1)
+  // Folded links are hidden from the roles, so every link is found by its class.
+  await expect(nav.locator('.kit-nav-list__link')).toHaveText([
+    /Profile/,
+    /Passkeys/,
+    /Members/,
+    /Roles/,
+    /Sign-in history/,
+  ])
   await you.click()
   await expect(you).toHaveAccessibleName('You')
   await expect(you).toHaveAccessibleDescription('holds the page on screen')

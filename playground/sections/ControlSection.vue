@@ -28,6 +28,7 @@ import type {
   KitChoiceOption,
   KitComboboxOption,
   KitFileKind,
+  KitFileLimits,
   KitSavedFile,
   KitSelectOption,
 } from '@jwill89/shared-components-vue'
@@ -77,11 +78,23 @@ const shelfPhotos = ref<KitSavedFile[]>([
   { name: 'oak-shelf.svg', src: `data:image/svg+xml,${encodeURIComponent(shelfSvg)}`, size: 1024 },
 ])
 
+// Sending takes a moment, as a server's would, and the field shows it is busy meanwhile.
+const sending = ref(false)
+
 function sent(files: File[]): void {
-  shelfPhotos.value = [
-    ...shelfPhotos.value,
-    ...files.map((file) => ({ name: file.name, size: file.size })),
-  ]
+  sending.value = true
+  setTimeout(() => {
+    shelfPhotos.value = [
+      ...shelfPhotos.value,
+      ...files.map((file) => ({ name: file.name, size: file.size })),
+    ]
+    sending.value = false
+  }, 600)
+}
+
+const photoWords = {
+  chooseMany: 'Choose photos',
+  limits: ({ kinds, most }: KitFileLimits) => `${kinds}. Up to ${most} photos.`,
 }
 
 function takenOut(_file: KitSavedFile, at: number): void {
@@ -243,6 +256,8 @@ const highlight = ref('#5865f2cc')
           :max-files="3"
           previews
           :saved="shelfPhotos"
+          :busy="sending"
+          :words="photoWords"
           @add="sent"
           @remove-saved="takenOut"
         />

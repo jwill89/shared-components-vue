@@ -29,6 +29,7 @@ const sections: KitNavItem[] = [
   { label: 'Passkeys', to: '#layout', group: 'You', current: true },
   { label: 'Members', to: '#layout', group: 'The library' },
   { label: 'Roles', to: '#layout', group: 'The library' },
+  { label: 'Sign-in history', to: '#layout' },
 ]
 const pages: KitNavItem[] = [
   { label: 'Details', to: '#layout', current: true },

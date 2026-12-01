@@ -9,19 +9,21 @@
 // where several hold it. An item with `exact`, such as a part's overview, is marked on its own
 // page alone. Without the router, `current` marks it. An item's icon comes from the `icon` slot.
 //
-// Items with a `group` gather under that heading; given `foldable`, each heading is a button that
+// Items with a `group` gather under that heading, where its first item stands, and items with
+// none keep their own place among the groups. Given `foldable`, each heading is a button that
 // folds its links away. The group holding the page on screen opens by itself, on the first visit
 // and on each move into it, and the rest stay as the person left them, kept in this browser under
-// `remember`. Folded, a heading holding the page on screen is marked as its link would be, and
-// is described as holding it (`holdingText`), so its name stays its words. On a phone the list folds away behind a button with the list's name and
-// the page on screen, which opens it, and it folds again once another page is chosen;
+// `remember`. Folded, a heading holding the page on screen is marked as its link would be, and is
+// described as holding it (`holdingText`), so its name stays its words. Below `foldBelow` of the
+// window's width (a phone's, by default) the list folds away behind a button with the list's name
+// and the page on screen, which opens it, and it folds again once another page is chosen;
 // `horizontal` lays the links out in a row instead, as tabs over the page's content, for a few
-// pages of one record.
-import { computed, ref, useId, watch } from 'vue'
+// pages of one record. The chevrons come from the `chevron` slot.
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import KitGlyph from './KitGlyph.vue'
 import { appRouter, appRouterLink, linkBinding, routePath } from './links'
 import type { KitLinkTarget } from './links'
-import { byHeading } from './options'
+import type { KitOptionRun } from './options'
 import { filled } from './slots'
 
 /** One link in a KitNavList. */
@@ -50,24 +52,71 @@ const props = withDefaults(
     horizontal?: boolean
     /** What describes a folded heading that holds the page on screen. */
     holdingText?: string
+    /** The window's width below which the list folds behind its button, as CSS writes it. */
+    foldBelow?: string
   }>(),
   {
     foldable: false,
     remember: undefined,
     horizontal: false,
     holdingText: 'holds the page on screen',
+    foldBelow: '40rem',
   },
 )
 
 defineSlots<{
   /** An item's icon, from the app's own set. */
   icon?: (props: { item: KitNavItem }) => unknown
+  /** The chevron on the phone's button and each folding heading, which turns as it opens. */
+  chevron?: () => unknown
 }>()
 
 const routerLink = appRouterLink()
 const router = routerLink ? appRouter() : undefined
 const listId = `${useId()}-list`
-const runs = computed(() => byHeading(props.items))
+
+/** The runs the items stand in: a heading's together where its first stands, the rest in place. */
+const runs = computed(() => {
+  const gathered: KitOptionRun<KitNavItem>[] = []
+  for (const item of props.items) {
+    const last = gathered.at(-1)
+    const heading =
+      item.group === undefined ? undefined : gathered.find((run) => run.heading === item.group)
+    if (heading) {
+      heading.options.push(item)
+    } else if (item.group === undefined && last && last.heading === undefined) {
+      last.options.push(item)
+    } else {
+      gathered.push({ heading: item.group, options: [item] })
+    }
+  }
+  return gathered
+})
+
+// Whether the window is narrower than `foldBelow`, where the list folds behind its button. A media
+// query can't read a prop, so the window is asked here.
+const narrow = ref(false)
+let width: MediaQueryList | undefined
+
+function measure(): void {
+  narrow.value = width?.matches ?? false
+}
+
+watch(
+  () => props.foldBelow,
+  (below) => {
+    width?.removeEventListener('change', measure)
+    width =
+      typeof window.matchMedia === 'function' ? window.matchMedia(`(width < ${below})`) : undefined
+    width?.addEventListener('change', measure)
+    measure()
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(() => {
+  width?.removeEventListener('change', measure)
+})
 
 /** The item for the page on screen, and whether it leads there itself or holds the page. */
 const here = computed<{ item: KitNavItem; exact: boolean } | undefined>(() => {
@@ -165,7 +214,7 @@ function link(item: KitNavItem): Record<string, unknown> {
 <template>
   <nav
     class="kit-nav-list"
-    :class="{ 'is-horizontal': horizontal, 'is-open': open }"
+    :class="{ 'is-horizontal': horizontal, 'is-open': open, 'is-narrow': narrow }"
     :aria-label="label"
   >
     <button
@@ -178,30 +227,38 @@ function link(item: KitNavItem): Record<string, unknown> {
     >
       {{ label }}
       <span v-if="here" class="kit-nav-list__toggle-page">{{ here.item.label }}</span>
-      <KitGlyph name="chevron" class="kit-nav-list__chevron" />
+      <span class="kit-nav-list__chevron" aria-hidden="true">
+        <slot name="chevron"><KitGlyph name="chevron" /></slot>
+      </span>
     </button>
     <div :id="listId" class="kit-nav-list__body">
-      <div v-for="(run, at) in runs" :key="run.heading ?? ''" class="kit-nav-list__run">
+      <div
+        v-for="(run, at) in runs"
+        :key="run.heading ?? `links-${String(at)}`"
+        class="kit-nav-list__run"
+      >
         <template v-if="run.heading">
-          <button
-            v-if="foldable"
-            type="button"
-            class="kit-nav-list__heading kit-nav-list__fold"
-            :class="{ 'is-holding': holding(run.heading) }"
-            :aria-expanded="shown(run.heading)"
-            :aria-controls="`${listId}-${String(at)}`"
-            :aria-describedby="holding(run.heading) ? `${listId}-${String(at)}-holding` : undefined"
-            @click="fold(run.heading)"
-          >
-            {{ run.heading }}
-            <KitGlyph name="chevron" class="kit-nav-list__chevron" />
-          </button>
-          <span
-            v-if="foldable && holding(run.heading)"
-            :id="`${listId}-${String(at)}-holding`"
-            hidden
-            >{{ holdingText }}</span
-          >
+          <template v-if="foldable">
+            <button
+              type="button"
+              class="kit-nav-list__heading kit-nav-list__fold"
+              :class="{ 'is-holding': holding(run.heading) }"
+              :aria-expanded="shown(run.heading)"
+              :aria-controls="`${listId}-${String(at)}`"
+              :aria-describedby="
+                holding(run.heading) ? `${listId}-${String(at)}-holding` : undefined
+              "
+              @click="fold(run.heading)"
+            >
+              {{ run.heading }}
+              <span class="kit-nav-list__chevron" aria-hidden="true">
+                <slot name="chevron"><KitGlyph name="chevron" /></slot>
+              </span>
+            </button>
+            <span v-if="holding(run.heading)" :id="`${listId}-${String(at)}-holding`" hidden>{{
+              holdingText
+            }}</span>
+          </template>
           <span v-else :id="`${listId}-${String(at)}-heading`" class="kit-nav-list__heading">
             {{ run.heading }}
           </span>
@@ -360,6 +417,7 @@ function link(item: KitNavItem): Record<string, unknown> {
   }
 
   .kit-nav-list__chevron {
+    display: inline-flex;
     flex: none;
     transition: transform var(--kit-duration-quick) ease;
   }
@@ -386,19 +444,17 @@ function link(item: KitNavItem): Record<string, unknown> {
     border-bottom-color: var(--kit-accent);
   }
 
-  /* On a phone a list down the side folds away behind its button. */
-  @media (width < 40rem) {
-    .kit-nav-list:not(.is-horizontal) .kit-nav-list__toggle {
-      display: flex;
-    }
+  /* Narrower than `foldBelow`, a list down the side folds away behind its button. */
+  .kit-nav-list.is-narrow:not(.is-horizontal) .kit-nav-list__toggle {
+    display: flex;
+  }
 
-    .kit-nav-list:not(.is-horizontal, .is-open) .kit-nav-list__body {
-      display: none;
-    }
+  .kit-nav-list.is-narrow:not(.is-horizontal, .is-open) .kit-nav-list__body {
+    display: none;
+  }
 
-    .kit-nav-list.is-open .kit-nav-list__body {
-      margin-block-start: var(--kit-space-xs);
-    }
+  .kit-nav-list.is-narrow.is-open .kit-nav-list__body {
+    margin-block-start: var(--kit-space-xs);
   }
 
   @media (prefers-reduced-motion: reduce) {

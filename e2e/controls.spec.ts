@@ -177,11 +177,14 @@ test('a picture chosen shows from a data: address, and a saved one goes once the
 
   const shelf = controls(page).getByRole('group', { name: 'Photos of the shelf' })
   await expect(shelf.locator('.kit-file-field__name')).toHaveText(['oak-shelf.svg'])
+  const choose = shelf.getByRole('button', { name: 'Choose photos' })
   await shelf.locator('input[type="file"]').setInputFiles({
     name: 'top-shelf.png',
     mimeType: 'image/png',
     buffer: Buffer.from('png'),
   })
+  // Busy while it sends, as the app says.
+  await expect(choose).toHaveAttribute('aria-busy', 'true')
   await expect(shelf.locator('.kit-file-field__name')).toHaveText([
     'oak-shelf.svg',
     'top-shelf.png',

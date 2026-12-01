@@ -239,10 +239,10 @@ A lone `KitCheckbox` is a field of its own: its words are its label, and it take
 </KitFormField>
 ```
 
-Each choice it takes is an `add` event too. An app that sends each file as it is chosen binds no model and keeps its own list, which `held` counts against `max-files`, or passes what it has saved as `saved` (`KitSavedFile`: a name, and a picture's `src` and a `size` where it has them), listed above the files chosen; a saved file's Remove asks the app to take it out (`removeSaved`), and once it is gone the field says so and moves focus on:
+Each choice it takes is an `add` event too. An app that sends each file as it is chosen binds no model and keeps its own list, which `held` counts against `max-files`, or passes what it has saved as `saved` (`KitSavedFile`: a name, and a picture's `src` and a `size` where it has them), listed above the files chosen; a saved file's Remove asks the app to take it out (`removeSaved`), and once it is gone the field says so and moves focus on. While the app sends, `busy` shows a spinner on the button and the field takes nothing more. The button's icon comes from the `choose-icon` slot, and `words` changes any of the field's words (`KitFileFieldWords`, over `FILE_FIELD_WORDS`), so a field that takes pictures says so:
 
 ```vue
-<KitFileField v-bind="field" :accept="pictures" multiple :max-files="8" previews :saved="photos" @add="upload" @remove-saved="removePhoto" />
+<KitFileField v-bind="field" :accept="pictures" multiple :max-files="8" previews :saved="photos" :busy="uploading" :words="{ chooseMany: 'Choose pictures' }" @add="upload" @remove-saved="removePhoto" />
 ```
 
 A dialog grows to its `width`: `narrow`, the default, `wide` for a long form, or `widest` for a record shown whole. A `persistent` one closes only by its own buttons, with no Close button, Escape or press outside, as an age check must; and while `busy`, no dialog closes at all. `ask()` puts a question with more than one way to go ahead through the same host as `confirm()`, and resolves to the value of the answer chosen, or `null` for Cancel:
@@ -384,7 +384,7 @@ A tab's `count` shows after its words. A `KitMenuItem` given `to` or `href` is a
 <KitNavList label="Settings" :items="[{ label: 'Profile', to: '/settings/profile', group: 'You' }, { label: 'Members', to: '/settings/members', group: 'Server' }]" foldable remember="settings" />
 ```
 
-With Vue Router it finds the page on screen itself: the link leading to it, or else the deepest link holding it, as Tickets holds a ticket's page, marked `aria-current="true"`; an item with `exact` (an overview) is marked on its own page alone. Without the router, an item's `current` marks it. The group holding the page on screen opens on each move into it, and the rest stay as the person left them, kept in the browser under `remember`; a folded heading holding the page on screen is marked, and described as holding it. On a phone the button names the page on screen, and the list folds away once another page is chosen.
+With Vue Router it finds the page on screen itself: the link leading to it, or else the deepest link holding it, as Tickets holds a ticket's page, marked `aria-current="true"`; an item with `exact` (an overview) is marked on its own page alone. Without the router, an item's `current` marks it. The group holding the page on screen opens on each move into it, and the rest stay as the person left them, kept in the browser under `remember`; a folded heading holding the page on screen is marked, and described as holding it. On a phone the button names the page on screen, and the list folds away once another page is chosen. It folds behind that button below `fold-below` of the window's width, `40rem` by default, so an app folds it where its own layout changes, and its chevrons come from the `chevron` slot. A link with no `group` keeps its own place among the groups.
 
 ### Tables
 

@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-30
+
+### Added
+
+- KitNavList folds behind its button below `foldBelow` of the window's width, `40rem` by default, so an app folds it where its own layout changes, and draws the app's chevron (`chevron` slot) on that button and on each folding heading.
+- KitFileField shows it is busy while the app sends what was chosen (`busy`): its button shows a spinner, and it takes nothing more until done. Its button takes the app's icon (`choose-icon`), and every word it writes is the app's to change (`words`, over `FILE_FIELD_WORDS`), so a field that takes pictures can say so.
+
+### Changed
+
+- KitNavList keeps a link with no `group` in its own place among the groups, where every such link was gathered at the first one's place.
+
+### Fixed
+
+- A foldable KitNavList draws each heading once: 0.15.0 drew a folding heading's words a second time under its button.
+
 ## [0.15.0] - 2026-11-30
 
 ### Added
@@ -295,7 +310,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/jwill89/shared-components-vue/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/jwill89/shared-components-vue/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/jwill89/shared-components-vue/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/jwill89/shared-components-vue/compare/v0.13.0...v0.14.0

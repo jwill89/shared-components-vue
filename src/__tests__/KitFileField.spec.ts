@@ -293,6 +293,72 @@ describe('KitFileField', () => {
     expect(announce).not.toHaveBeenCalledWith('banner.png removed.', 'polite')
   })
 
+  it('shows it is busy while the app sends, and takes no more until done', async () => {
+    const { wrapper, state } = field(
+      KitFileField,
+      [],
+      { label: 'Pictures', group: true },
+      { multiple: true, busy: true },
+    )
+    const button = wrapper.get('.kit-file-field__choose')
+    expect(button.attributes('aria-busy')).toBe('true')
+    await pick(wrapper, [file('a.png', 'image/png')])
+    expect(state.value).toEqual([])
+
+    const zoned = field(
+      KitFileField,
+      [],
+      { label: 'Scans', group: true },
+      { drop: true, busy: true },
+    )
+    const zone = zoned.wrapper.get('.kit-file-field__zone')
+    expect(zone.attributes('aria-busy')).toBe('true')
+    expect(zone.attributes('disabled')).toBeDefined()
+    expect(zone.find('.kit-spinner').exists()).toBe(true)
+    await zone.trigger('dragover')
+    expect(zone.classes()).not.toContain('is-dropping')
+    await zone.trigger('drop', { dataTransfer: { files: [file('b.png', 'image/png')] } })
+    expect(zoned.state.value).toEqual([])
+  })
+
+  it('draws the app’s icon on its button, and on its zone', () => {
+    const icon = { 'choose-icon': () => h('svg', { 'data-icon': 'upload' }) }
+    const plain = field(KitFileField, [], { label: 'Cover', group: true }, {}, icon)
+    expect(plain.wrapper.find('.kit-file-field__choose [data-icon="upload"]').exists()).toBe(true)
+    const zoned = field(KitFileField, [], { label: 'Scans', group: true }, { drop: true }, icon)
+    const shown = zoned.wrapper.get('.kit-file-field__icon')
+    expect(shown.attributes('aria-hidden')).toBe('true')
+    expect(shown.find('[data-icon="upload"]').exists()).toBe(true)
+  })
+
+  it('writes the app’s words in place of its own, any or all of them', async () => {
+    const { wrapper } = field(
+      KitFileField,
+      [],
+      { label: 'Pictures', group: true },
+      {
+        accept: pictures,
+        multiple: true,
+        maxFiles: 4,
+        words: {
+          chooseMany: 'Choose pictures',
+          limits: ({ most }: { most: string }) => `Up to ${most} pictures.`,
+          wrongKind: (name: string) => `${name} isn’t a picture.`,
+          added: (names: string) => `Added ${names}.`,
+          remove: 'Take out',
+        },
+      },
+    )
+    expect(wrapper.get('button').text()).toBe('Choose pictures')
+    expect(wrapper.get('.kit-file-field__limits').text()).toBe('Up to 4 pictures.')
+    await pick(wrapper, [file('a.png', 'image/png'), file('notes.txt', 'text/plain')])
+    expect(wrapper.get('[role="alert"]').text()).toBe('notes.txt isn’t a picture.')
+    expect(announce).toHaveBeenCalledWith('Added a.png.', 'polite')
+    await nextTick()
+    expect(wrapper.get('.kit-file-field__remove').text()).toBe('Take out a.png')
+    expect(await axeFindings(wrapper)).toEqual([])
+  })
+
   it('says what it takes in as many words as it has limits', () => {
     const one = field(
       KitFileField,

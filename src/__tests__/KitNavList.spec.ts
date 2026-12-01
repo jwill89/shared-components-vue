@@ -124,6 +124,11 @@ describe('KitNavList', () => {
       }),
     )
     const [you, server] = wrapper.findAll('.kit-nav-list__fold')
+    // Each heading is drawn once: as its button, never a second time in words.
+    expect(wrapper.findAll('.kit-nav-list__heading').map((heading) => heading.text())).toEqual([
+      'You',
+      'Server',
+    ])
     expect(you?.attributes('aria-expanded')).toBe('true')
     expect(server?.attributes('aria-expanded')).toBe('false')
     const serverList = wrapper.get(`[id="${String(server?.attributes('aria-controls'))}"]`)
@@ -145,6 +150,84 @@ describe('KitNavList', () => {
     await toggle.trigger('click')
     expect(toggle.attributes('aria-expanded')).toBe('true')
     expect(wrapper.classes()).toContain('is-open')
+  })
+
+  it('keeps a link with no heading in its own place among the groups', () => {
+    const wrapper = kept(
+      mount(KitNavList, {
+        props: {
+          label: 'Server',
+          foldable: true,
+          items: [
+            { label: 'Overview', to: '/1', current: true },
+            { label: 'Tickets', to: '/1/tickets', group: 'Support' },
+            { label: 'Roles', to: '/1/roles', group: 'Setup' },
+            { label: 'Answers', to: '/1/answers', group: 'Support' },
+            { label: 'Activity', to: '/1/activity' },
+            { label: 'Log', to: '/1/log' },
+          ],
+        },
+      }),
+    )
+    const runs = wrapper
+      .findAll('.kit-nav-list__run')
+      .map((run) => run.findAll('a').map((link) => link.text()))
+    expect(runs).toEqual([['Overview'], ['Tickets', 'Answers'], ['Roles'], ['Activity', 'Log']])
+  })
+
+  it('draws the app’s chevron on its button and each heading', () => {
+    const wrapper = kept(
+      mount(KitNavList, {
+        props: { label: 'Settings', items: sections, foldable: true },
+        slots: { chevron: () => h('svg', { 'data-icon': 'chevron' }) },
+      }),
+    )
+    const chevrons = wrapper.findAll('.kit-nav-list__chevron')
+    expect(chevrons).toHaveLength(3)
+    for (const chevron of chevrons) {
+      expect(chevron.attributes('aria-hidden')).toBe('true')
+      expect(chevron.find('[data-icon="chevron"]').exists()).toBe(true)
+    }
+  })
+
+  it('folds behind its button below the width the app gives, as the window changes', async () => {
+    const lists: { query: string; matches: boolean; listeners: Set<() => void> }[] = []
+    vi.stubGlobal('matchMedia', (query: string) => {
+      const list = { query, matches: query.includes('56rem'), listeners: new Set<() => void>() }
+      lists.push(list)
+      return {
+        get matches() {
+          return list.matches
+        },
+        addEventListener: (_: string, listen: () => void) => list.listeners.add(listen),
+        removeEventListener: (_: string, listen: () => void) => list.listeners.delete(listen),
+      }
+    })
+    try {
+      // Unmounted here, to see it stop listening.
+      const wrapper = mount(KitNavList, {
+        props: { label: 'Settings', items: sections, foldBelow: '56rem' },
+      })
+      expect(lists[0]?.query).toBe('(width < 56rem)')
+      expect(wrapper.classes()).toContain('is-narrow')
+
+      // The window grows past it.
+      const first = lists[0]!
+      first.matches = false
+      first.listeners.forEach((listen) => {
+        listen()
+      })
+      await nextTick()
+      expect(wrapper.classes()).not.toContain('is-narrow')
+
+      await wrapper.setProps({ foldBelow: '30rem' })
+      expect(first.listeners.size).toBe(0)
+      expect(lists[1]?.query).toBe('(width < 30rem)')
+      wrapper.unmount()
+      expect(lists[1]?.listeners.size).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('lays its links in a row with no button, and links through RouterLink where there is one', () => {

@@ -19,10 +19,18 @@
 // nothing, and counts the files the app holds (`held`) against `maxFiles`. What is already saved
 // (`saved`) is listed above the files chosen, each with its picture where it has one and a Remove
 // that asks the app to take it out (`removeSaved`); it counts against `maxFiles` too, and a field
-// of one shows it until a file is chosen to replace it.
+// of one shows it until a file is chosen to replace it. While the app sends what was chosen
+// (`busy`), its button shows a spinner and it takes no more.
+//
+// The button's icon comes from the `choose-icon` slot, and every word it writes is the app's to
+// change (`words`, over FILE_FIELD_WORDS), so a field that takes pictures can say so.
 // The server checks every file again: these checks only save a wasted upload.
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import KitButton from './KitButton.vue'
+import KitSpinner from './KitSpinner.vue'
+import { FILE_FIELD_WORDS } from './files'
+import type { KitFileFieldWords } from './files'
+import { filled } from './slots'
 import { announce } from '../composables/useAnnouncer'
 import { formatBytes, formatCount, formatList } from '../format'
 
@@ -71,8 +79,12 @@ const props = withDefaults(
     saved?: KitSavedFile[]
     /** How many files the app holds in a list of its own, where it binds no model. */
     held?: number
+    /** Whether the app is sending what was chosen, while which it takes no more. */
+    busy?: boolean
     /** The button's words, in place of "Choose a file" or "Choose files". */
     chooseLabel?: string
+    /** The words to write in place of the field's own, any or all of them. */
+    words?: Partial<KitFileFieldWords>
   }>(),
   {
     id: undefined,
@@ -89,7 +101,9 @@ const props = withDefaults(
     previews: false,
     saved: () => [],
     held: 0,
+    busy: false,
     chooseLabel: undefined,
+    words: () => ({}),
   },
 )
 
@@ -100,8 +114,15 @@ const emit = defineEmits<{
   removeSaved: [file: KitSavedFile, at: number]
 }>()
 
+defineSlots<{
+  /** The button's icon, before its words. */
+  'choose-icon'?: () => unknown
+}>()
+
 // The files chosen, where the app keeps them here; unbound, the field keeps none.
 const model = defineModel<File[]>()
+
+const said = computed<KitFileFieldWords>(() => ({ ...FILE_FIELD_WORDS, ...props.words }))
 
 const madeId = useId()
 const fieldId = computed(() => props.id ?? madeId)
@@ -128,30 +149,20 @@ const words = computed(() => {
     return props.chooseLabel
   }
   if (props.drop) {
-    return props.multiple ? 'Choose files, or drop them here' : 'Choose a file, or drop it here'
+    return props.multiple ? said.value.dropMany : said.value.dropOne
   }
-  return props.multiple ? 'Choose files' : 'Choose a file'
+  return props.multiple ? said.value.chooseMany : said.value.chooseOne
 })
 
 /** What the field takes, in words: "PNG or JPEG, up to 10 MB each. Up to 8 files." */
-const limits = computed(() => {
-  const parts: string[] = []
-  if (props.accept.length) {
-    parts.push(kinds.value)
-  }
-  if (Number.isFinite(props.maxSize)) {
-    parts.push(`up to ${formatBytes(props.maxSize)}${props.multiple ? ' each' : ''}`)
-  }
-  const sentences = parts.length ? [capitalized(parts.join(', '))] : []
-  if (props.multiple && Number.isFinite(props.maxFiles)) {
-    sentences.push(`Up to ${formatCount(props.maxFiles)} files`)
-  }
-  return sentences.map((sentence) => `${sentence}.`).join(' ')
-})
-
-function capitalized(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
+const limits = computed(() =>
+  said.value.limits({
+    kinds: props.accept.length ? kinds.value : '',
+    size: Number.isFinite(props.maxSize) ? formatBytes(props.maxSize) : '',
+    most: props.multiple && Number.isFinite(props.maxFiles) ? formatCount(props.maxFiles) : '',
+    multiple: props.multiple,
+  }),
+)
 
 /** Why the last files chosen were refused, in words; empty when none was. */
 const refused = ref('')
@@ -176,17 +187,17 @@ function takes(file: File): boolean {
 
 /** Adds what fits of the files chosen or dropped, and says why the rest were refused. */
 function add(given: readonly File[]): void {
-  if (props.disabled || given.length === 0) {
+  if (props.disabled || props.busy || given.length === 0) {
     return
   }
   const reasons: string[] = []
   const fitting: File[] = []
   for (const file of given) {
     if (!takes(file)) {
-      reasons.push(`${file.name} isn’t a ${kinds.value} file.`)
+      reasons.push(said.value.wrongKind(file.name, kinds.value))
     } else if (file.size > props.maxSize) {
       reasons.push(
-        `${file.name} is ${formatBytes(file.size)}; the most a file can be is ${formatBytes(props.maxSize)}.`,
+        said.value.tooLarge(file.name, formatBytes(file.size), formatBytes(props.maxSize)),
       )
     } else {
       fitting.push(file)
@@ -198,9 +209,7 @@ function add(given: readonly File[]): void {
   const added = fitting.slice(0, space)
   const left = fitting.length - added.length
   if (left > 0) {
-    reasons.push(
-      `Only ${formatCount(room.value)} files fit, so ${formatCount(left)} ${left === 1 ? 'was' : 'were'} left out.`,
-    )
+    reasons.push(said.value.leftOut(formatCount(room.value), formatCount(left), left))
   }
   refused.value = reasons.join(' ')
   if (added.length) {
@@ -209,10 +218,12 @@ function add(given: readonly File[]): void {
     }
     emit('add', added)
     announce(
-      `${formatList(
-        added.map((file) => file.name),
-        'conjunction',
-      )} added.`,
+      said.value.added(
+        formatList(
+          added.map((file) => file.name),
+          'conjunction',
+        ),
+      ),
       'polite',
     )
   }
@@ -233,7 +244,7 @@ function picked(event: Event): void {
 const dropping = ref(false)
 
 function dragOver(event: DragEvent): void {
-  if (props.disabled) {
+  if (props.disabled || props.busy) {
     return
   }
   event.preventDefault()
@@ -273,7 +284,7 @@ async function remove(at: number): Promise<void> {
   }
   model.value = chosen.value.filter((_, index) => index !== at)
   refused.value = ''
-  announce(`${file.name} removed.`, 'polite')
+  announce(said.value.removed(file.name), 'polite')
   await focusAfter(shownSaved.value.length + at)
 }
 
@@ -295,7 +306,7 @@ watch(
     const gone = leaving
     if (gone && now < before) {
       leaving = undefined
-      announce(`${gone.file.name} removed.`, 'polite')
+      announce(said.value.removed(gone.file.name), 'polite')
       await focusAfter(gone.at)
     }
   },
@@ -366,7 +377,8 @@ watch(
       type="button"
       class="kit-file-field__zone"
       :class="{ 'is-dropping': dropping }"
-      :disabled="disabled"
+      :disabled="disabled || busy"
+      :aria-busy="busy || undefined"
       :aria-describedby="limits ? limitsId : undefined"
       @click="choose"
       @dragenter="dragOver"
@@ -374,6 +386,14 @@ watch(
       @dragleave="dragLeave"
       @drop="dropped"
     >
+      <KitSpinner v-if="busy" />
+      <span
+        v-else-if="filled($slots['choose-icon'])"
+        class="kit-file-field__icon"
+        aria-hidden="true"
+      >
+        <slot name="choose-icon" />
+      </span>
       {{ words }}
     </button>
     <KitButton
@@ -381,9 +401,11 @@ watch(
       :id="`${fieldId}-choose`"
       class="kit-file-field__choose"
       :disabled="disabled"
+      :loading="busy"
       :aria-describedby="limits ? limitsId : undefined"
       @click="choose"
     >
+      <template v-if="filled($slots['choose-icon'])" #icon><slot name="choose-icon" /></template>
       {{ words }}
     </KitButton>
     <p v-if="limits" :id="limitsId" class="kit-file-field__limits">{{ limits }}</p>
@@ -400,7 +422,7 @@ watch(
           {{ formatBytes(file.size) }}
         </span>
         <KitButton variant="plain" class="kit-file-field__remove" @click="removeSaved(at)">
-          Remove<span class="kit-file-field__hidden">{{ ` ${file.name}` }}</span>
+          {{ said.remove }}<span class="kit-file-field__hidden">{{ ` ${file.name}` }}</span>
         </KitButton>
       </li>
       <li
@@ -417,7 +439,7 @@ watch(
         <span class="kit-file-field__name">{{ file.name }}</span>
         <span class="kit-file-field__size">{{ formatBytes(file.size) }}</span>
         <KitButton variant="plain" class="kit-file-field__remove" @click="remove(at)">
-          Remove<span class="kit-file-field__hidden">{{ ` ${file.name}` }}</span>
+          {{ said.remove }}<span class="kit-file-field__hidden">{{ ` ${file.name}` }}</span>
         </KitButton>
       </li>
     </ul>
@@ -443,6 +465,7 @@ watch(
   .kit-file-field__zone {
     box-sizing: border-box;
     display: flex;
+    gap: var(--kit-space-xs);
     align-items: center;
     justify-content: center;
     width: 100%;
@@ -459,6 +482,11 @@ watch(
     transition: background-color var(--kit-duration-quick) ease;
   }
 
+  .kit-file-field__icon {
+    display: inline-flex;
+    flex: none;
+  }
+
   .kit-file-field__zone:focus-visible {
     outline: var(--kit-focus-ring-width) solid var(--kit-focus-ring);
     outline-offset: var(--kit-focus-ring-offset);
@@ -467,6 +495,11 @@ watch(
   .kit-file-field__zone:disabled {
     cursor: not-allowed;
     opacity: 0.6;
+  }
+
+  /* Busy, it shows the wait as a loading button does. */
+  .kit-file-field__zone[aria-busy='true'] {
+    cursor: progress;
   }
 
   .kit-file-field__zone:hover:not(:disabled) {
