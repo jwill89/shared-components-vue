@@ -2,10 +2,9 @@
 // The toasts themselves, for KitToastHost: it reads the list from the provider the host sets
 // up, so it sits inside it. Reka draws each toast inside the stack, outside this component's
 // tree, where scoped styles can't reach, so the styles below are unscoped, and still in the
-// kit's layer. Each new toast is read out through the kit's announcer (KitAnnouncer.vue), with
-// how to reach its action where it has one. The action is a plain button, as Dismiss is, whose
-// colors contrast.ts measures on the toast's wash.
-import { watch } from 'vue'
+// kit's layer. Reka reads each new toast out itself, with how to reach its action where it has
+// one, from a live region it keeps beside the toasts, which an open modal leaves heard. The
+// action is a plain button, as Dismiss is, whose colors contrast.ts measures on the toast's wash.
 import {
   ToastAction,
   ToastClose,
@@ -14,7 +13,6 @@ import {
   ToastTitle,
   useToastManager,
 } from 'reka-ui'
-import { announce } from '../composables/useAnnouncer'
 import type { KitToastTone } from '../composables/useToast'
 import KitButton from './KitButton.vue'
 import KitGlyph from './KitGlyph.vue'
@@ -30,26 +28,6 @@ const { toasts } = useToastManager()
 function toneOf(status: string | undefined): KitToastTone {
   return status === 'success' || status === 'error' || status === 'warning' ? status : 'info'
 }
-
-// Each toast is read once, as it arrives: an error or a warning at once, the rest politely.
-const heard = new Set<string>()
-watch(
-  toasts,
-  (list) => {
-    for (const toast of list) {
-      if (heard.has(toast.id)) {
-        continue
-      }
-      heard.add(toast.id)
-      const tone = toneOf(toast.status)
-      const words = [toast.title, toast.description, toast.actionProps?.altText]
-        .filter(Boolean)
-        .join('. ')
-      announce(words, tone === 'error' || tone === 'warning' ? 'assertive' : 'polite')
-    }
-  },
-  { immediate: true, deep: true },
-)
 </script>
 
 <template>

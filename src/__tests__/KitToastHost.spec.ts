@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import KitToastHost from '../components/KitToastHost.vue'
-import { ANNOUNCE_DELAY } from '../composables/useAnnouncer'
 import {
   dismissAllToasts,
   onToast,
@@ -30,7 +29,7 @@ function toasts(): HTMLElement[] {
 }
 
 describe('useToast', () => {
-  it('raises each tone for its own while, announced at once', () => {
+  it('raises each tone for its own while, an error or a warning announced at once', () => {
     // Stubbed, so nothing waits in the manager for the next spec's host to show.
     const add = vi.spyOn(toastManager, 'add').mockReturnValue('toast-id')
     const toast = useToast()
@@ -43,7 +42,7 @@ describe('useToast', () => {
         title: 'Saved',
         description: undefined,
         status: 'success',
-        type: 'foreground',
+        type: 'background',
         duration: 4000,
       },
       {
@@ -64,7 +63,7 @@ describe('useToast', () => {
         title: 'Heads up',
         description: undefined,
         status: 'info',
-        type: 'foreground',
+        type: 'background',
         duration: 6000,
       },
     ])
@@ -157,45 +156,37 @@ describe('KitToastHost', () => {
     ).toHaveLength(2)
   })
 
-  it('reads each toast out once, an error at once and the rest politely', async () => {
-    vi.useFakeTimers()
+  it('leaves each toast to Reka’s own announcer, an error at once and the rest politely', async () => {
+    // Reka reads a toast itself as of 2.12, where 2.11 hid its announcer. The day this fails,
+    // Reka's is silent again, and the kit must read every toast itself once more.
     kept(mount(KitToastHost, { attachTo: document.body }))
-    const toast = useToast()
-    toast.success('Saved the shelf')
+    const reka = (words: string): Promise<HTMLElement> =>
+      soon(() => {
+        // Reka adds its announcer a couple of frames after the toast.
+        const found = [...document.querySelectorAll<HTMLElement>('[role="alert"]')].find(
+          (element) => !element.closest('.kit-announcer') && element.textContent.includes(words),
+        )
+        if (!found) {
+          throw new Error(`Nothing reads “${words}” yet.`)
+        }
+        return found
+      })
+    useToast().success('Saved the shelf')
     await settle()
-    vi.advanceTimersByTime(ANNOUNCE_DELAY)
-    await nextTick()
-    expect(document.querySelector('.kit-announcer [aria-live="polite"]')?.textContent).toBe(
-      'Saved the shelf',
-    )
+    const saved = await reka('Saved the shelf')
+    expect(saved.getAttribute('aria-live')).toBe('polite')
+    expect(saved.closest('[aria-hidden="true"]')).toBeNull()
 
-    toast.error('That didn’t save', 'The shelf is gone.')
+    useToast().error('That didn’t save', 'The shelf is gone.')
     await settle()
-    vi.advanceTimersByTime(ANNOUNCE_DELAY)
-    await nextTick()
-    expect(document.querySelector('.kit-announcer [aria-live="assertive"]')?.textContent).toBe(
-      'That didn’t save. The shelf is gone.',
-    )
-  })
+    const failed = await reka('The shelf is gone.')
+    expect(failed.getAttribute('aria-live')).toBe('assertive')
+    expect(failed.textContent).toContain('That didn’t save')
 
-  it('leaves Reka’s own announcer hidden, so no toast is read twice', async () => {
-    // Reka 2.11 hides its toasts' announcer from screen readers, which is why the kit has its
-    // own. The day this fails, Reka's speaks: remove KitAnnouncer from the toasts then, or
-    // every toast is read twice.
-    kept(mount(KitToastHost, { attachTo: document.body }))
-    useToast().warning('Nearly full')
-    await settle()
-    // Reka adds its announcer a couple of frames after the toast.
-    await soon(() => {
-      expect(
-        document.querySelectorAll('.kit-toast [role="alert"], [role="alert"][data-hidden]').length,
-      ).toBeGreaterThan(0)
-    })
-    const reka = [...document.querySelectorAll('[role="alert"]')].filter(
-      (element) => !element.closest('.kit-announcer'),
-    )
-    expect(reka.length).toBeGreaterThan(0)
-    expect(reka.every((element) => element.getAttribute('aria-hidden') === 'true')).toBe(true)
+    // The kit's own regions stay quiet on the page, so no toast is read twice.
+    expect(
+      [...document.querySelectorAll('.kit-announcer [aria-live]')].map((live) => live.textContent),
+    ).toEqual(['', ''])
   })
 
   it('keeps a toast with an action until it is used, which does it and closes the toast', async () => {

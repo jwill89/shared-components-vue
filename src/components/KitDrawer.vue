@@ -77,8 +77,8 @@ const sideClass = computed(() => `kit-drawer--${props.side}`)
         <footer v-if="filled($slots.footer)" class="kit-drawer__footer">
           <slot name="footer" />
         </footer>
-        <!-- While it is open, a toast is read out from here: some screen readers hear no live
-             region outside an aria-modal dialog. -->
+        <!-- While it is open, the kit's own messages are read out from here: some screen
+             readers hear no live region outside an aria-modal dialog. -->
         <KitAnnouncer />
       </DialogContent>
     </DialogPortal>

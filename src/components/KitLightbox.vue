@@ -235,8 +235,8 @@ function onOpenAutoFocus(event: Event): void {
             </KitButton>
           </div>
         </div>
-        <!-- While it is open, a move and a toast are read out from here: some screen readers hear
-             no live region outside an aria-modal dialog. -->
+        <!-- While it is open, a move is read out from here: some screen readers hear no live
+             region outside an aria-modal dialog. -->
         <KitAnnouncer />
       </DialogContent>
     </DialogPortal>

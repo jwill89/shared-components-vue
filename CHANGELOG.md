@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-11-30
+
+### Changed
+
+- Reka UI is 2.12.0, and TipTap 3.35.1, each still pinned to one version.
+- A toast is read to a screen reader by Reka's own announcer, which Reka 2.12 no longer hides: a `role="alert"` live region beside the toasts, heard from an open dialog too. The kit's announcer no longer reads toasts, so none is read twice; it still reads the kit's own messages, a copy, a move or a save among them. An app's test that finds an alert by its role alone finds Reka's while a toast shows.
+- A success or an info toast is read when the screen reader next pauses (Reka's `background`), and an error or a warning at once (`foreground`), as the kit's own announcer read them; every toast had been raised as `foreground`.
+
 ## [0.16.0] - 2026-11-30
 
 ### Added
@@ -310,7 +318,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.16.1...HEAD
+[0.16.1]: https://github.com/jwill89/shared-components-vue/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/jwill89/shared-components-vue/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/jwill89/shared-components-vue/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/jwill89/shared-components-vue/compare/v0.14.0...v0.14.1

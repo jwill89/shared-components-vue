@@ -264,8 +264,8 @@ function onOpenAutoFocus(event: Event): void {
             </slot>
           </slot>
         </footer>
-        <!-- While it is open, a toast is read out from here: some screen readers hear no live
-             region outside an aria-modal dialog. -->
+        <!-- While it is open, the kit's own messages are read out from here: some screen
+             readers hear no live region outside an aria-modal dialog. -->
         <KitAnnouncer />
       </component>
     </component>

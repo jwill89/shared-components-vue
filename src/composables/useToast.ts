@@ -62,8 +62,8 @@ export function setToastDurations(next: Partial<Record<KitToastTone, number>>): 
 
 /**
  * Raises a toast: a title, and a detail when there is more to say, such as the server's own
- * message. Every toast answers something the person did, so a screen reader announces it at
- * once. It goes after its tone's while, held while it is hovered or has focus, unless it has an
+ * message. A screen reader hears an error or a warning at once (Reka's `foreground`) and the
+ * rest when it next pauses (`background`). It goes after its tone's while, held while it is hovered or has focus, unless it has an
  * action, when it stays until the action is used or the toast dismissed; a condition the person
  * must act on is a KitAlert on the page instead, which stays. Gives back the toast's id.
  */
@@ -78,7 +78,7 @@ export function showToast(
     title,
     description: detail,
     status: tone,
-    type: 'foreground',
+    type: tone === 'error' || tone === 'warning' ? 'foreground' : 'background',
     duration: options.duration ?? (action ? Infinity : durations[tone]),
     ...(action && {
       actionProps: {

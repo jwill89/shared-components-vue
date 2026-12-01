@@ -14,7 +14,8 @@ export interface AnnouncerRegion {
 }
 
 // The regions mounted, oldest first. The newest is the one a screen reader can hear: an open
-// modal dialog's, which mounts after the toast host's, since some screen readers ignore every
+// modal dialog's, which mounts after the toast host's, where the kit's own messages are read
+// while no dialog is open, since some screen readers ignore every
 // live region outside an aria-modal dialog, and the page behind one is hidden from them.
 const regions = shallowReactive<AnnouncerRegion[]>([])
 

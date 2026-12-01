@@ -39,22 +39,26 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
 }
 
-test('a toast is read out from the page, an error at once', async ({ page }) => {
+test('a toast is read out from the page by Reka’s own announcer, once, an error at once', async ({
+  page,
+}) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Show some info' }).click()
-  // The kit's live regions carry no role (KitAnnouncer.vue), so they are found by aria-live.
-  await expect(
-    page.locator('[aria-live="polite"]', { hasText: 'The shelf is shared with Sam' }),
-  ).toHaveCount(1)
+  // Reka's announcer is an alert; the kit's live regions carry no role (KitAnnouncer.vue), so
+  // a region reading the toast found by aria-live alone, and only once, is Reka's.
+  const info = page.locator('[aria-live="polite"]', { hasText: 'The shelf is shared with Sam' })
+  await expect(info).toHaveCount(1)
+  await expect(info).toHaveAttribute('role', 'alert')
   await page.getByRole('button', { name: 'Show an error' }).click()
-  await expect(
-    page.locator('[aria-live="assertive"]', {
-      hasText: 'That didn’t save. The server said: the shelf was deleted.',
-    }),
-  ).toHaveCount(1)
+  const error = page.locator('[aria-live="assertive"]', {
+    hasText: 'The server said: the shelf was deleted.',
+  })
+  await expect(error).toHaveCount(1)
+  await expect(error).toHaveAttribute('role', 'alert')
+  await expect(page.locator('.kit-announcer [aria-live]')).toHaveText(['', ''])
 })
 
-test('a toast raised in a dialog is read out from the dialog, and shows above it', async ({
+test('a toast raised in a dialog is read out once, by Reka’s own announcer, and shows above it', async ({
   page,
 }) => {
   await page.goto('/')
@@ -62,9 +66,14 @@ test('a toast raised in a dialog is read out from the dialog, and shows above it
   const dialog = page.getByRole('dialog', { name: 'About this shelf' })
   await dialog.getByRole('button', { name: 'Copy the shelf’s link' }).click()
 
-  // Everything behind a modal dialog is hidden from screen readers, toasts included, so the
-  // words are read from the dialog's own live region.
-  await expect(dialog.locator('[aria-live="polite"]')).toHaveText('Copied the shelf’s link')
+  // The dialog hides the page behind it, but leaves its live regions heard, Reka's own among
+  // them, so the toast is read from there, and the dialog's own region stays quiet.
+  const reka = page.locator('[role="alert"]', { hasText: 'Copied the shelf’s link' })
+  await expect(reka).toHaveCount(1)
+  expect(
+    await reka.evaluate((element) => element.closest('[aria-hidden="true"], [inert]') === null),
+  ).toBe(true)
+  await expect(dialog.locator('[aria-live="polite"]')).toHaveText('')
 
   const toast = page.locator('.kit-toast', { hasText: 'Copied the shelf’s link' })
   await expect(toast).toBeVisible()
