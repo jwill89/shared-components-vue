@@ -329,6 +329,19 @@ describe('KitLightbox zoom', () => {
     expect(index.value).toBe(0)
   })
 
+  it('goes on from the two fingers left when one of three lifts', async () => {
+    await openOn()
+    const { stage, image } = laidOut()
+    finger(stage, 'pointerdown', 1, 150, 150)
+    finger(stage, 'pointerdown', 2, 250, 150)
+    finger(stage, 'pointerdown', 3, 650, 150)
+    finger(stage, 'pointerup', 1, 150, 150)
+    finger(stage, 'pointermove', 3, 650, 150)
+    await nextTick()
+    // The two left are four times as far apart as the two that began, and have not moved.
+    expect(image.style.scale).toBe('')
+  })
+
   it('pans a zoomed image under one finger as far as its edges reach, and swipes to none', async () => {
     const { index } = await openOn()
     const { stage, image } = laidOut()
@@ -366,8 +379,7 @@ describe('KitLightbox zoom', () => {
 
   it('zooms by a double click as a double tap does, and never by the dblclick after one', async () => {
     await openOn()
-    const { stage, image } = laidOut()
-    stage.setPointerCapture = () => undefined
+    const { image } = laidOut()
     const click = (): void => {
       for (const type of ['pointerdown', 'pointerup']) {
         image.dispatchEvent(

@@ -6,15 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-02
+
 ### Added
 
-- KitLightbox zooms its image under a pinch, up to four times its fitted size about the point between the fingers, where a pinch had zoomed the whole page, the viewer's bar with it. One finger pans a zoomed image, which swipes to no other until it is back at its fitted size; a double tap or a double click on the image zooms in there and back out; a trackpad's pinch (a wheel turned with Ctrl held) zooms too; and every image starts at its fitted size. "Full size" stays the way by a button and the keys.
-- An image in KitLightbox may be drawn upside down (`turned`), as a reversed card is, and may name a `fallback` file, shown in its place when its own fails to load, such as the original while a smaller copy is still being made.
+- KitLightbox zooms its image, up to four times its fitted size, under a pinch or a trackpad's pinch, where a pinch had zoomed the whole page. A double tap or a double click zooms in at that point and back out, and a drag pans the zoomed image.
+- An image in KitLightbox may be drawn upside down (`turned`), and may name a `fallback` file, shown when its own fails to load.
 
 ### Changed
 
 - Adopted the shared American English standard: the kit's default labels now read in American English, so the Discord embed editor's `fieldInline` label is "Field N beside its neighbors" and its color preset "Grey" is "Gray" (an app that sets its own `words` is unaffected).
 - The spinner's `kit-spinner--labelled` modifier class is `kit-spinner--labeled`; an app that styles the old class must follow. No exported name, prop, event, slot or CSS custom property changed.
+
+### Fixed
+
+- A click on a picture at full size no longer closes KitLightbox.
 
 ## [0.16.1] - 2026-11-30
 
@@ -328,7 +334,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.16.1...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/jwill89/shared-components-vue/compare/v0.16.1...v0.17.0
 [0.16.1]: https://github.com/jwill89/shared-components-vue/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/jwill89/shared-components-vue/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/jwill89/shared-components-vue/compare/v0.14.1...v0.15.0

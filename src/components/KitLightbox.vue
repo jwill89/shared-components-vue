@@ -263,7 +263,6 @@ function onPointerDown(event: PointerEvent): void {
     dragged = false
     if (mouse) {
       scrollFrom = { ...at, left: target.scrollLeft, top: target.scrollTop }
-      target.setPointerCapture(event.pointerId)
     }
     return
   }
@@ -285,9 +284,6 @@ function onPointerDown(event: PointerEvent): void {
   pressOnImage = event.target === image.value
   if (zoomed.value) {
     dragFrom = { ...at, panX: pan.x, panY: pan.y }
-    if (mouse) {
-      target.setPointerCapture(event.pointerId)
-    }
   } else if (!mouse && count.value > 1) {
     swipeFrom = at
   }
@@ -312,12 +308,17 @@ function onPointerMove(event: PointerEvent): void {
   if (!from) {
     return
   }
+  const target = event.currentTarget as HTMLElement
   const [dx, dy] = [at.x - from.x, at.y - from.y]
-  if (Math.hypot(dx, dy) > WANDER) {
+  if (!dragged && Math.hypot(dx, dy) > WANDER) {
     dragged = true
+    // Held from the first move, not the press: a press held from its start ends in a click on
+    // the stage, which would close the viewer.
+    if (event.pointerType === 'mouse') {
+      target.setPointerCapture(event.pointerId)
+    }
   }
   if (scrollFrom) {
-    const target = event.currentTarget as HTMLElement
     target.scrollLeft = scrollFrom.left - dx
     target.scrollTop = scrollFrom.top - dy
   } else if (dragFrom) {
@@ -345,7 +346,10 @@ function tapped(event: PointerEvent): void {
 function onPointerUp(event: PointerEvent): void {
   touches.delete(event.pointerId)
   if (pinch) {
-    if (touches.size < 2) {
+    if (touches.size >= 2) {
+      // A third finger was down: the pinch goes on from where the two left are.
+      startPinch()
+    } else {
       pinch = undefined
       // A pinch let go a hair above the fitted size settles on it.
       if (zoom.value < 1.05) {

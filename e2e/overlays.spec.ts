@@ -158,6 +158,68 @@ test.describe('on a touch screen', () => {
   })
 })
 
+test('with a mouse, a double click zooms the picture and back, and no press on it closes the viewer', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'The paperbacks, two deep' }).click()
+  const viewer = page.getByRole('dialog', { name: 'The paperbacks, two deep' })
+  const image = viewer.locator('img')
+  const box = async () => {
+    const found = await image.boundingBox()
+    if (!found) {
+      throw new Error('The picture has no box.')
+    }
+    return found
+  }
+  const before = await box()
+  const [x, y] = [before.x + before.width / 2, before.y + before.height / 2]
+  const width = async (): Promise<number> => Math.round((await box()).width)
+
+  await page.mouse.dblclick(x, y)
+  await expect.poll(width).toBe(Math.round(before.width * 2.5))
+
+  // A drag pans it.
+  const { x: left } = await box()
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 60, y, { steps: 4 })
+  await page.mouse.up()
+  expect((await box()).x).toBeCloseTo(left + 60, 0)
+  await expect(viewer).toBeVisible()
+
+  // A double click brings it back, the first press of it closing nothing.
+  await page.mouse.dblclick(x, y)
+  await expect.poll(width).toBe(Math.round(before.width))
+  await expect(viewer).toBeVisible()
+
+  // A trackpad's pinch, a wheel turned with Ctrl held, zooms it and leaves the page alone.
+  await page.keyboard.down('Control')
+  await page.mouse.wheel(0, -50)
+  await page.keyboard.up('Control')
+  await expect.poll(width).toBeGreaterThan(Math.round(before.width * 1.4))
+  expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1)
+  await page.mouse.dblclick(x, y)
+  await expect.poll(width).toBe(Math.round(before.width))
+
+  // While it is zoomed, Next still moves to the next picture.
+  await page.mouse.dblclick(x, y)
+  await expect.poll(width).toBe(Math.round(before.width * 2.5))
+  await viewer.getByRole('button', { name: 'Next image' }).click()
+  await expect(page.getByRole('dialog', { name: 'The atlas on its side' })).toBeVisible()
+})
+
+test('a press on a picture at full size closes nothing', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'The paperbacks, two deep' }).click()
+  const viewer = page.getByRole('dialog', { name: 'The paperbacks, two deep' })
+  await viewer.getByRole('button', { name: 'Full size' }).click()
+  await viewer.locator('img').click()
+  await expect(viewer).toBeVisible()
+  await viewer.getByRole('button', { name: 'Next image' }).click()
+  await expect(page.getByRole('dialog', { name: 'The atlas on its side' })).toBeVisible()
+})
+
 test('a tag input adds what is typed, offers its suggestions, and removes by its chips', async ({
   page,
 }) => {
