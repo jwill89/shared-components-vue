@@ -12,7 +12,7 @@ defineProps<{
 <template>
   <span
     class="kit-spinner"
-    :class="{ 'kit-spinner--labelled': label }"
+    :class="{ 'kit-spinner--labeled': label }"
     :role="label ? 'status' : undefined"
     :aria-hidden="label ? undefined : 'true'"
   >
@@ -30,7 +30,7 @@ defineProps<{
     gap: var(--kit-space-xs);
   }
 
-  .kit-spinner--labelled {
+  .kit-spinner--labeled {
     color: var(--kit-text-muted);
   }
 

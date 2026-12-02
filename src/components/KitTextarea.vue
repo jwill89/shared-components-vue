@@ -171,7 +171,7 @@ const announcement = computed(() => {
     field-sizing: content;
   }
 
-  /* The browser's own placeholder grey falls short of AAA; the muted text color holds 7:1. */
+  /* The browser's own placeholder gray falls short of AAA; the muted text color holds 7:1. */
   .kit-textarea__box::placeholder {
     color: var(--kit-text-muted);
     opacity: 1;

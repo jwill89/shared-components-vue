@@ -27,7 +27,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await section.getByRole('checkbox', { name: 'Hardback' }).check()
     await section.getByRole('radio', { name: 'Worn' }).check()
     await section.getByRole('button', { name: 'Show password' }).click()
-    await section.getByRole('button', { name: 'Favourite' }).click()
+    await section.getByRole('button', { name: 'Favorite' }).click()
     await page.getByRole('button', { name: 'Where the collection came from' }).click()
     await page.getByRole('button', { name: 'Open all' }).click()
     expect(await axeViolations(page, { tags: AAA })).toEqual([])
@@ -232,7 +232,7 @@ test('the skip link shows when tabbed to, and moves focus to the main content', 
 
 test('a bar that can’t say how far stands still, striped, with less motion', async ({ page }) => {
   await page.goto('/')
-  const bar = page.getByRole('progressbar', { name: 'Loading the catalogue' })
+  const bar = page.getByRole('progressbar', { name: 'Loading the catalog' })
   await expect(bar).not.toHaveAttribute('aria-valuenow')
   const drawn = await bar.locator('.kit-progress__bar').evaluate((element) => {
     const style = getComputedStyle(element)

@@ -13,7 +13,7 @@
 //
 // There is no button inside an option: an option takes no focus of its own, so a key could
 // never reach one, and axe refuses an interactive element inside another. An action on an option
-// (a favourite) belongs where the option is shown once it is chosen.
+// (a favorite) belongs where the option is shown once it is chosen.
 //
 // The `option` and `chip` slots draw an option's content (a role's color, a channel's kind); the
 // icons come from the `chevron`, `check`, `clear-icon` and `remove-icon` slots, drawn by the kit

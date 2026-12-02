@@ -28,7 +28,7 @@ const rating = ref<number | undefined>(undefined)
 const tags = ref(['fiction', 'signed'])
 const moods = ref<string[]>([])
 const lockedTags = ref(['first edition'])
-const tagSuggestions = ['fiction', 'poetry', 'history', 'signed', 'gift', 'to read', 'favourite']
+const tagSuggestions = ['fiction', 'poetry', 'history', 'signed', 'gift', 'to read', 'favorite']
 const lower = (typed: string): string => typed.trim().toLowerCase()
 const lentOn = ref('2026-11-02')
 const dueBy = ref('')

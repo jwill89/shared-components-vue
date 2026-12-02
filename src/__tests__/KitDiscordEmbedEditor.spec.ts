@@ -191,8 +191,8 @@ describe('KitDiscordEmbedEditor', () => {
       { title: 'Book club', fields: [{ name: 'When', value: 'Friday' }] },
       {
         words: {
-          color: 'Colour',
-          colors: 'Discord’s colours',
+          color: 'Color',
+          colors: 'Discord’s colors',
           fieldName: (place: number) => `Name of field ${String(place)}`,
           on: 'Beside',
           addField: 'New field',
@@ -200,8 +200,8 @@ describe('KitDiscordEmbedEditor', () => {
         },
       },
     )
-    expect(() => byLabel(wrapper, 'Colour')).not.toThrow()
-    expect(wrapper.findComponent(KitColorField).props('presetsLabel')).toBe('Discord’s colours')
+    expect(() => byLabel(wrapper, 'Color')).not.toThrow()
+    expect(wrapper.findComponent(KitColorField).props('presetsLabel')).toBe('Discord’s colors')
     expect(() => byLabel(wrapper, 'Name of field 1')).not.toThrow()
     expect(wrapper.findComponent(KitSwitch).props('onLabel')).toBe('Beside')
     expect(wrapper.text()).toContain('New field')
@@ -261,7 +261,7 @@ describe('KitDiscordEmbedEditor', () => {
     byLabel(wrapper, 'Field 1’s words')
       .findComponent(KitMarkdownEditor)
       .vm.$emit('update:modelValue', 'Friday')
-    byLabel(wrapper, 'Field 2 beside its neighbours')
+    byLabel(wrapper, 'Field 2 beside its neighbors')
       .findComponent(KitSwitch)
       .vm.$emit('update:modelValue', true)
     await nextTick()

@@ -45,7 +45,7 @@ tasks:
       - npm run test:e2e
 
   lint:
-    desc: Lint, format-check, type-check and statically analyse everything, the docs checks included
+    desc: Lint, format-check, type-check and statically analyze everything, the docs checks included
     cmds:
       - task: lint:web
       - task: shared:docs:check

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // KitTooltip on a button and on an icon button; KitPopover and KitHelpTip; KitLoadingOverlay over a
 // form while a pretend save runs; KitDrawer at either side; and KitLightbox over three pictures,
-// opened at whichever is pressed.
-import { ref } from 'vue'
+// opened at whichever is pressed, and over a reading whose card is reversed (`turned`), with its
+// own Show upright button, and whose second picture's file is missing, so its fallback shows.
+import { computed, ref } from 'vue'
 import {
   KitButton,
   KitDrawer,
@@ -43,6 +44,22 @@ function look(index: number): void {
   at.value = index
   viewing.value = true
 }
+
+/** A drawn card with an arrow pointing up its face, so a card drawn upside down shows it. */
+function card(hue: number): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1500"><rect width="100%" height="100%" fill="hsl(${String(hue)} 45% 30%)"/><path d="M450 250 L700 750 L540 750 L540 1250 L360 1250 L360 750 L200 750 Z" fill="hsl(${String(hue)} 60% 75%)"/></svg>`
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+}
+
+// The reading: a card drawn reversed until Show upright is pressed, and a picture whose own file
+// is missing, which shows its fallback instead.
+const reading = ref(false)
+const readingAt = ref(0)
+const upright = ref(false)
+const readingCards = computed<KitLightboxImage[]>(() => [
+  { src: card(280), alt: 'The compass rose, reversed', turned: !upright.value },
+  { src: '/missing-tide-chart.webp', fallback: card(170), alt: 'The tide chart' },
+])
 
 const shelfName = ref('Living room')
 const nickname = ref('The tall one')
@@ -150,6 +167,26 @@ function save(): void {
       </li>
     </ul>
     <KitLightbox v-model:open="viewing" v-model:index="at" :images="pictures" />
+
+    <h3>KitLightbox with a reversed card</h3>
+    <p class="playground-note">
+      The first card is drawn upside down until Show upright is pressed; the second picture’s own
+      file is missing, so its fallback shows. On a touch screen a pinch or a double tap zooms the
+      picture itself, as do a double click and a trackpad’s pinch.
+    </p>
+    <KitButton @click="reading = true">Look at the reading</KitButton>
+    <KitLightbox v-model:open="reading" v-model:index="readingAt" :images="readingCards">
+      <template #actions="{ index }">
+        <KitButton
+          v-if="index === 0"
+          variant="plain"
+          :pressed="upright"
+          @click="upright = !upright"
+        >
+          Show upright
+        </KitButton>
+      </template>
+    </KitLightbox>
   </KitPagePanel>
 </template>
 

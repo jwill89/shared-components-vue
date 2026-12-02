@@ -56,7 +56,7 @@ describe('KitIconButton', () => {
   it('is a toggle given `pressed`, its label the same either way and its icon told which', async () => {
     const wrapper = kept(
       mount(KitIconButton, {
-        props: { label: 'Favourite', pressed: false },
+        props: { label: 'Favorite', pressed: false },
         slots: {
           default: ({ pressed }: { pressed: boolean }) =>
             h('svg', { 'data-icon': pressed ? 'heart-solid' : 'heart' }),
@@ -68,7 +68,7 @@ describe('KitIconButton', () => {
     expect(wrapper.find('[data-icon="heart"]').exists()).toBe(true)
     await wrapper.setProps({ pressed: true })
     expect(wrapper.attributes('aria-pressed')).toBe('true')
-    expect(wrapper.attributes('aria-label')).toBe('Favourite')
+    expect(wrapper.attributes('aria-label')).toBe('Favorite')
     expect(wrapper.find('[data-icon="heart-solid"]').exists()).toBe(true)
     expect(await axeFindings(wrapper)).toEqual([])
   })

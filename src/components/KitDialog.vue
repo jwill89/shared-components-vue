@@ -12,7 +12,7 @@
 // which shows `busy` while the save runs. It emits `submit` and stays open, so the page closes
 // it once the save has worked. A form never closes on a click outside, where it would lose what
 // was typed. The browser's own checks are off (novalidate): the page says what is missing beside
-// each field, and the submit button is never greyed out for it. A form's other buttons (Reload,
+// each field, and the submit button is never grayed out for it. A form's other buttons (Reload,
 // on a conflict) go in `footer-start`, at the footer's other end; the submit button's icon is
 // the `submit-icon` slot; and the body and `footer-start` slots are given the form's id, for a
 // button elsewhere that sends it (`form="…"`). The `submit` slot takes the submit button's

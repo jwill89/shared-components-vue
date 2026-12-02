@@ -190,11 +190,11 @@ describe('a pair in words and in CSS', () => {
 
 describe('the contrast arithmetic', () => {
   it('measures a pair in the colors it is given, a wash over a wash from the one underneath up', () => {
-    // An app's own palette: black words, a white surface, and a mid-grey to wash toward.
+    // An app's own palette: black words, a white surface, and a mid-gray to wash toward.
     const palette: Record<string, Rgb> = {
       ink: [0, 0, 0],
       paper: [255, 255, 255],
-      grey: [100, 100, 100],
+      gray: [100, 100, 100],
     }
     const colorOf = (name: string): Rgb => palette[name] ?? [255, 0, 0]
     const plain: TokenPair = { kind: 'text', fg: 'ink', bg: 'paper', floor: 7 }
@@ -203,7 +203,7 @@ describe('the contrast arithmetic', () => {
     const twice: TokenPair = {
       kind: 'text',
       fg: 'ink',
-      bg: { base: { base: 'paper', toward: 'grey', weight: 0.5 }, toward: 'grey', weight: 0.5 },
+      bg: { base: { base: 'paper', toward: 'gray', weight: 0.5 }, toward: 'gray', weight: 0.5 },
       floor: 7,
     }
     // White halfway to 100 is 178 (177.5, rounded); 178 halfway to 100 is 139.

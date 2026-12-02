@@ -1,4 +1,4 @@
-# Prettier 3 already honours .gitignore (so node_modules/, dist/ and friends are skipped).
+# Prettier 3 already honors .gitignore (so node_modules/, dist/ and friends are skipped).
 # This file covers what .gitignore can't: the shared-tooling submodule, which has its own
 # formatting, the lockfile, Playwright's output from a failed end-to-end run, and the
 # Markdown, which markdownlint checks instead.

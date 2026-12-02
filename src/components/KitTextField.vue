@@ -174,7 +174,7 @@ function describedByAll(): string | undefined {
     cursor: not-allowed;
   }
 
-  /* The browser's own placeholder grey falls short of AAA; the muted text color holds 7:1. */
+  /* The browser's own placeholder gray falls short of AAA; the muted text color holds 7:1. */
   .kit-text-field__box::placeholder {
     color: var(--kit-text-muted);
     opacity: 1;

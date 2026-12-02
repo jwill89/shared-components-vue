@@ -321,7 +321,7 @@ The header and a panel take a KitHelpTip beside the title in their `help` slot, 
 A button given `pressed` is a toggle: it says whether it is on (`aria-pressed`) and fills with the accent while it is. Its words stay the same either way, naming what it turns on, and its icon slot is told `pressed`, so the app's icon may change with it. `KitCopyButton` copies its `text` and says how it went, in its words and to a screen reader, never that it worked when the browser refused; `copyText()` does the same copy from code and answers whether it worked. `KitSkipLink` goes first in the app's shell, and takes focus to `<main id="main-content">` without putting a hash in the address:
 
 ```vue
-<KitIconButton label="Favourite" :pressed="favourite" @click="favourite = !favourite">
+<KitIconButton label="Favorite" :pressed="favorite" @click="favorite = !favorite">
   <template #default="{ pressed }"><font-awesome-icon :icon="pressed ? 'fa-solid fa-heart' : 'fa-regular fa-heart'" /></template>
 </KitIconButton>
 <KitCopyButton :text="link">Copy the link</KitCopyButton>
@@ -455,6 +455,17 @@ The rest is asked for, and a table that asks for none of it is drawn as before:
 ```
 
 In `KitLightbox` a swipe moves between images on a touch screen, an image at full size pans by dragging as well as by scrolling, and the `actions` slot puts the app's own buttons in its bar, given the image on screen. `openLightbox(images, start)` opens the app's one viewer from anywhere, which a `KitLightboxHost` at the app's root draws.
+
+A pinch zooms the image itself, up to four times its fitted size, about the point between the fingers, rather than the whole page: one finger pans a zoomed image, and it swipes to no other until it is back at its fitted size. A double tap or a double click on the image zooms in there and back out, a trackpad's pinch (a wheel turned with Ctrl held) zooms as a pinch does, and every image starts at its fitted size. "Full size" stays the way by a button and the keys. An image may be drawn upside down (`turned`), as a reversed card is, with the app's own button in the `actions` slot passing it again upright; and it may name a `fallback`, shown in its place when its own file fails to load, such as the original while a smaller copy is still being made.
+
+```vue
+<!-- cards: each reversed card with `turned: !upright` -->
+<KitLightbox v-model:open="viewing" v-model:index="at" :images="cards">
+  <template #actions>
+    <KitButton variant="plain" :pressed="upright" @click="upright = !upright">Show upright</KitButton>
+  </template>
+</KitLightbox>
+```
 
 ### Markdown and Discord
 

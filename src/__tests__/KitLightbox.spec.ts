@@ -219,6 +219,43 @@ describe('KitLightbox', () => {
     expect(open.value).toBe(true)
   })
 
+  it('draws an image turned, and its fallback once its own file fails, never trying it again', async () => {
+    const deck: KitLightboxImage[] = [
+      {
+        src: '/tower.webp',
+        alt: 'The Tower, reversed',
+        sources: [{ srcset: '/tower.avif', type: 'image/avif' }],
+        fallback: '/tower.png',
+        turned: true,
+      },
+      { src: '/star.webp', alt: 'The Star' },
+    ]
+    page(deck)
+    button('Look closer').click()
+    await flushPromises()
+    const image = () => viewer().querySelector('img')
+    expect(image()?.classList).toContain('kit-lightbox__image--turned')
+    image()?.dispatchEvent(new Event('error'))
+    await nextTick()
+    expect(shown()).toBe('/tower.png')
+    expect(viewer().querySelector('source')).toBeNull()
+    expect(image()?.classList).toContain('kit-lightbox__image--turned')
+
+    button('Next image').click()
+    await nextTick()
+    expect(shown()).toBe('/star.webp')
+    expect(image()?.classList).not.toContain('kit-lightbox__image--turned')
+    // An image with no fallback keeps its own file when it fails.
+    image()?.dispatchEvent(new Event('error'))
+    await nextTick()
+    expect(shown()).toBe('/star.webp')
+
+    button('Previous image').click()
+    await nextTick()
+    expect(shown()).toBe('/tower.png')
+    expect(await axeFindings(document.body)).toEqual([])
+  })
+
   it('puts the app’s own buttons in its bar, given the image on screen', async () => {
     kept(
       mount(KitLightbox, {
@@ -232,6 +269,177 @@ describe('KitLightbox', () => {
     )
     await flushPromises()
     expect(button('Report 2: The paperbacks, two deep')).toBeDefined()
+  })
+})
+
+/**
+ * jsdom lays nothing out, so the image is given the size a browser would draw it at, 400 by 300
+ * pixels with its center at (200, 150), the stage's corner being the screen's.
+ */
+function laidOut(): { stage: HTMLElement; image: HTMLImageElement } {
+  const stage = viewer().querySelector<HTMLElement>('.kit-lightbox__stage')
+  const image = viewer().querySelector('img')
+  if (!stage || !image) {
+    throw new Error('No image on the stage.')
+  }
+  Object.defineProperty(image, 'offsetWidth', { configurable: true, value: 400 })
+  Object.defineProperty(image, 'offsetHeight', { configurable: true, value: 300 })
+  return { stage, image }
+}
+
+/** A finger on the screen: the first of a touch is the primary pointer, as a browser marks it. */
+function finger(target: Element, type: string, id: number, x: number, y: number): void {
+  target.dispatchEvent(
+    new PointerEvent(type, {
+      pointerId: id,
+      isPrimary: id === 1,
+      clientX: x,
+      clientY: y,
+      pointerType: 'touch',
+      bubbles: true,
+    }),
+  )
+}
+
+/** Two fingers 100 pixels apart either side of the image's center, spread to 200 and moved right. */
+function pinchOut(stage: HTMLElement): void {
+  finger(stage, 'pointerdown', 1, 150, 150)
+  finger(stage, 'pointerdown', 2, 250, 150)
+  finger(stage, 'pointermove', 2, 350, 150)
+  finger(stage, 'pointerup', 2, 350, 150)
+  finger(stage, 'pointerup', 1, 150, 150)
+}
+
+describe('KitLightbox zoom', () => {
+  it('zooms the image itself by a pinch, about the point between the fingers', async () => {
+    const { open, index } = await openOn()
+    const { stage, image } = laidOut()
+    pinchOut(stage)
+    await nextTick()
+    // Twice as far apart, so twice the size; and the image's center, under the fingers' middle
+    // as they began, has moved with it, 50 pixels right (a move of none down is left unwritten,
+    // as a browser writes it).
+    expect(image.style.scale).toBe('2')
+    expect(image.style.translate).toBe('50px')
+    expect(stage.classList).toContain('kit-lightbox__stage--zoomed')
+    // A pinch is no swipe, and the click it ends in closes nothing.
+    stage.click()
+    await flushPromises()
+    expect(open.value).toBe(true)
+    expect(index.value).toBe(0)
+  })
+
+  it('pans a zoomed image under one finger as far as its edges reach, and swipes to none', async () => {
+    const { index } = await openOn()
+    const { stage, image } = laidOut()
+    pinchOut(stage)
+    finger(stage, 'pointerdown', 1, 300, 150)
+    finger(stage, 'pointermove', 1, 600, 150)
+    finger(stage, 'pointerup', 1, 600, 150)
+    await nextTick()
+    // At twice its size, a 400-pixel image's edge is 200 pixels past where it was.
+    expect(image.style.translate).toBe('200px')
+    expect(index.value).toBe(0)
+  })
+
+  it('zooms in at a double tap on the image, and back out at another; one tap does nothing', async () => {
+    await openOn()
+    const { image } = laidOut()
+    const tap = (): void => {
+      finger(image, 'pointerdown', 1, 100, 100)
+      finger(image, 'pointerup', 1, 100, 100)
+    }
+    tap()
+    await nextTick()
+    expect(image.style.scale).toBe('')
+    tap()
+    await nextTick()
+    // Two and a half times, the point tapped held where it was.
+    expect(image.style.scale).toBe('2.5')
+    expect(image.style.translate).toBe('150px 75px')
+    expect(image.classList).toContain('kit-lightbox__image--gliding')
+    tap()
+    tap()
+    await nextTick()
+    expect(image.style.scale).toBe('')
+  })
+
+  it('zooms by a double click as a double tap does, and never by the dblclick after one', async () => {
+    await openOn()
+    const { stage, image } = laidOut()
+    stage.setPointerCapture = () => undefined
+    const click = (): void => {
+      for (const type of ['pointerdown', 'pointerup']) {
+        image.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: 1,
+            isPrimary: true,
+            button: 0,
+            clientX: 200,
+            clientY: 150,
+            pointerType: 'mouse',
+            bubbles: true,
+          }),
+        )
+      }
+    }
+    click()
+    click()
+    await nextTick()
+    expect(image.style.scale).toBe('2.5')
+    expect(image.style.translate).toBe('0px')
+    // A browser fires a dblclick after a double tap too: taking it would zoom straight back.
+    image.dispatchEvent(new MouseEvent('dblclick', { clientX: 200, clientY: 150, bubbles: true }))
+    await nextTick()
+    expect(image.style.scale).toBe('2.5')
+    click()
+    click()
+    await nextTick()
+    expect(image.style.scale).toBe('')
+  })
+
+  it('zooms by a trackpad’s pinch, a wheel turned with Ctrl held, and leaves a plain wheel alone', async () => {
+    await openOn()
+    const { stage, image } = laidOut()
+    const wheel = (ctrlKey: boolean): WheelEvent => {
+      const event = new WheelEvent('wheel', {
+        ctrlKey,
+        deltaY: -50,
+        clientX: 200,
+        clientY: 150,
+        bubbles: true,
+        cancelable: true,
+      })
+      stage.dispatchEvent(event)
+      return event
+    }
+    expect(wheel(false).defaultPrevented).toBe(false)
+    await nextTick()
+    expect(image.style.scale).toBe('')
+    expect(wheel(true).defaultPrevented).toBe(true)
+    await nextTick()
+    expect(Number(image.style.scale)).toBeCloseTo(Math.exp(0.5))
+  })
+
+  it('starts every image, and Full size, at the fitted size', async () => {
+    await openOn()
+    const { stage } = laidOut()
+    pinchOut(stage)
+    button('Next image').click()
+    await nextTick()
+    const next = laidOut()
+    expect(next.image.style.scale).toBe('')
+    expect(next.stage.classList).not.toContain('kit-lightbox__stage--zoomed')
+    pinchOut(next.stage)
+    await nextTick()
+    expect(next.image.style.scale).toBe('2')
+    button('Full size').click()
+    await nextTick()
+    expect(next.image.style.scale).toBe('')
+    // At its own size a pinch is the browser's: the stage scrolls the image.
+    pinchOut(next.stage)
+    await nextTick()
+    expect(next.image.style.scale).toBe('')
   })
 })
 

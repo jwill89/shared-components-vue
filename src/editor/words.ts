@@ -192,7 +192,7 @@ export const DISCORD_EMBED_EDITOR_WORDS: Readonly<KitDiscordEmbedEditorWords> = 
   fields: 'Fields',
   fieldName: (place) => `Field ${String(place)}’s name`,
   fieldValue: (place) => `Field ${String(place)}’s words`,
-  fieldInline: (place) => `Field ${String(place)} beside its neighbours`,
+  fieldInline: (place) => `Field ${String(place)} beside its neighbors`,
   on: 'On',
   off: 'Off',
   removeField: (place) => `Remove field ${String(place)}`,

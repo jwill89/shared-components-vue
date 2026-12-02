@@ -74,9 +74,9 @@ describe('usePasskeys', () => {
       closedPrompt(),
       new DOMException('Replaced', 'AbortError'),
       new WebAuthnError({
-        message: 'Cancelled',
+        message: 'Canceled',
         code: 'ERROR_CEREMONY_ABORTED',
-        cause: new Error('Cancelled'),
+        cause: new Error('Canceled'),
       }),
     ]) {
       vi.mocked(startAuthentication).mockRejectedValueOnce(closing)

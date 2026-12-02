@@ -22,7 +22,7 @@ describe('KitSpinner', () => {
     )
     expect(wrapper.attributes('role')).toBe('status')
     expect(wrapper.attributes('aria-hidden')).toBeUndefined()
-    expect(wrapper.classes()).toContain('kit-spinner--labelled')
+    expect(wrapper.classes()).toContain('kit-spinner--labeled')
     expect(wrapper.get('.kit-spinner__ring').attributes('aria-hidden')).toBe('true')
     expect(wrapper.get('.kit-spinner__label').text()).toBe('Loading the books…')
     expect(await axeFindings(wrapper)).toEqual([])

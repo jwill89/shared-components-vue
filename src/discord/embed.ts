@@ -5,7 +5,7 @@
 import type { KitColorPreset } from '../components/options'
 import { roleColor } from './tokens'
 
-/** One of an embed's fields: a short name over a few words, beside its neighbours or not. */
+/** One of an embed's fields: a short name over a few words, beside its neighbors or not. */
 export interface KitDiscordEmbedField {
   name: string
   value: string
@@ -87,7 +87,7 @@ export const DISCORD_COLORS: readonly KitColorPreset[] = [
   { value: '#f1c40f', name: 'Yellow' },
   { value: '#e67e22', name: 'Orange' },
   { value: '#e74c3c', name: 'Red' },
-  { value: '#95a5a6', name: 'Grey' },
+  { value: '#95a5a6', name: 'Gray' },
   { value: '#607d8b', name: 'Slate' },
 ]
 

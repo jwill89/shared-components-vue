@@ -99,8 +99,8 @@ const countText = (value: number, max: number): string =>
       <KitProgress label="Looking up covers" :value="looked" :max="lookups" :value-text="countText">
         {{ looked }} done, {{ lookups - looked }} to go.
       </KitProgress>
-      <KitProgress label="Sorting the catalogue" :value="62" />
-      <KitProgress label="Loading the catalogue" :value="null" />
+      <KitProgress label="Sorting the catalog" :value="62" />
+      <KitProgress label="Loading the catalog" :value="null" />
     </div>
   </KitPagePanel>
 </template>

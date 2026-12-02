@@ -3,8 +3,10 @@ import { WCAG_22_AA, axeViolations } from '@jwill89/test-a11y'
 
 // What jsdom can't show: the tooltip, the loading cover, the lightbox and the tag input as a
 // browser runs them. A tooltip opens on hover and on focus; a cover makes its content truly out
-// of reach and gives focus back after; the lightbox fits the screen, moves by the arrow keys and
-// gives focus back on Escape; and each passes axe, in both schemes, with the AAA rules on.
+// of reach and gives focus back after; the lightbox fits the screen, moves by the arrow keys,
+// gives focus back on Escape, draws a reversed card turned and a missing file's fallback, and
+// zooms its picture under a real two-finger pinch rather than the page; and each passes axe, in
+// both schemes, with the AAA rules on.
 
 const AAA = [...WCAG_22_AA, 'wcag2aaa']
 
@@ -85,6 +87,75 @@ test('the lightbox fits the screen, moves by the arrow keys, and gives focus bac
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(opener).toBeFocused()
+})
+
+test('a reversed card is drawn turned until shown upright, and a missing file shows its fallback', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Look at the reading' }).click()
+  const viewer = page.getByRole('dialog', { name: 'The compass rose, reversed' })
+  await expect(viewer).toBeVisible()
+  const turn = (): Promise<string> =>
+    viewer.locator('img').evaluate((image) => getComputedStyle(image).rotate)
+  expect(await turn()).toBe('180deg')
+  const upright = viewer.getByRole('button', { name: 'Show upright' })
+  await upright.click()
+  await expect(upright).toHaveAttribute('aria-pressed', 'true')
+  expect(await turn()).toBe('none')
+  expect(await axeViolations(page, { tags: AAA })).toEqual([])
+
+  await page.keyboard.press('ArrowRight')
+  const chart = page.getByRole('dialog', { name: 'The tide chart' }).locator('img')
+  await expect(chart).toHaveAttribute('src', /^data:image\/svg\+xml/)
+  expect(await chart.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
+})
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true })
+
+  test('a pinch zooms the picture, not the page, and a double tap brings it back', async ({
+    page,
+    browserName,
+  }) => {
+    // Two fingers at once go through Chromium's own touch input; Playwright's taps are one.
+    test.skip(browserName !== 'chromium', 'Two touches at once need Chromium’s DevTools protocol.')
+    await page.goto('/')
+    await page.getByRole('button', { name: 'The paperbacks, two deep' }).click()
+    const viewer = page.getByRole('dialog', { name: 'The paperbacks, two deep' })
+    const image = viewer.locator('img')
+    await expect(image).toBeVisible()
+    const before = await image.boundingBox()
+    if (!before) {
+      throw new Error('The picture has no box.')
+    }
+    const [x, y] = [before.x + before.width / 2, before.y + before.height / 2]
+    const fingers = (apart: number) => [
+      { x: x - apart / 2, y, id: 1 },
+      { x: x + apart / 2, y, id: 2 },
+    ]
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(60) })
+    for (const apart of [90, 120, 150, 180]) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(apart) })
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+
+    // Three times as far apart: the picture is drawn three times as wide, about the same center,
+    // and the page itself is not zoomed, nor the viewer closed.
+    const after = await image.boundingBox()
+    expect(after?.width).toBeCloseTo(before.width * 3, 0)
+    expect((after?.x ?? 0) + (after?.width ?? 0) / 2).toBeCloseTo(x, 0)
+    expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1)
+    await expect(viewer).toBeVisible()
+
+    await page.touchscreen.tap(x, y)
+    await page.touchscreen.tap(x, y)
+    await expect
+      .poll(async () => Math.round((await image.boundingBox())?.width ?? 0))
+      .toBe(Math.round(before.width))
+    await expect(viewer).toBeVisible()
+  })
 })
 
 test('a tag input adds what is typed, offers its suggestions, and removes by its chips', async ({

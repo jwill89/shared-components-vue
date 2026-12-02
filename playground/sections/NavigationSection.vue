@@ -75,7 +75,7 @@ const shortPage = ref(1)
     <p class="playground-note">
       Forty pages, with a box that goes straight to one; and three, without it.
     </p>
-    <KitPagination v-model:page="page" :page-count="40" label="Pages of the catalogue" />
+    <KitPagination v-model:page="page" :page-count="40" label="Pages of the catalog" />
     <KitPagination v-model:page="shortPage" :page-count="3" label="Pages of loans" />
   </KitPagePanel>
 </template>

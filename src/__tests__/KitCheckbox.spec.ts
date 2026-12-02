@@ -186,7 +186,7 @@ describe('KitCheckboxGroup', () => {
 })
 
 const reasons = [
-  { value: 'scan', label: 'Scan artefact', hint: 'Dust, scratches or glare on the image.' },
+  { value: 'scan', label: 'Scan artifact', hint: 'Dust, scratches or glare on the image.' },
   { value: 'crooked', label: 'Cropped or crooked' },
   { value: 'wrong', label: 'Wrong card', hint: 'The image isn’t the card named.' },
 ]
@@ -207,7 +207,7 @@ describe('KitRadioGroup', () => {
     const first = radios[0]
     const label = wrapper.get(`[for="${String(first?.attributes('id'))}"]`)
     expect(first?.attributes('aria-labelledby')).toBe(label.attributes('id'))
-    expect(label.text()).toBe('Scan artefact')
+    expect(label.text()).toBe('Scan artifact')
     expect(wrapper.get(`[id="${String(first?.attributes('aria-describedby'))}"]`).text()).toBe(
       'Dust, scratches or glare on the image.',
     )

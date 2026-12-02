@@ -8,7 +8,7 @@
 //
 // Given `pressed`, it is a toggle: it turns something on and off, says which it is
 // (`aria-pressed`), and fills with the accent while on, whatever its variant. Its words stay the
-// same either way, naming what it turns on ("Favourite", "Show password"), since a screen reader
+// same either way, naming what it turns on ("Favorite", "Show password"), since a screen reader
 // says the state with them; the `icon` slot is given `pressed`, so an app's icon may change with
 // it, as a heart fills.
 //

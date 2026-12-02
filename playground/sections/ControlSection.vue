@@ -107,7 +107,7 @@ const word = ref('')
 const passphrase = ref('')
 const letter = ref('')
 
-const favourite = ref(false)
+const favorite = ref(false)
 const pinned = ref(true)
 
 const rooms: KitSelectOption[] = [
@@ -118,8 +118,8 @@ const rooms: KitSelectOption[] = [
 ]
 const room = ref<string | number>()
 
-// A catalogue the page searches itself, as a server would, a moment after each key.
-const catalogue: KitComboboxOption[] = [
+// A catalog the page searches itself, as a server would, a moment after each key.
+const catalog: KitComboboxOption[] = [
   'A Wizard of Earthsea',
   'Beloved',
   'Brave New World',
@@ -138,7 +138,7 @@ function lookUp(text: string): void {
   clearTimeout(pending)
   pending = setTimeout(() => {
     const words = text.trim().toLowerCase()
-    found.value = words ? catalogue.filter((book) => book.label.toLowerCase().includes(words)) : []
+    found.value = words ? catalog.filter((book) => book.label.toLowerCase().includes(words)) : []
     searching.value = false
   }, 300)
 }
@@ -205,7 +205,7 @@ const highlight = ref('#5865f2cc')
         v-slot="field"
         label="Text size"
         group
-        hint="How large the catalogue’s words are."
+        hint="How large the catalog’s words are."
       >
         <KitSlider
           v-model="textSize"
@@ -320,7 +320,7 @@ const highlight = ref('#5865f2cc')
         />
       </KitFormField>
       <KitFormField v-slot="field" label="Reading group picks">
-        <KitCombobox v-model="picks" v-bind="field" :options="catalogue" multiple :max="3" />
+        <KitCombobox v-model="picks" v-bind="field" :options="catalog" multiple :max="3" />
       </KitFormField>
     </div>
 
@@ -356,7 +356,7 @@ const highlight = ref('#5865f2cc')
 
     <h3>Toggles and copying</h3>
     <div class="control-row">
-      <KitButton :pressed="favourite" @click="favourite = !favourite">Favourite</KitButton>
+      <KitButton :pressed="favorite" @click="favorite = !favorite">Favorite</KitButton>
       <KitIconButton
         label="Pin to the top"
         variant="plain"

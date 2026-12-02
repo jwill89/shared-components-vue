@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- KitLightbox zooms its image under a pinch, up to four times its fitted size about the point between the fingers, where a pinch had zoomed the whole page, the viewer's bar with it. One finger pans a zoomed image, which swipes to no other until it is back at its fitted size; a double tap or a double click on the image zooms in there and back out; a trackpad's pinch (a wheel turned with Ctrl held) zooms too; and every image starts at its fitted size. "Full size" stays the way by a button and the keys.
+- An image in KitLightbox may be drawn upside down (`turned`), as a reversed card is, and may name a `fallback` file, shown in its place when its own fails to load, such as the original while a smaller copy is still being made.
+
+### Changed
+
+- Adopted the shared American English standard: the kit's default labels now read in American English, so the Discord embed editor's `fieldInline` label is "Field N beside its neighbors" and its color preset "Grey" is "Gray" (an app that sets its own `words` is unaffected).
+- The spinner's `kit-spinner--labelled` modifier class is `kit-spinner--labeled`; an app that styles the old class must follow. No exported name, prop, event, slot or CSS custom property changed.
+
 ## [0.16.1] - 2026-11-30
 
 ### Changed
@@ -36,7 +46,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - KitNavList, in an app with Vue Router, marks the link holding a page under it as well as the one leading to it (a ticket's page under Tickets, `aria-current="true"`), the deepest where several hold it; `exact` keeps a link, such as an overview's, to its own page. The group holding the page on screen opens on each move into it, and the rest stay as the person left them, kept in the browser under `remember`. A folded heading that holds the page on screen is marked as its link would be, and described as holding it (`holdingText`). On a phone its button names the page on screen after the list, and the list folds away once another page is chosen.
 - KitFileField hands the files it takes to an `add` event, so an app that sends each file as it is chosen binds no model and keeps its own list, which `held` counts against `max-files`. It lists the files already saved (`saved`, with each one's picture where it has one) above those chosen, each with a Remove that asks the app to take it out (`removeSaved`); a field of one shows its saved file until another is chosen.
 - KitDiscordEmbedEditor offers none of the parts an app keeps none of (`omit`, by their places in Discord's shape: `author.url`, `timestamp`, `footer.icon_url`), leaving what the embed holds there as it is.
-- KitDiscordEmbedEditor writes the app's words in place of any or all of its own (`words`, over `DISCORD_EMBED_EDITOR_WORDS` from the `/editor` entry), so a page that writes "colour" reads as one; and hands the app's icons on to every control inside it, through the slots those take: its Markdown editors' `tool-<name>`, its date pickers' `open-icon`, `previous-icon` and `next-icon`, its selects' and color field's `chevron` and `check`, and the color field's `clear`.
+- KitDiscordEmbedEditor writes the app's words in place of any or all of its own (`words`, over `DISCORD_EMBED_EDITOR_WORDS` from the `/editor` entry), so a page that writes "color" reads as one; and hands the app's icons on to every control inside it, through the slots those take: its Markdown editors' `tool-<name>`, its date pickers' `open-icon`, `previous-icon` and `next-icon`, its selects' and color field's `chevron` and `check`, and the color field's `clear`.
 - KitMarkdownEditor writes the app's words in place of any or all of its own (`words`, over `MARKDOWN_EDITOR_WORDS` from the `/editor` entry): its tools' names, its link and Time popovers, its count and what a screen reader hears; and KitDiscordEmbedEditor hands such words on to its Markdown editors (`editorWords`).
 - KitMarkdownEditor draws the app's icons in its Time popover's date picker and select, through the slots those take (`open-icon`, `previous-icon`, `next-icon`, `chevron`, `check`).
 
@@ -262,7 +272,7 @@ A slot in the submit button's place, an info tone an app can color, and fixes to
 ### Added
 
 - KitDialog's `submit` slot, which takes the submit button's place, as a Reload does once a save has met a conflict and could only be refused again. While what it holds is switched off, the kit's own submit button shows.
-- `--kit-info`, the tone of an informing alert and toast, for an app that marks information in a color of its own. It is the muted text's grey until an app maps it, as before.
+- `--kit-info`, the tone of an informing alert and toast, for an app that marks information in a color of its own. It is the muted text's gray until an app maps it, as before.
 - The package carries CHANGELOG.md, so an app can read what a release changed where it installed it.
 
 ### Fixed
