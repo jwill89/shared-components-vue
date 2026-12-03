@@ -297,7 +297,13 @@ Every page opens with `KitPageHeader` and puts its content in `KitPagePanel`s. A
 </KitPagePanel>
 ```
 
-The header and a panel take a KitHelpTip beside the title in their `help` slot, an icon before it in their `icon` slot, and a short line over it in `eyebrow`; the header also takes `back`, a link to the page someone came from. A KitHelpTip's note may be a short list of terms, as a `<dl>`.
+The header and a panel take a KitHelpTip beside the title in their `help` slot, an icon before it in their `icon` slot, and a short line over it in `eyebrow`; the header also takes `back`, a link to the page someone came from. A panel that holds a group of a form's fields is a `fieldset`: a group named by its heading, which a screen reader says as it goes into any field in it, and described by its line:
+
+```vue
+<KitPagePanel title="This edition" fieldset>
+  <KitFormField v-slot="field" label="ISBN"><KitTextField v-model="isbn" v-bind="field" /></KitFormField>
+</KitPagePanel>
+``` A KitHelpTip's note may be a short list of terms, as a `<dl>`.
 
 ### Badges, details and parts that open
 

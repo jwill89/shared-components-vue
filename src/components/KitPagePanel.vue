@@ -5,6 +5,13 @@
 // nests in another, which takes `level` 3. As on the page header, the `help` slot takes a
 // KitHelpTip beside the heading, the `icon` slot an icon before it, and `eyebrow` a short line
 // over it.
+//
+// A panel that holds a group of a form's fields ("The book", "This edition") is a `fieldset`,
+// which a screen reader names as it goes into any field in it. It is named by its heading, as a
+// section is, rather than by a legend: a legend must be the fieldset's first child, so it couldn't
+// sit in the header beside the help and the actions, and the heading is still found by a screen
+// reader's list of headings. Its line under the heading describes the group, read with its name.
+// A fieldset panel takes a title, since a group nobody names says nothing of its fields.
 import { useId } from 'vue'
 import { filled } from './slots'
 
@@ -12,12 +19,14 @@ withDefaults(
   defineProps<{
     title?: string
     description?: string
-    /** The heading's level: 2, or 3 for a panel inside a panel. */
+    /** The heading's level: 2, or 3 for a panel inside a panel or a dialog. */
     level?: 2 | 3
     /** A short line over the heading: the kind of thing the panel holds. */
     eyebrow?: string
+    /** Whether the panel is a group of a form's fields, a fieldset named by its heading. */
+    fieldset?: boolean
   }>(),
-  { title: undefined, description: undefined, level: 2, eyebrow: undefined },
+  { title: undefined, description: undefined, level: 2, eyebrow: undefined, fieldset: false },
 )
 
 defineSlots<{
@@ -32,10 +41,17 @@ defineSlots<{
 }>()
 
 const headingId = useId()
+const descriptionId = useId()
 </script>
 
 <template>
-  <section class="kit-page-panel" :aria-labelledby="title ? headingId : undefined">
+  <component
+    :is="fieldset ? 'fieldset' : 'section'"
+    class="kit-page-panel"
+    :class="{ 'kit-page-panel--fieldset': fieldset }"
+    :aria-labelledby="title ? headingId : undefined"
+    :aria-describedby="fieldset && description ? descriptionId : undefined"
+  >
     <header v-if="title || filled($slots.actions)" class="kit-page-panel__header">
       <div class="kit-page-panel__words">
         <p v-if="eyebrow && title" class="kit-page-panel__eyebrow">{{ eyebrow }}</p>
@@ -48,7 +64,9 @@ const headingId = useId()
           </component>
           <span v-if="filled($slots.help)" class="kit-page-panel__help"><slot name="help" /></span>
         </div>
-        <p v-if="description" class="kit-page-panel__description">{{ description }}</p>
+        <p v-if="description" :id="descriptionId" class="kit-page-panel__description">
+          {{ description }}
+        </p>
       </div>
       <div v-if="filled($slots.actions)" class="kit-page-panel__actions">
         <slot name="actions" />
@@ -58,7 +76,7 @@ const headingId = useId()
     <footer v-if="filled($slots.footer)" class="kit-page-panel__footer">
       <slot name="footer" />
     </footer>
-  </section>
+  </component>
 </template>
 
 <style scoped>
@@ -74,6 +92,12 @@ const headingId = useId()
     border-radius: var(--kit-radius-md);
     background: var(--kit-surface-raised);
     color: var(--kit-text);
+  }
+
+  /* A fieldset draws as a section does: the browser's own margin and its width at the widest
+     field go, as `min-width` above takes the second. */
+  .kit-page-panel--fieldset {
+    margin: 0;
   }
 
   .kit-page-panel__header {

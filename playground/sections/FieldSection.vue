@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // KitFormField with each of the kit's controls in it: a text box, a box of several lines, a
-// number box and a tag input, each at rest, with a hint, required, in error and disabled; and the
-// Turnstile check a form asks for.
+// number box and a tag input, each at rest, with a hint, required, in error and disabled; a
+// panel that groups a form's fields; and the Turnstile check a form asks for.
 import { ref } from 'vue'
 import {
   KitButton,
@@ -20,6 +20,8 @@ const email = ref('')
 const isbn = ref('978-0-441')
 const slug = ref('')
 const locked = ref('Shelf 3')
+const publisher = ref('Ace Books')
+const place = ref('New York')
 const notes = ref('')
 const blurb = ref('A world where people are neither man nor woman, '.repeat(3).trim())
 const copies = ref<number | undefined>(2)
@@ -68,6 +70,23 @@ const token = ref('')
         <KitTextField v-model="locked" v-bind="field" disabled />
       </KitFormField>
     </div>
+
+    <h3>KitPagePanel as a group of fields</h3>
+    <KitPagePanel
+      title="Where it was printed"
+      description="As the title page gives it."
+      :level="3"
+      fieldset
+    >
+      <div class="field-grid">
+        <KitFormField v-slot="field" label="Publisher">
+          <KitTextField v-model="publisher" v-bind="field" />
+        </KitFormField>
+        <KitFormField v-slot="field" label="Place">
+          <KitTextField v-model="place" v-bind="field" />
+        </KitFormField>
+      </div>
+    </KitPagePanel>
 
     <h3>KitTextarea</h3>
     <div class="field-grid">

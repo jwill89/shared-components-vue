@@ -61,6 +61,27 @@ test('a field is pressed over its whole height, though its edge is drawn round i
   expect(new Set(heights.boxes)).toEqual(new Set([44]))
 })
 
+test('a panel of fields is a group named by its heading, and drawn as a section is', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const group = page.getByRole('group', { name: 'Where it was printed' })
+  await expect(group).toHaveAccessibleDescription('As the title page gives it.')
+  await expect(group.getByRole('textbox', { name: 'Publisher' })).toHaveValue('Ace Books')
+  await expect(page.getByRole('heading', { name: 'Where it was printed', level: 3 })).toBeVisible()
+
+  // The browser's fieldset keeps no margin, and is no wider than the section it sits in, even at
+  // a phone's width, where its widest field would otherwise push it out.
+  await page.setViewportSize({ width: 320, height: 800 })
+  const fit = await group.evaluate((fieldset) => {
+    const holder = fieldset.parentElement?.getBoundingClientRect()
+    const box = fieldset.getBoundingClientRect()
+    return { margin: getComputedStyle(fieldset).margin, over: box.right - (holder?.right ?? 0) }
+  })
+  expect(fit.margin).toBe('0px')
+  expect(fit.over).toBeLessThanOrEqual(0.5)
+})
+
 test('a text box and a box of several lines show the focus ring', async ({ page }) => {
   await page.goto('/')
   // A text box draws its ring on the edge it shares with its places, a box of several lines on

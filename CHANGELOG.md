@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-03
+
+### Added
+
+- KitPagePanel takes `fieldset`, for a panel that holds a group of a form's fields: it is a `<fieldset>`, named by its heading and described by its line, so a screen reader says the group's name as it goes into any field in it. It looks as a section panel does, its help, icon, actions and footer with it.
+
+### Fixed
+
+- A crumb in KitPageHeader's trail is pressed over 44 px each way, as WCAG 2.5.5 asks of a link that isn't in a sentence, where it was the height of its words. Its words are drawn as they were, so the trail stands taller over the title.
+
 ## [0.17.1] - 2026-12-02
 
 ### Fixed
@@ -341,7 +351,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.17.1...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/jwill89/shared-components-vue/compare/v0.17.1...v0.18.0
 [0.17.1]: https://github.com/jwill89/shared-components-vue/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/jwill89/shared-components-vue/compare/v0.16.1...v0.17.0
 [0.16.1]: https://github.com/jwill89/shared-components-vue/compare/v0.16.0...v0.16.1

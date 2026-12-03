@@ -148,6 +148,34 @@ describe('KitPagePanel', () => {
     expect(untitled.attributes('aria-labelledby')).toBeUndefined()
   })
 
+  it('as a fieldset, is a group of fields named by its heading and described by its line', async () => {
+    const wrapper = kept(
+      mount(KitPagePanel, {
+        props: { title: 'This edition', description: 'As printed inside.', fieldset: true },
+        slots: {
+          default: () => [h('label', { for: 'isbn' }, 'ISBN'), h('input', { id: 'isbn' })],
+          help: () => h(KitButton, { 'aria-label': 'About the edition' }, () => '?'),
+        },
+        attachTo: document.body,
+      }),
+    )
+    const group = wrapper.get('fieldset')
+    expect(wrapper.find('section').exists()).toBe(false)
+    expect(wrapper.find('legend').exists()).toBe(false)
+    expect(group.attributes('aria-labelledby')).toBe(wrapper.get('h2').attributes('id'))
+    expect(group.attributes('aria-describedby')).toBe(
+      wrapper.get('.kit-page-panel__description').attributes('id'),
+    )
+    // The help sits beside the heading, outside it, so its name never joins the group's.
+    expect(wrapper.get('h2').text()).toBe('This edition')
+    expect(wrapper.get('.kit-page-panel__body input').attributes('id')).toBe('isbn')
+    expect(await axeFindings(wrapper)).toEqual([])
+
+    // A section's line is only shown: a section is reached by its heading, not gone into.
+    const section = kept(mount(KitPagePanel, { props: { title: 'Books', description: 'All.' } }))
+    expect(section.attributes('aria-describedby')).toBeUndefined()
+  })
+
   it('takes a line over its heading, an icon and a help tip beside it', async () => {
     const wrapper = kept(
       mount(KitPagePanel, {

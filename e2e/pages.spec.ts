@@ -39,6 +39,16 @@ test('a small button is drawn smaller but pressed over 44 px', async ({ page }) 
   expect(drawn).toBeLessThan(40)
 })
 
+test('a crumb in the page header is pressed over 44 px each way', async ({ page }) => {
+  await page.goto('/')
+  const crumb = page
+    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('link', { name: 'shared-components-vue' })
+  const box = await crumb.boundingBox()
+  expect(box?.height).toBeGreaterThanOrEqual(44)
+  expect(box?.width).toBeGreaterThanOrEqual(44)
+})
+
 test('a combobox the page searches shows what the page finds, and one with a most counts', async ({
   page,
 }) => {
