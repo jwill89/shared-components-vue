@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-02
+
+### Fixed
+
+- A question asked through `confirm()` or `ask()` from inside an open KitDialog opens over it. It opened under the dialog, where it couldn't be pressed, whenever the dialog was mounted after KitConfirmHost, as a page's dialogs are in an app whose pages load after its root. KitDialog's alert form now sits one above `--kit-layer-dialog`.
+- KitTextField's box, KitNumberField's number and its − and + buttons, KitCombobox's input and the button that opens its list, and KitTagInput's input are each pressed over the field's whole 44 px, lying over the top and bottom of its edge, where they were 42 px within it. The fields look as they did.
+
 ## [0.17.0] - 2026-12-02
 
 ### Added
@@ -334,7 +341,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.17.1...HEAD
+[0.17.1]: https://github.com/jwill89/shared-components-vue/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/jwill89/shared-components-vue/compare/v0.16.1...v0.17.0
 [0.16.1]: https://github.com/jwill89/shared-components-vue/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/jwill89/shared-components-vue/compare/v0.15.0...v0.16.0

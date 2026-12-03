@@ -23,6 +23,35 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
 }
 
+test('a question asked from inside a dialog opens over it, and is answered there', async ({
+  page,
+}) => {
+  // The dialog mounts as it opens, after KitConfirmHost, as an app's page and its dialogs do.
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Weed the shelf' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Weed the shelf' })
+  const discard = dialog.getByRole('button', { name: 'Discard the worn copies' })
+  const question = page.getByRole('alertdialog', { name: 'Discard the worn copies?' })
+
+  // Each answer is pressed with the mouse, which a question drawn under the dialog can't take.
+  await discard.click()
+  await question.getByRole('button', { name: 'Cancel' }).click()
+  await expect(question).toBeHidden()
+  await expect(dialog).toBeVisible()
+
+  // Escape answers the question alone, and leaves the dialog open beneath it.
+  await discard.click()
+  await expect(question).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(question).toBeHidden()
+  await expect(dialog).toBeVisible()
+
+  await discard.click()
+  await question.getByRole('button', { name: 'Discard them' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText('The worn copies were discarded.')).toBeVisible()
+})
+
 /**
  * Turns the mouse wheel over the page, and waits until the page has had the wheel and drawn
  * twice since: by then any scroll it makes has begun, however slowly the machine runs, so a page

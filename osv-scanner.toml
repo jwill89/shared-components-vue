@@ -13,8 +13,10 @@ reason = "Dev tooling only (ESLint through lint/web, js-beautify through @vue/te
 # minimatch 7.4.0 to 11.0.7 (CVE-2026-140006, published 2026-12-01): minimatch.escape() can
 # return a pattern that matches more or less than the literal text it was given. The same two
 # bring 10.2.6: eslint-plugin-jsx-a11y-x (@jwill89/lint-web) asks for ^10.2.5 and editorconfig
-# (js-beautify, through @vue/test-utils) for ~10.2.4, below the fix, 11.0.8. Neither escapes
-# text anyone else wrote: our own configs write every pattern, and none of it ships.
+# (js-beautify, through @vue/test-utils) for ~10.2.4, below the fix, 11.0.8. The plugin never
+# calls escape(). editorconfig does, on the path of the folder it reads from, and only
+# js-beautify's command line loads it, where @vue/test-utils uses js-beautify as a library.
+# None of it ships.
 [[IgnoredVulns]]
 id = "GHSA-c859-jr93-m5j4"
 ignoreUntil = 2027-03-01

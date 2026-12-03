@@ -299,12 +299,15 @@ function remove(value: O['value']): void {
     box-shadow: inset 0 0 0 1px var(--kit-danger);
   }
 
+  /* The input and the button that opens the list lie over the box's top and bottom, so each is
+     pressed over the field's whole height. */
   .kit-combobox__input {
     box-sizing: border-box;
     flex: 1;
     width: 100%;
     min-width: 0;
-    min-height: calc(var(--kit-control-height) - 2 * var(--kit-control-border-width));
+    min-block-size: var(--kit-control-height);
+    margin-block: calc(-1 * var(--kit-control-border-width));
     padding: var(--kit-space-xs) var(--kit-space-sm);
     border: 0;
     border-radius: var(--kit-radius-md);
@@ -340,6 +343,7 @@ function remove(value: O['value']): void {
     align-self: stretch;
     justify-content: center;
     width: var(--kit-control-height);
+    margin-block: calc(-1 * var(--kit-control-border-width));
     padding: 0;
     border: 0;
     background: transparent;

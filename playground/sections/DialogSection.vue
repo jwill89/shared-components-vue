@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// KitDialog as a plain panel, as a form, and wide; KitConfirmDialog asked through confirm(),
-// and used itself to show its action running.
+// KitDialog as a plain panel, as a form, and wide, and one that asks a question from inside it;
+// KitConfirmDialog asked through confirm(), and used itself to show its action running.
 import { ref } from 'vue'
 import {
   KitPagePanel,
@@ -47,6 +47,23 @@ async function deleteShelf(): Promise<void> {
   lastAnswer.value = yes ? 'The shelf was deleted.' : 'The shelf was kept.'
 }
 
+// Mounted only while it is open, so after KitConfirmHost, as a page's dialog is in an app whose
+// pages load after its root: the question asked from it must still open over it.
+const weeding = ref(false)
+
+async function discardWorn(): Promise<void> {
+  const yes = await confirm({
+    title: 'Discard the worn copies?',
+    message: 'The 2 copies marked worn leave the shelf. This can’t be undone.',
+    confirmLabel: 'Discard them',
+    danger: true,
+  })
+  if (yes) {
+    weeding.value = false
+  }
+  lastAnswer.value = yes ? 'The worn copies were discarded.' : 'The worn copies were kept.'
+}
+
 const emptying = ref(false)
 const emptyBusy = ref(false)
 
@@ -63,7 +80,8 @@ async function emptyBin(): Promise<void> {
   <KitPagePanel id="dialogs" class="playground-section" title="Dialogs">
     <h3>KitDialog</h3>
     <p class="playground-note">
-      A panel, a form that says what is missing and waits while it saves, and a wide one.
+      A panel, a form that says what is missing and waits while it saves, a wide one, and one that
+      asks a question from inside it.
     </p>
     <div class="playground-row">
       <KitDialog title="About this shelf" description="Where the books on it came from.">
@@ -95,6 +113,16 @@ async function emptyBin(): Promise<void> {
         <KitFormField v-slot="field" label="Notes">
           <KitTextarea model-value="" v-bind="field" :rows="8" />
         </KitFormField>
+      </KitDialog>
+
+      <KitButton @click="weeding = true">Weed the shelf</KitButton>
+      <KitDialog v-if="weeding" v-model:open="weeding" title="Weed the shelf">
+        <p>
+          Two copies are marked worn: a paperback with a split spine, and a water-stained atlas.
+        </p>
+        <template #footer>
+          <KitButton variant="danger" @click="discardWorn">Discard the worn copies</KitButton>
+        </template>
       </KitDialog>
     </div>
 

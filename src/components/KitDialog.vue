@@ -208,11 +208,18 @@ function onOpenAutoFocus(event: Event): void {
       <slot name="trigger" />
     </component>
     <component :is="parts.Portal">
-      <component :is="parts.Overlay" class="kit-dialog__overlay" />
+      <component
+        :is="parts.Overlay"
+        class="kit-dialog__overlay"
+        :class="{ 'kit-dialog__overlay--alert': alert }"
+      />
       <component
         :is="parts.Content"
         class="kit-dialog"
-        :class="shownWidth === 'default' ? undefined : `kit-dialog--${shownWidth}`"
+        :class="[
+          shownWidth === 'default' ? undefined : `kit-dialog--${shownWidth}`,
+          { 'kit-dialog--alert': alert },
+        ]"
         aria-modal="true"
         v-bind="description ? {} : { 'aria-describedby': undefined }"
         @escape-key-down="onEscapeKeyDown"
@@ -299,6 +306,14 @@ function onOpenAutoFocus(event: Event): void {
     color: var(--kit-text);
     box-shadow: var(--kit-shadow-overlay);
     transform: translate(-50%, -50%);
+  }
+
+  /* A question asked from inside a dialog opens over it. Dialogs share one layer, where the one
+     later in the page is drawn on top, and KitConfirmHost is mounted with the app, before any
+     dialog it might be asked from, so the alert form sits one above the layer. */
+  .kit-dialog__overlay--alert,
+  .kit-dialog--alert {
+    z-index: calc(var(--kit-layer-dialog) + 1);
   }
 
   .kit-dialog--narrow {

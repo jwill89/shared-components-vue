@@ -123,7 +123,8 @@ function describedByAll(): string | undefined {
 <style scoped>
 /*
  * The edge is drawn round the box and its places together, and takes the focus ring while the
- * box is focused. Words in a place are muted, which holds 7:1 on the raised surface. A joined
+ * box is focused. The box lies over the edge's top and bottom, so it is pressed over the field's
+ * whole height. Words in a place are muted, which holds 7:1 on the raised surface. A joined
  * button lies over the edge at the end, its own corners at the start squared off.
  */
 @layer kit {
@@ -160,7 +161,8 @@ function describedByAll(): string | undefined {
     flex: 1 1 auto;
     width: 100%;
     min-width: 0;
-    margin: 0;
+    min-block-size: var(--kit-control-height);
+    margin: calc(-1 * var(--kit-control-border-width)) 0;
     padding: var(--kit-space-xs) var(--kit-space-sm);
     border: 0;
     border-radius: inherit;

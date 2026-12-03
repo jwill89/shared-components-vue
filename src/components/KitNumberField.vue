@@ -103,11 +103,14 @@ defineSlots<{
     opacity: 0.6;
   }
 
+  /* The number and its buttons lie over the box's top and bottom, so each is pressed over the
+     field's whole height. A button's fill stops at the box's edge, its own edge clear over it. */
   .kit-number-field__input {
     box-sizing: border-box;
     flex: 1;
     width: 100%;
     min-width: 0;
+    margin-block: calc(-1 * var(--kit-control-border-width));
     padding: var(--kit-space-xs);
     border: 0;
     background: transparent;
@@ -128,8 +131,11 @@ defineSlots<{
     align-items: center;
     justify-content: center;
     width: var(--kit-control-height);
-    border: 0;
+    margin-block: calc(-1 * var(--kit-control-border-width));
+    border: var(--kit-control-border-width) solid transparent;
+    border-inline-width: 0;
     background: var(--kit-surface-sunken);
+    background-clip: padding-box;
     color: inherit;
     font: inherit;
     font-size: var(--kit-text-size-lg);

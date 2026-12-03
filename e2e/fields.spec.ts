@@ -31,6 +31,36 @@ test('each control fits inside its field, with no reset stylesheet to lean on', 
   expect(spilling).toEqual([])
 })
 
+test('a field is pressed over its whole height, though its edge is drawn round it', async ({
+  page,
+}) => {
+  // A box's edge is drawn round its control, so the control lies over the edge's top and bottom
+  // to be pressed over the field's 44 px, not the 42 within the edge, and the box stays 44 px.
+  await page.goto('/')
+  const heights = await page.evaluate(() => {
+    const drawn = (selector: string) =>
+      [...document.querySelectorAll(selector)]
+        .filter((element) => element.getClientRects().length > 0)
+        .map((element) => Math.round(element.getBoundingClientRect().height))
+    return {
+      pressed: drawn(
+        [
+          '.kit-text-field__box',
+          '.kit-number-field__input',
+          '.kit-number-field__step',
+          '.kit-combobox__input',
+          '.kit-combobox__trigger',
+          '.kit-tag-input__input',
+        ].join(', '),
+      ),
+      boxes: drawn('.kit-text-field, .kit-number-field, .kit-combobox__box, .kit-tag-input__box'),
+    }
+  })
+  expect(heights.pressed.length).toBeGreaterThan(0)
+  expect(Math.min(...heights.pressed)).toBeGreaterThanOrEqual(44)
+  expect(new Set(heights.boxes)).toEqual(new Set([44]))
+})
+
 test('a text box and a box of several lines show the focus ring', async ({ page }) => {
   await page.goto('/')
   // A text box draws its ring on the edge it shares with its places, a box of several lines on

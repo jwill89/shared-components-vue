@@ -199,11 +199,14 @@ function remove(tag: string): void {
     box-shadow: inset 0 0 0 1px var(--kit-danger);
   }
 
+  /* The input lies over the box's top and bottom, so it is pressed over the field's whole
+     height. */
   .kit-tag-input__input {
     box-sizing: border-box;
     flex: 1;
     width: 100%;
     min-width: 0;
+    margin-block: calc(-1 * var(--kit-control-border-width));
     padding: var(--kit-space-xs) var(--kit-space-sm);
     border: 0;
     border-radius: var(--kit-radius-md);
