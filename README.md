@@ -416,6 +416,7 @@ The rest is asked for, and a table that asks for none of it is drawn as before:
 - **A CSV**: `csv`, the file's name, adds a button that saves every row matching, in the order shown, each column as its `csv` or its text; `csv: false` leaves a column out, as one with `hideLabel` and no `csv` is. Words a spreadsheet would run as a formula are kept as text. With a server's page, the button sends `download`, and the page fetches every row and hands them to the table's `exportCsv(rows)`. `toCsv()` and `downloadCsv()` make and save one elsewhere.
 - **Column widths**: `resizable` gives each heading an edge to drag, which the arrow keys also move (Shift by more, Home puts it back), and a "Column widths" panel that does the same by buttons. The widths are `v-model:widths`, in pixels, for a page to keep.
 - **Cards**: `stackBelow`, a length in `px`, `rem` or `em`, shows each row as a card, every cell under its heading's name, where the table is narrower than that.
+- **Columns a phone leaves out**: a column's `hideBelow`, a length as `stackBelow`'s, isn't drawn where the table is narrower than that, for a lesser column a phone has no room for. The search, the filters, the sort and a CSV still read it.
 
 ```vue
 <KitDataTable
@@ -428,7 +429,7 @@ The rest is asked for, and a table that asks for none of it is drawn as before:
 </KitDataTable>
 ```
 
-`page-sizes` offers a choice of rows on a page beside the pages, which `v-model:page-size` keeps; `pages-above` shows the pages over the rows as well; and the `toolbar` slot puts the page's own buttons with the table's.
+`page-sizes` offers a choice of rows on a page beside the pages, which `v-model:page-size` keeps; `pages-above` shows the pages over the rows as well, and a page turned from those under the rows then brings those over them into view, the focus on the same control there, so the new page reads from its first row; and the `toolbar` slot puts the page's own buttons with the table's.
 
 ### Tooltips, covers and pictures
 

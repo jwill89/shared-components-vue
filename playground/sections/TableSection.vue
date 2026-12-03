@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// KitDataTable over forty books: searched, sorted and paged by the table itself, with a box to
-// select rows and a row's own action at its end, and each of its other states in turn. A second
+// KitDataTable over forty books: searched, sorted and paged by the table itself, its pages over
+// the rows as well as under them, with a box to select rows and a row's own action at its end, a
+// shelf a phone leaves out, and each of its other states in turn. A second
 // table, over a smaller library, has the rest asked for: rows that open, filters with their counts,
 // groups, a CSV, columns to resize, and rows as cards where the panel is narrow.
 import { computed, ref } from 'vue'
@@ -36,7 +37,7 @@ const columns: KitColumn<Book>[] = [
   { key: 'title', label: 'Title', sortable: true },
   { key: 'author', label: 'Author', sortable: true },
   { key: 'year', label: 'Year', sortable: true, align: 'end', sortValue: (book) => book.year },
-  { key: 'shelf', label: 'Shelf' },
+  { key: 'shelf', label: 'Shelf', hideBelow: '30rem' },
   { key: 'actions', label: 'Actions', hideLabel: true, searchable: false, align: 'end' },
 ]
 
@@ -115,7 +116,9 @@ const groupBy = computed(() => (grouping.value === 'none' ? undefined : grouping
     <h3>KitDataTable</h3>
     <p class="playground-note">
       Searched, sorted and paged by the table itself; a heading’s button sorts, and its
-      <code>aria-sort</code> says which way. {{ selected.length }} selected.
+      <code>aria-sort</code> says which way. A page turned under the rows brings the pages over them
+      into view, the focus on the same control. Narrower than 30rem, Shelf is left out.
+      {{ selected.length }} selected.
     </p>
     <KitFormField v-slot="field" label="Show" group>
       <KitSegmentedControl v-model="shown" v-bind="field" :options="states" />
@@ -130,6 +133,7 @@ const groupBy = computed(() => (grouping.value === 'none' ? undefined : grouping
       row-key="id"
       label="Books"
       :page-size="10"
+      pages-above
       :loading="shown === 'loading'"
       :error="shown === 'failed' ? 'The library is closed for stocktaking.' : undefined"
       searchable

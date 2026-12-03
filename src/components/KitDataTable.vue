@@ -30,13 +30,17 @@
 // - `resizable` lets each column be widened or narrowed by dragging its edge, by the arrow keys on
 //   it, or by a press in the "Column widths" panel (`v-model:widths`, in pixels).
 // - `stackBelow` turns each row into a card, every cell under its heading's name, where the table
-//   is narrower than that length.
+//   is narrower than that length; a column's `hideBelow` leaves it out where the table is narrower
+//   than its own, though the search, the filters, the sort and a CSV still read it.
 // - `pageSizes` offers a choice of how many rows a page holds, beside the pages
 //   (`v-model:page-size`); `pagesAbove` repeats the pages over the rows, for a long page, its
-//   navigation named apart from the one under them; and the `toolbar` slot puts the app's own
-//   buttons with the table's, at the toolbar's end.
+//   navigation named apart from the one under them, and a page turned from under the rows brings
+//   the pages over them into view, the focus on the same control there, so the new page reads
+//   from its first row; and the `toolbar` slot puts the app's own buttons with the table's, at the
+//   toolbar's end.
 import {
   computed,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -45,6 +49,7 @@ import {
   useTemplateRef,
   watch,
 } from 'vue'
+import type { ComponentPublicInstance } from 'vue'
 import {
   columnFilteringFeature,
   createFilteredRowModel,
@@ -702,9 +707,9 @@ const frame = useTemplateRef<HTMLElement>('frame')
 const scrolls = ref(false)
 const width = ref(Number.POSITIVE_INFINITY)
 
-/** `stackBelow` in pixels, from `px`, or `rem` and `em` at the page's own size. */
-const stackAt = computed(() => {
-  const found = /^(\d*\.?\d+)(px|rem|em)?$/.exec(props.stackBelow?.trim() ?? '')
+/** A length in pixels, from `px`, or `rem` and `em` at the page's own size; none where it isn't one. */
+function pixels(length: string | undefined): number | null {
+  const found = /^(\d*\.?\d+)(px|rem|em)?$/.exec(length?.trim() ?? '')
   if (!found) {
     return null
   }
@@ -712,8 +717,18 @@ const stackAt = computed(() => {
   return found[2] === 'px' || !found[2]
     ? size
     : size * Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
-})
+}
+
+const stackAt = computed(() => pixels(props.stackBelow))
 const stacked = computed(() => stackAt.value !== null && width.value < stackAt.value)
+
+/** The columns drawn: each but those whose `hideBelow` is wider than the table. */
+const drawnColumns = computed(() =>
+  props.columns.filter((column) => {
+    const below = pixels(column.hideBelow)
+    return below === null || width.value >= below
+  }),
+)
 
 let watcher: ResizeObserver | undefined
 function measure(): void {
@@ -739,7 +754,7 @@ onBeforeUnmount(() => {
 
 const searchId = useId()
 const columnSpan = computed(
-  () => props.columns.length + (props.selectable ? 1 : 0) + (expandable.value ? 1 : 0),
+  () => drawnColumns.value.length + (props.selectable ? 1 : 0) + (expandable.value ? 1 : 0),
 )
 const hasToolbar = computed(
   () =>
@@ -751,6 +766,49 @@ const hasToolbar = computed(
 )
 
 const pagesName = computed(() => props.pagesLabel ?? `Pages of ${props.label}`)
+
+// -- A page turned from under the rows ------------------------------------------------------------
+// With the pages over the rows too, a page turned from those under them brings the ones over them
+// into view, so the new page reads from its first row, and the focus goes to the same control
+// there (Next for Next, the box for the box, else the page now shown, else the first control a
+// phone still shows: Previous, on the last page), so the keyboard carries on from it. "Nearest" leaves the page still where they are in view, and stops under a sticky bar
+// where the page's `scroll-padding-top` makes room for one. A page turned from above stays as it is.
+const pagesOver = useTemplateRef<ComponentPublicInstance>('pagesOver')
+const pagesUnder = useTemplateRef<HTMLElement>('pagesUnder')
+
+async function turnFromUnder(next: number): Promise<void> {
+  // Taken now: the new page can disable the control it was turned with (Next, on the last).
+  const from = document.activeElement
+  const control = from instanceof HTMLElement && pagesUnder.value?.contains(from) ? from : null
+  page.value = next
+  if (!props.pagesAbove) {
+    return
+  }
+  await nextTick()
+  const over: unknown = pagesOver.value?.$el
+  if (!(over instanceof HTMLElement)) {
+    return
+  }
+  over.scrollIntoView({ block: 'nearest' })
+  if (!control) {
+    return
+  }
+  // Only a control that can take the focus: not disabled, and drawn, where a phone's pages draw
+  // no page's own button.
+  const controls = [...over.querySelectorAll<HTMLElement>('button, input')].filter(
+    (candidate) =>
+      !candidate.hasAttribute('disabled') &&
+      (typeof candidate.checkVisibility !== 'function' || candidate.checkVisibility()),
+  )
+  const name = control.getAttribute('aria-label')
+  const same = name
+    ? controls.find((candidate) => candidate.getAttribute('aria-label') === name)
+    : control instanceof HTMLInputElement
+      ? controls.find((candidate) => candidate instanceof HTMLInputElement)
+      : undefined
+  const shown = controls.find((candidate) => candidate.getAttribute('aria-current') === 'page')
+  ;(same ?? shown ?? controls[0])?.focus({ preventScroll: true })
+}
 const sizeOptions = computed(() =>
   (props.pageSizes ?? []).map((size) => ({ value: size, label: formatCount(size) })),
 )
@@ -797,7 +855,7 @@ function role(name: string): string | undefined {
             <KitButton>{{ widthsLabel }}</KitButton>
           </template>
           <ul class="kit-data-table__widths">
-            <li v-for="column in columns" :key="column.key" class="kit-data-table__width">
+            <li v-for="column in drawnColumns" :key="column.key" class="kit-data-table__width">
               <span class="kit-data-table__width-name">{{ column.label }}</span>
               <KitButton variant="quiet" @click="setWidth(column, widthOf(column) - STEP * 4)">
                 Narrower <span class="kit-data-table__hidden">{{ column.label }}</span>
@@ -827,6 +885,7 @@ function role(name: string): string | undefined {
     </p>
     <KitPagination
       v-if="pagesAbove && shows === 'rows' && pageCount > 1"
+      ref="pagesOver"
       v-model:page="page"
       :page-count="pageCount"
       :label="pagesName"
@@ -876,7 +935,7 @@ function role(name: string): string | undefined {
               />
             </th>
             <th
-              v-for="column in columns"
+              v-for="column in drawnColumns"
               :key="column.key"
               :ref="(element) => keepHeading(column.key, element)"
               scope="col"
@@ -995,7 +1054,7 @@ function role(name: string): string | undefined {
                 </td>
                 <component
                   :is="column.rowHeader ? 'th' : 'td'"
-                  v-for="column in columns"
+                  v-for="column in drawnColumns"
                   :key="column.key"
                   :scope="column.rowHeader ? 'row' : undefined"
                   class="kit-data-table__cell"
@@ -1029,12 +1088,17 @@ function role(name: string): string | undefined {
         </tfoot>
       </table>
     </div>
-    <div v-if="shows === 'rows' || (pageSizes && rowCount > 0)" class="kit-data-table__pages">
+    <div
+      v-if="shows === 'rows' || (pageSizes && rowCount > 0)"
+      ref="pagesUnder"
+      class="kit-data-table__pages"
+    >
       <KitPagination
         v-if="shows === 'rows'"
-        v-model:page="page"
+        :page="page"
         :page-count="pageCount"
         :label="pagesAbove ? `${pagesName}, under the rows` : pagesName"
+        @update:page="void turnFromUnder($event)"
       />
       <KitFormField
         v-if="pageSizes"

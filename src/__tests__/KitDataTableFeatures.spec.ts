@@ -471,6 +471,44 @@ describe('KitDataTable’s cards', () => {
   })
 })
 
+describe('KitDataTable’s columns a narrow table leaves out', () => {
+  /** The columns, the author's left out below `below`. */
+  const narrowing = (below: string): KitColumn<Book>[] =>
+    columns.map((column) => (column.key === 'author' ? { ...column, hideBelow: below } : column))
+  const headings = (wrapper: ReturnType<typeof table>['wrapper']): string[] =>
+    wrapper.findAll('thead th').map((heading) => heading.text())
+
+  it('leaves out a column where the table is narrower than its `hideBelow`, but still searches it', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(500)
+    const { wrapper, state, titles } = table({ columns: narrowing('40rem') })
+    await nextTick()
+    expect(headings(wrapper)).toEqual(['Title', 'Shelf', 'Pages', 'Tags', 'Actions'])
+    expect(
+      wrapper
+        .get('tr.kit-data-table__row')
+        .findAll('td')
+        .map((cell) => cell.attributes('data-label')),
+    ).toEqual(['Shelf', 'Pages', 'Tags', undefined])
+    state.search = 'austen'
+    await flushPromises()
+    expect(titles()).toEqual(['Emma'])
+    expect(await axeFindings(wrapper)).toEqual([])
+    // The state in the rows' place spans the columns drawn.
+    state.search = 'nobody wrote this'
+    await flushPromises()
+    expect(wrapper.get('.kit-data-table__state').attributes('colspan')).toBe('5')
+  })
+
+  it('draws it where the table is as wide, or its `hideBelow` says nothing a length can be', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(640)
+    const wide = table({ columns: narrowing('640px') })
+    const unread = table({ columns: narrowing('narrow') })
+    await nextTick()
+    expect(headings(wide.wrapper)).toContain('Author')
+    expect(headings(unread.wrapper)).toContain('Author')
+  })
+})
+
 describe('KitDataTable’s pages and toolbar', () => {
   it('offers a choice of rows on a page, which starts the pages again from the first', async () => {
     const { wrapper, state, titles } = table({ pageSizes: [2, 4], pageSize: 2 })
@@ -499,6 +537,84 @@ describe('KitDataTable’s pages and toolbar', () => {
       'Pages of Books, under the rows',
     ])
     expect(await axeFindings(wrapper)).toEqual([])
+  })
+
+  it('brings the pages over the rows into view when one is turned under them, Next to Next', async () => {
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView')
+    const { wrapper, state, titles } = table({ pageSize: 2, pagesAbove: true })
+    await flushPromises()
+    const control = (where: number, name: string): HTMLElement => {
+      const found = wrapper.findAll('nav')[where]?.find(`[aria-label="${name}"]`)
+      if (!found?.exists()) {
+        throw new Error(`No ${name} in navigation ${String(where)}.`)
+      }
+      return found.element as HTMLElement
+    }
+    control(1, 'Next').focus()
+    control(1, 'Next').click()
+    await flushPromises()
+    expect(state.page).toBe(2)
+    expect(titles()).toEqual(['Ubik', '=SUM(A1)'])
+    expect(scrolled).toHaveBeenCalledWith({ block: 'nearest' })
+    expect(scrolled.mock.contexts[0]).toBe(wrapper.findAll('nav')[0]?.element)
+    expect(document.activeElement).toBe(control(0, 'Next'))
+
+    // On the last page Next is disabled over the rows, so the focus goes to the page shown.
+    control(1, 'Next').focus()
+    control(1, 'Next').click()
+    await flushPromises()
+    expect(state.page).toBe(3)
+    expect(document.activeElement?.getAttribute('aria-current')).toBe('page')
+    expect(document.activeElement?.closest('nav')).toBe(wrapper.findAll('nav')[0]?.element)
+
+    // A page turned over the rows leaves the page and the focus where they are.
+    scrolled.mockClear()
+    control(0, 'Previous').focus()
+    control(0, 'Previous').click()
+    await flushPromises()
+    expect(state.page).toBe(2)
+    expect(scrolled).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(control(0, 'Previous'))
+  })
+
+  it('gives the focus to a control a phone still draws when the page shown has no button there', async () => {
+    // A phone's pages draw Previous and Next alone, no page's own button: here, as the browser
+    // says through checkVisibility, which jsdom lacks.
+    Object.defineProperty(HTMLElement.prototype, 'checkVisibility', {
+      configurable: true,
+      value(this: HTMLElement) {
+        return !this.closest('.kit-pagination__item')
+      },
+    })
+    try {
+      const { wrapper, state } = table({ pageSize: 2, pagesAbove: true })
+      await flushPromises()
+      const next = (where: number): HTMLElement =>
+        wrapper.findAll('nav')[where]?.get('[aria-label="Next"]').element as HTMLElement
+      next(1).focus()
+      next(1).click()
+      await flushPromises()
+      next(1).focus()
+      next(1).click()
+      await flushPromises()
+      expect(state.page).toBe(3)
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Previous')
+      expect(document.activeElement?.closest('nav')).toBe(wrapper.findAll('nav')[0]?.element)
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'checkVisibility')
+    }
+  })
+
+  it('leaves the page where it is when a page is turned and no pages show over the rows', async () => {
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView')
+    const { wrapper, state } = table({ pageSize: 2 })
+    await flushPromises()
+    const next = wrapper.get('nav [aria-label="Next"]').element as HTMLElement
+    next.focus()
+    next.click()
+    await flushPromises()
+    expect(state.page).toBe(2)
+    expect(scrolled).not.toHaveBeenCalled()
   })
 
   it('puts the app’s own buttons in its toolbar', () => {

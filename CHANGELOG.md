@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-03
+
+### Added
+
+- A KitDataTable column takes `hideBelow`, a length in `px`, `rem` or `em`: where the table is narrower than that, the column isn't drawn, for a lesser column a phone has no room for. The search, the filters, the sort and a CSV still read it.
+
+### Changed
+
+- With `pagesAbove`, a page turned from the pages under KitDataTable's rows brings the pages over them into view, with the focus on the same control there (Next for Next, else the page now shown, or on a phone, which shows no page's own button, Previous), so the new page reads from its first row. It had left the reader at the foot of the new page. A page turned from over the rows stays as it was.
+
 ## [0.18.0] - 2026-12-03
 
 ### Added
@@ -351,7 +361,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/jwill89/shared-components-vue/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/jwill89/shared-components-vue/compare/v0.17.1...v0.18.0
 [0.17.1]: https://github.com/jwill89/shared-components-vue/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/jwill89/shared-components-vue/compare/v0.16.1...v0.17.0

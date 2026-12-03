@@ -18,6 +18,11 @@ export interface KitColumn<T> {
   align?: 'start' | 'center' | 'end'
   /** Its width, as any CSS length; its content's by default, and where a resizable table starts it. */
   width?: string
+  /**
+   * The table's width, as a CSS length in `px`, `rem` or `em`, below which it isn't drawn: a
+   * lesser column a phone has no room for. The search, the filters, the sort and a CSV still read it.
+   */
+  hideBelow?: string
   /** Whether a filter over the table offers its values, each with how many rows hold it. */
   filter?: boolean
   /** Its values, where a row holds several (its sections, say), for the filter and the search. */

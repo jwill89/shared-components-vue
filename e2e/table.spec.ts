@@ -44,6 +44,38 @@ test('a heading sorts by keyboard, says which way, and a search narrows the rows
   await expect(table.getByRole('row')).toHaveCount(6)
 })
 
+test('a page turned under the rows brings the pages over them into view, Next to Next', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 600 })
+  await page.goto('/')
+  const table = page.getByRole('table', { name: 'Books' })
+  const over = page.getByRole('navigation', { name: 'Pages of Books', exact: true })
+  const under = page.getByRole('navigation', { name: 'Pages of Books, under the rows' })
+  await under.getByRole('button', { name: 'Next' }).focus()
+  await expect(over).not.toBeInViewport()
+  await page.keyboard.press('Enter')
+  await expect(table.getByRole('row').nth(1)).toContainText('Volume 11')
+  await expect(over.getByRole('button', { name: 'Next' })).toBeFocused()
+  await expect(over).toBeInViewport()
+})
+
+test('on a phone, Next under the last page gives the focus to Previous over the rows', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto('/')
+  const over = page.getByRole('navigation', { name: 'Pages of Books', exact: true })
+  const under = page.getByRole('navigation', { name: 'Pages of Books, under the rows' })
+  const next = under.getByRole('button', { name: 'Next' })
+  // A phone draws no page's own button, so the page shown has none to take the focus.
+  while (await next.isEnabled()) {
+    await next.focus()
+    await page.keyboard.press('Enter')
+  }
+  await expect(over.getByRole('button', { name: 'Previous' })).toBeFocused()
+})
+
 test('at a phone’s width the table scrolls in its frame, and the page never sideways', async ({
   page,
 }) => {
@@ -51,6 +83,14 @@ test('at a phone’s width the table scrolls in its frame, and the page never si
   await page.goto('/')
   const frame = page.getByRole('region', { name: 'Books' })
   await expect(frame).toHaveAttribute('tabindex', '0')
+  // Shelf, left out below 30rem, comes back on a wider screen.
+  const shelf = page.getByRole('table', { name: 'Books' }).getByRole('columnheader', {
+    name: 'Shelf',
+  })
+  await expect(shelf).toHaveCount(0)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(shelf).toBeVisible()
+  await page.setViewportSize({ width: 375, height: 800 })
   const widths = await page.evaluate(() => ({
     page: document.documentElement.scrollWidth,
     screen: document.documentElement.clientWidth,
