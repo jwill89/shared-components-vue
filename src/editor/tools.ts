@@ -77,6 +77,12 @@ function keepSelection(): void {
   // Nothing to do before its popover opens.
 }
 
+/**
+ * What the editor shows: the text as it reads, formatted, or the Markdown it is written in. The
+ * toolbar's last tool, which the component draws itself, switches between the two.
+ */
+export type KitEditorView = 'formatted' | 'markdown'
+
 /** The tools the link and time popovers stand behind: the component draws those two itself. */
 export const POPOVER_TOOLS = new Set(['link', 'time'])
 

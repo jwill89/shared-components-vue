@@ -102,6 +102,65 @@ function source(name: string, inline: boolean, token: string): AnyExtension {
 const InlineSource = source('markdownSource', true, 'image')
 const BlockSource = source('markdownBlockSource', false, 'table')
 
+/** A task's box at the start of an item's words, as GFM reads one: some words must follow it. */
+const TASK_BOX = /^\[[ xX]\][ \t]+(?=\S)/
+
+/**
+ * A task list's box, `[ ]` or `[x]`, which the editor has no box for, is kept as its source at
+ * the start of its item's words: shown as it is written, and written back unchanged, so the item
+ * stays a task to a reader that draws one.
+ *
+ * marked reads the box as a `checkbox` token. In a bulleted list it stands ahead of the item's
+ * words, where the list item's own reading took it for a line of nothing: the box was lost, and
+ * the words became a second paragraph. TipTap reads a numbered list itself, with the box left in
+ * the words, which were then written with it escaped. This runs before either list's own
+ * reading, and leaves each box as the first of its item's words, a token that TaskBox reads.
+ */
+const TaskItems = Extension.create({
+  name: 'kitTaskItems',
+  priority: 101,
+  markdownTokenName: 'list',
+  parseMarkdown: (list) => {
+    for (const item of list.items ?? []) {
+      const [first, ...rest] = item.tokens ?? []
+      const words = rest[0]
+      if (first?.type === 'checkbox') {
+        if (words?.tokens && (words.type === 'text' || words.type === 'paragraph')) {
+          words.tokens = [first, ...words.tokens]
+          item.tokens = rest
+        } else {
+          item.tokens = [{ type: 'text', raw: first.raw, text: '', tokens: [first] }, ...rest]
+        }
+      } else if (item.task === undefined && first?.type === 'paragraph') {
+        // An item of TipTap's own numbered list, which never marks a task.
+        const inline = first.tokens ?? []
+        const lead = inline[0]
+        const box = TASK_BOX.exec(String(first.raw))?.[0]
+        if (box && lead?.type === 'text' && String(lead.raw).startsWith(box)) {
+          const after = String(lead.raw).slice(box.length)
+          const kept = after
+            ? [{ ...lead, raw: after, text: String(lead.text).slice(box.length) }]
+            : []
+          first.tokens = [{ type: 'checkbox', raw: box }, ...kept, ...inline.slice(1)]
+        }
+      }
+    }
+    // Nothing made here, so the list's own reading takes the list next.
+    return []
+  },
+})
+
+/** A task's box, wherever marked leaves it among an item's words: written as it was. */
+const TaskBox = Extension.create({
+  name: 'kitTaskBox',
+  markdownTokenName: 'checkbox',
+  parseMarkdown: (token, helpers) => {
+    const raw = token.raw ?? ''
+    const box = helpers.createNode('markdownSource', { raw: raw.trim() })
+    return /\s$/.test(raw) ? [box, helpers.createTextNode(' ')] : box
+  },
+})
+
 /** In Discord every line is its own, so Shift+Enter, Discord's own new line, starts one too. */
 const ShiftEnter = Extension.create({
   name: 'kitShiftEnter',
@@ -263,7 +322,7 @@ function extensionsFor(options: EngineOptions, views: Set<() => void>): Extensio
       list.push(Subtext, DiscordToken.configure({ names: options.names, views }), ShiftEnter)
     }
   } else if (profile === 'full') {
-    list.push(InlineSource, BlockSource)
+    list.push(InlineSource, BlockSource, TaskItems, TaskBox)
   }
   list.push(WrittenForm)
   // TipTap's Markdown reads the CommonMark dialect, and reads an app's own Markdown in it.

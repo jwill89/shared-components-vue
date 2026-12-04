@@ -165,6 +165,13 @@ Counts and versions as of November 18; every `@tiptap/*` package is at 3.34.0.
 - **A `profile` prop narrows a dialect for one field**: `full`; `inline`, marks only, for a Discord embed's title or a field's name; and `plain`, for a footer, which takes no Markdown at all.
 - **An app adds its own pieces through an `extensions` prop**: each extension brings its Markdown syntax and, where it has one, its toolbar tool. Kindred's `{{widget}}` block and its tables move onto the kit's editor this way, rather than Kindred keeping an editor of its own (decided 2026-11-18). An extension one app needs stays in that app; one a second app needs moves into the kit.
 - **It sits in a KitFormField** like any control (`id`, `describedBy`, `invalid`), and its `limit` counts the Markdown it writes, which is what a server and Discord count, not the text on screen.
+- **Its Markdown shows in place, from a toggle at the toolbar's end** (decided 2026-12-04). This is the source view TinyMCE and CKEditor offer, kept in the field rather than in a dialog as TinyMCE's is:
+  - It is editable, in the `full` profile, and on unless the app turns it off (`viewToggle`). `view`, with `v-model:view`, lets a page start on it or keep it.
+  - The Markdown is a plain text box, the field's control while it shows, and its value is the model as typed. Back in the formatted text, it is read through the dialect's own reading, as a value the app sets, so a switch never changes the value by itself: only an edit does.
+  - The formatting tools are off while it shows.
+  - A press from the text moves the focus on to the text that shows, and a key leaves it on the toggle.
+  - HTML typed outside code is read as each dialect reads it today: the CommonMark dialect takes some of it as formatting and drops the rest, and the Discord dialect keeps it as words. The owner kept it that way: CommonMark does not keep it as words.
+  - The CommonMark dialect lost a task list's boxes when it read them. That was fixed first, so a task list typed in the Markdown keeps its boxes once the formatted text is edited.
 
 ### The Discord dialect
 

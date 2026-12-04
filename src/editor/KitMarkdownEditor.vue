@@ -22,11 +22,19 @@
 // stand as a group of their own: each shown only while it applies to the text at the cursor, and
 // any of them a menu of items to choose from, where focus goes back to the text once one runs.
 //
+// The toolbar's last tool, in its far corner, shows the text as its Markdown in place, and shows it
+// formatted again (`view`, which an app may start at `markdown` or keep with `v-model:view`), in
+// the `full` profile unless the app turns it off (`viewToggle`). The Markdown is a plain text
+// box, the field's control while it shows, and what is typed there is the value as it is typed.
+// Switching back reads it through the dialect's own reading, as a value an app sets is read, so
+// a switch by itself never changes the value: only an edit does.
+//
 // It is the package's `/editor` entry, which an app loads on first use, so a page with no editor
 // never carries TipTap.
 import {
   computed,
   h,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -54,6 +62,7 @@ import KitMenuItem from '../components/KitMenuItem.vue'
 import KitPopover from '../components/KitPopover.vue'
 import KitSelect from '../components/KitSelect.vue'
 import KitTextField from '../components/KitTextField.vue'
+import { useGrow } from '../components/grow'
 import { formatCount } from '../format'
 import {
   formatTime,
@@ -78,6 +87,7 @@ import {
   type KitEditorExtension,
   type KitEditorMenuItem,
   type KitEditorTool,
+  type KitEditorView,
 } from './tools'
 import { MARKDOWN_EDITOR_WORDS } from './words'
 import type { KitMarkdownEditorWords } from './words'
@@ -112,6 +122,8 @@ const props = withDefaults(
     disabled?: boolean
     /** What the toolbar is called to a screen reader. */
     toolbarLabel?: string
+    /** Offers the toolbar's toggle between the formatted text and its Markdown, in `full`. */
+    viewToggle?: boolean
     /** The words to write in place of the editor's own, any or all of them. */
     words?: Partial<KitMarkdownEditorWords>
   }>(),
@@ -131,12 +143,15 @@ const props = withDefaults(
     placeholder: '',
     disabled: false,
     toolbarLabel: 'Formatting',
+    viewToggle: true,
     words: () => ({}),
   },
 )
 
 const emit = defineEmits<{ blur: [] }>()
 const model = defineModel<string>({ required: true })
+/** What it shows: the text formatted, or its Markdown, in the `full` profile. */
+const view = defineModel<KitEditorView>('view', { default: 'formatted' })
 
 defineSlots<
   Record<`tool-${string}`, () => unknown> & {
@@ -160,6 +175,19 @@ const frame = useTemplateRef<HTMLDivElement>('frame')
 const engine = shallowRef<Engine | null>(null)
 /** The Markdown as of the last change, so only a real change reaches the model. */
 let current = ''
+
+const markdownBox = useTemplateRef<HTMLTextAreaElement>('markdownBox')
+/** Whether its Markdown shows in place of the formatted text, which only `full` offers. */
+const showingMarkdown = computed(() => props.profile === 'full' && view.value === 'markdown')
+/** The tools that change the text: off while it is, and while its Markdown shows. */
+const toolsOff = computed(() => props.disabled || showingMarkdown.value)
+/**
+ * The value the formatted text stands for. Markdown typed in its place changes the value and
+ * leaves this as it was, so the text is read again on the way back only when it changed.
+ */
+let stoodFor = ''
+
+useGrow(markdownBox, () => true, model)
 
 const ownId = useId()
 const textId = computed(() => props.id ?? `${ownId}-text`)
@@ -370,7 +398,7 @@ function sync(): void {
 
 function use(tool: KitEditorTool | undefined): void {
   const editor = engine.value?.editor
-  if (tool && editor && !props.disabled) {
+  if (tool && editor && !toolsOff.value) {
     tool.run?.(editor)
   }
 }
@@ -384,7 +412,7 @@ function menuOf(tool: KitEditorTool): KitEditorMenuItem[] {
 /** Runs a menu's item, focus going back to the text as the menu closes. */
 function choose(item: KitEditorMenuItem): void {
   const editor = engine.value?.editor
-  if (editor && !props.disabled) {
+  if (editor && !toolsOff.value) {
     doneInPopover = true
     item.run(editor)
   }
@@ -520,13 +548,30 @@ function insertTime(): void {
 
 // -- The text -----------------------------------------------------------------------------------
 const focused = ref(false)
+/** Set while the focus moves from the text to its Markdown or back, which leaves no field. */
+let moving = false
+
+/** The focus has left the text, or its Markdown: the field is left, as a page hears it. */
+function leave(): void {
+  if (moving) {
+    return
+  }
+  focused.value = false
+  emit('blur')
+}
 
 const describedBy = computed(
   () => [props.describedBy, counted.value ? countId : ''].filter(Boolean).join(' ') || undefined,
 )
 
-/** The editable text's own attributes, which follow the props and the open list. */
+/**
+ * The editable text's own attributes, which follow the props and the open list. While the
+ * Markdown shows in its place, the text is hidden and the Markdown takes its id and its name.
+ */
 function attributes(): Record<string, string> {
+  if (showingMarkdown.value) {
+    return {}
+  }
   const open = list.value
   const out: Record<string, string> = {
     id: textId.value,
@@ -560,7 +605,16 @@ function attributes(): Record<string, string> {
 // The editable's attributes are worked out again on each change of the editor's state; a change
 // of a prop or of the open option sends it an empty one.
 watch(
-  [() => props.labelledBy, () => props.label, describedBy, () => props.invalid, over, list, active],
+  [
+    () => props.labelledBy,
+    () => props.label,
+    describedBy,
+    () => props.invalid,
+    over,
+    list,
+    active,
+    showingMarkdown,
+  ],
   () => {
     const editor = engine.value?.editor
     if (editor && !editor.isDestroyed) {
@@ -573,6 +627,7 @@ function onUpdate(): void {
   const markdown = engine.value?.write() ?? ''
   if (markdown !== current) {
     current = markdown
+    stoodFor = markdown
     model.value = markdown
   }
 }
@@ -596,15 +651,13 @@ onMounted(() => {
     onFocus: () => {
       focused.value = true
     },
-    onBlur: () => {
-      focused.value = false
-      emit('blur')
-    },
+    onBlur: leave,
   })
   made.editor.setEditable(!props.disabled)
   // The starting text as the editor writes it: what a change is measured against, so opening a
   // form never reports an edit nobody made.
   current = made.write()
+  stoodFor = model.value
   engine.value = made
   sync()
 })
@@ -614,13 +667,20 @@ onBeforeUnmount(() => {
   engine.value = null
 })
 
+/** Reads the value into the formatted text, which then stands for it. */
+function readValue(made: Engine): void {
+  made.read(model.value)
+  current = made.write()
+  stoodFor = model.value
+}
+
 // A value set from outside (a reset, a fill) replaces the text; the editor's own changes come
-// back here unchanged and are left alone.
+// back here unchanged and are left alone. While the Markdown shows, it is the text, and the
+// formatted text is read again only on the way back.
 watch(model, (value) => {
   const made = engine.value
-  if (made && value !== current) {
-    made.read(value)
-    current = made.write()
+  if (made && value !== current && !showingMarkdown.value) {
+    readValue(made)
   }
 })
 
@@ -629,11 +689,61 @@ watch(
   (disabled) => engine.value?.editor.setEditable(!disabled),
 )
 
+// -- The Markdown -------------------------------------------------------------------------------
+// The toggle is pressed with the text focused, by a mouse that keeps the focus there, or with
+// the focus on it, by a key. The focus goes to whichever text then shows, so the person types on,
+// or stays on the toggle, as a toggle's does.
+let focusFollows = false
+
+function pressToggle(): void {
+  const active = document.activeElement
+  focusFollows = Boolean(active && frame.value?.contains(active))
+}
+
+function toggleView(): void {
+  view.value = showingMarkdown.value ? 'formatted' : 'markdown'
+}
+
+watch(showingMarkdown, async (markdown) => {
+  const made = engine.value
+  const follow = focusFollows
+  focusFollows = false
+  moving = follow
+  linkOpen.value = false
+  timeOpen.value = false
+  // Back from the Markdown, the formatted text reads what was typed, and starts at its start. A
+  // value it stands for already, the one set or the one it writes, is left as it is.
+  const changed = Boolean(made && !markdown && model.value !== stoodFor && model.value !== current)
+  if (made && changed) {
+    readValue(made)
+  }
+  if (markdown) {
+    pressed.value = {}
+  } else {
+    sync()
+  }
+  if (!follow) {
+    return
+  }
+  await nextTick()
+  if (markdown) {
+    markdownBox.value?.focus()
+    markdownBox.value?.setSelectionRange(0, 0)
+  } else {
+    made?.editor.commands.focus(changed ? 'start' : null)
+  }
+  moving = false
+})
+
 defineExpose({
   /** The TipTap editor, for an app's own tools. */
   editor: (): Editor | undefined => engine.value?.editor,
   focus: (): void => {
-    engine.value?.editor.commands.focus()
+    if (showingMarkdown.value) {
+      markdownBox.value?.focus()
+    } else {
+      engine.value?.editor.commands.focus()
+    }
   },
 })
 
@@ -662,174 +772,204 @@ function role(item: KitDiscordSuggestion): string | undefined {
         :aria-label="toolbarLabel"
         :aria-controls="textId"
       >
-        <template v-for="(group, at) in groups" :key="group.key">
-          <ToolbarSeparator v-if="at > 0" class="kit-markdown-editor__separator" />
-          <template v-for="tool in group.tools" :key="tool.name">
-            <KitPopover
-              v-if="tool.name === 'link'"
-              v-model:open="linkOpen"
-              align="start"
-              @close-auto-focus="backToText"
-            >
-              <template #trigger>
-                <ToolbarButton as-child>
-                  <KitIconButton
-                    class="kit-markdown-editor__tool"
-                    :label="tool.label"
-                    :variant="pressed.link ? 'primary' : 'plain'"
-                    :disabled="disabled"
-                    :aria-pressed="pressed.link ? 'true' : 'false'"
-                    @mousedown.prevent
-                  >
-                    <slot :name="`tool-${tool.name}`"><ToolSign :tool="tool" /></slot>
-                  </KitIconButton>
-                </ToolbarButton>
-              </template>
-              <form class="kit-markdown-editor__form" novalidate @submit.prevent="applyLink">
-                <KitFormField v-slot="field" :label="said.linkAddress" :error="linkError">
-                  <KitTextField
-                    v-bind="field"
-                    v-model="linkHref"
-                    type="url"
-                    inputmode="url"
-                    :placeholder="LINK_PLACEHOLDER"
-                  />
-                </KitFormField>
-                <div class="kit-markdown-editor__actions">
-                  <KitButton type="submit" variant="primary">{{ said.linkApply }}</KitButton>
-                  <KitButton v-if="pressed.link" variant="quiet" @click="removeLink">{{
-                    said.linkRemove
-                  }}</KitButton>
-                </div>
-              </form>
-            </KitPopover>
-            <KitPopover
-              v-else-if="tool.name === 'time'"
-              v-model:open="timeOpen"
-              align="start"
-              @close-auto-focus="backToText"
-            >
-              <template #trigger>
-                <ToolbarButton as-child>
-                  <KitIconButton
-                    class="kit-markdown-editor__tool"
-                    :label="tool.label"
-                    variant="plain"
-                    :disabled="disabled"
-                    @mousedown.prevent
-                  >
-                    <slot :name="`tool-${tool.name}`"><ToolSign :tool="tool" /></slot>
-                  </KitIconButton>
-                </ToolbarButton>
-              </template>
-              <form class="kit-markdown-editor__form" novalidate @submit.prevent="insertTime">
-                <KitFormField
-                  v-slot="field"
-                  :label="said.timeMoment"
-                  :hint="said.timeMomentHint"
-                  :error="timeError"
-                  group
-                >
-                  <KitDatePicker
-                    v-bind="field"
-                    v-model="timeMoment"
-                    time
-                    :open-label="said.openCalendar"
-                    :previous-label="said.previousMonth"
-                    :next-label="said.nextMonth"
-                  >
-                    <template v-if="$slots['open-icon']" #open-icon>
-                      <slot name="open-icon" />
-                    </template>
-                    <template v-if="$slots['previous-icon']" #previous-icon>
-                      <slot name="previous-icon" />
-                    </template>
-                    <template v-if="$slots['next-icon']" #next-icon>
-                      <slot name="next-icon" />
-                    </template>
-                  </KitDatePicker>
-                </KitFormField>
-                <KitFormField v-slot="field" :label="said.timeStyle">
-                  <KitSelect v-bind="field" v-model="timeStyle" :options="timeStyles">
-                    <template v-if="$slots.chevron" #chevron><slot name="chevron" /></template>
-                    <template v-if="$slots.check" #check><slot name="check" /></template>
-                  </KitSelect>
-                </KitFormField>
-                <div class="kit-markdown-editor__actions">
-                  <KitButton type="submit" variant="primary">{{ said.timeInsert }}</KitButton>
-                </div>
-              </form>
-            </KitPopover>
-            <DropdownMenuRoot v-else-if="tool.menu" :modal="false">
-              <DropdownMenuTrigger as-child>
-                <ToolbarButton as-child>
-                  <KitIconButton
-                    class="kit-markdown-editor__tool"
-                    :label="tool.label"
-                    variant="plain"
-                    :disabled="disabled"
-                    @mousedown.prevent
-                  >
-                    <slot :name="`tool-${tool.name}`"><ToolSign :tool="tool" /></slot>
-                  </KitIconButton>
-                </ToolbarButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                class="kit-option-list kit-menu"
-                :aria-label="tool.label"
+        <div class="kit-markdown-editor__tools">
+          <template v-for="(group, at) in groups" :key="group.key">
+            <ToolbarSeparator v-if="at > 0" class="kit-markdown-editor__separator" />
+            <template v-for="tool in group.tools" :key="tool.name">
+              <KitPopover
+                v-if="tool.name === 'link'"
+                v-model:open="linkOpen"
                 align="start"
-                :side-offset="4"
-                :collision-padding="8"
                 @close-auto-focus="backToText"
               >
-                <div class="kit-option-list__viewport">
-                  <KitMenuItem
-                    v-for="item in menuOf(tool)"
-                    :key="item.label"
-                    @select="choose(item)"
-                  >
-                    {{ item.label }}
-                  </KitMenuItem>
-                </div>
-              </DropdownMenuContent>
-            </DropdownMenuRoot>
-            <ToolbarButton v-else-if="tool.isActive && !POPOVER_TOOLS.has(tool.name)" as-child>
-              <Toggle
-                as-child
-                :model-value="Boolean(pressed[tool.name])"
-                @update:model-value="use(tool)"
+                <template #trigger>
+                  <ToolbarButton as-child>
+                    <KitIconButton
+                      class="kit-markdown-editor__tool"
+                      :label="tool.label"
+                      :variant="pressed.link ? 'primary' : 'plain'"
+                      :disabled="toolsOff"
+                      :aria-pressed="pressed.link ? 'true' : 'false'"
+                      @mousedown.prevent
+                    >
+                      <slot :name="`tool-${tool.name}`"><ToolSign :tool="tool" /></slot>
+                    </KitIconButton>
+                  </ToolbarButton>
+                </template>
+                <form class="kit-markdown-editor__form" novalidate @submit.prevent="applyLink">
+                  <KitFormField v-slot="field" :label="said.linkAddress" :error="linkError">
+                    <KitTextField
+                      v-bind="field"
+                      v-model="linkHref"
+                      type="url"
+                      inputmode="url"
+                      :placeholder="LINK_PLACEHOLDER"
+                    />
+                  </KitFormField>
+                  <div class="kit-markdown-editor__actions">
+                    <KitButton type="submit" variant="primary">{{ said.linkApply }}</KitButton>
+                    <KitButton v-if="pressed.link" variant="quiet" @click="removeLink">{{
+                      said.linkRemove
+                    }}</KitButton>
+                  </div>
+                </form>
+              </KitPopover>
+              <KitPopover
+                v-else-if="tool.name === 'time'"
+                v-model:open="timeOpen"
+                align="start"
+                @close-auto-focus="backToText"
               >
+                <template #trigger>
+                  <ToolbarButton as-child>
+                    <KitIconButton
+                      class="kit-markdown-editor__tool"
+                      :label="tool.label"
+                      variant="plain"
+                      :disabled="toolsOff"
+                      @mousedown.prevent
+                    >
+                      <slot :name="`tool-${tool.name}`"><ToolSign :tool="tool" /></slot>
+                    </KitIconButton>
+                  </ToolbarButton>
+                </template>
+                <form class="kit-markdown-editor__form" novalidate @submit.prevent="insertTime">
+                  <KitFormField
+                    v-slot="field"
+                    :label="said.timeMoment"
+                    :hint="said.timeMomentHint"
+                    :error="timeError"
+                    group
+                  >
+                    <KitDatePicker
+                      v-bind="field"
+                      v-model="timeMoment"
+                      time
+                      :open-label="said.openCalendar"
+                      :previous-label="said.previousMonth"
+                      :next-label="said.nextMonth"
+                    >
+                      <template v-if="$slots['open-icon']" #open-icon>
+                        <slot name="open-icon" />
+                      </template>
+                      <template v-if="$slots['previous-icon']" #previous-icon>
+                        <slot name="previous-icon" />
+                      </template>
+                      <template v-if="$slots['next-icon']" #next-icon>
+                        <slot name="next-icon" />
+                      </template>
+                    </KitDatePicker>
+                  </KitFormField>
+                  <KitFormField v-slot="field" :label="said.timeStyle">
+                    <KitSelect v-bind="field" v-model="timeStyle" :options="timeStyles">
+                      <template v-if="$slots.chevron" #chevron><slot name="chevron" /></template>
+                      <template v-if="$slots.check" #check><slot name="check" /></template>
+                    </KitSelect>
+                  </KitFormField>
+                  <div class="kit-markdown-editor__actions">
+                    <KitButton type="submit" variant="primary">{{ said.timeInsert }}</KitButton>
+                  </div>
+                </form>
+              </KitPopover>
+              <DropdownMenuRoot v-else-if="tool.menu" :modal="false">
+                <DropdownMenuTrigger as-child>
+                  <ToolbarButton as-child>
+                    <KitIconButton
+                      class="kit-markdown-editor__tool"
+                      :label="tool.label"
+                      variant="plain"
+                      :disabled="toolsOff"
+                      @mousedown.prevent
+                    >
+                      <slot :name="`tool-${tool.name}`"><ToolSign :tool="tool" /></slot>
+                    </KitIconButton>
+                  </ToolbarButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  class="kit-option-list kit-menu"
+                  :aria-label="tool.label"
+                  align="start"
+                  :side-offset="4"
+                  :collision-padding="8"
+                  @close-auto-focus="backToText"
+                >
+                  <div class="kit-option-list__viewport">
+                    <KitMenuItem
+                      v-for="item in menuOf(tool)"
+                      :key="item.label"
+                      @select="choose(item)"
+                    >
+                      {{ item.label }}
+                    </KitMenuItem>
+                  </div>
+                </DropdownMenuContent>
+              </DropdownMenuRoot>
+              <ToolbarButton v-else-if="tool.isActive && !POPOVER_TOOLS.has(tool.name)" as-child>
+                <Toggle
+                  as-child
+                  :model-value="Boolean(pressed[tool.name])"
+                  @update:model-value="use(tool)"
+                >
+                  <KitIconButton
+                    class="kit-markdown-editor__tool"
+                    :label="tool.label"
+                    :variant="pressed[tool.name] ? 'primary' : 'plain'"
+                    :disabled="toolsOff"
+                    @mousedown.prevent
+                  >
+                    <slot :name="`tool-${tool.name}`"><ToolSign :tool="tool" /></slot>
+                  </KitIconButton>
+                </Toggle>
+              </ToolbarButton>
+              <ToolbarButton v-else as-child>
                 <KitIconButton
                   class="kit-markdown-editor__tool"
                   :label="tool.label"
-                  :variant="pressed[tool.name] ? 'primary' : 'plain'"
-                  :disabled="disabled"
+                  variant="plain"
+                  :disabled="toolsOff"
                   @mousedown.prevent
+                  @click="use(tool)"
                 >
                   <slot :name="`tool-${tool.name}`"><ToolSign :tool="tool" /></slot>
                 </KitIconButton>
-              </Toggle>
-            </ToolbarButton>
-            <ToolbarButton v-else as-child>
-              <KitIconButton
-                class="kit-markdown-editor__tool"
-                :label="tool.label"
-                variant="plain"
-                :disabled="disabled"
-                @mousedown.prevent
-                @click="use(tool)"
-              >
-                <slot :name="`tool-${tool.name}`"><ToolSign :tool="tool" /></slot>
-              </KitIconButton>
-            </ToolbarButton>
+              </ToolbarButton>
+            </template>
           </template>
-        </template>
+        </div>
+        <ToolbarButton v-if="viewToggle && profile === 'full'" as-child>
+          <Toggle as-child :model-value="showingMarkdown" @update:model-value="toggleView">
+            <KitIconButton
+              class="kit-markdown-editor__tool kit-markdown-editor__view"
+              :label="said.markdown"
+              :variant="showingMarkdown ? 'primary' : 'plain'"
+              :disabled="disabled"
+              @mousedown.prevent="pressToggle"
+            >
+              <slot name="tool-markdown"><KitGlyph name="markdown" /></slot>
+            </KitIconButton>
+          </Toggle>
+        </ToolbarButton>
       </ToolbarRoot>
 
       <div ref="frame" class="kit-markdown-editor__frame">
-        <div ref="surface" class="kit-markdown-editor__surface"></div>
+        <div ref="surface" class="kit-markdown-editor__surface" :hidden="showingMarkdown"></div>
+        <textarea
+          v-if="showingMarkdown"
+          :id="textId"
+          ref="markdownBox"
+          v-model="model"
+          class="kit-markdown-editor__markdown"
+          :aria-labelledby="labelledBy"
+          :aria-label="labelledBy ? undefined : (label ?? said.markdownText)"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid || over || undefined"
+          :placeholder="placeholder || undefined"
+          :disabled="disabled"
+          @focus="focused = true"
+          @blur="leave"
+        ></textarea>
         <div
-          v-if="list"
+          v-if="list && !showingMarkdown"
           :id="listId"
           class="kit-option-list kit-markdown-editor__suggestions"
           role="listbox"
@@ -904,22 +1044,40 @@ function role(item: KitDiscordSuggestion): string | undefined {
     opacity: 0.6;
   }
 
-  /* The ring goes round the whole box while its text has focus; a tool has its own. */
-  .kit-markdown-editor__box:has(.kit-markdown-editor__text:focus-visible) {
+  /* The ring goes round the whole box while its text, or its Markdown, has focus; a tool has its
+     own. */
+  .kit-markdown-editor__box:has(
+    .kit-markdown-editor__text:focus-visible,
+    .kit-markdown-editor__markdown:focus-visible
+  ) {
     outline: var(--kit-focus-ring-width) solid var(--kit-focus-ring);
     outline-offset: var(--kit-focus-ring-offset);
   }
 
+  /* The tools wrap onto as many rows as they need; the toggle between the text and its Markdown
+     stands apart from them in the bar's far corner, so it never takes a row of its own. */
   .kit-markdown-editor__toolbar {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--kit-space-2xs);
     padding: var(--kit-space-2xs);
     border-block-end: var(--kit-control-border-width) solid var(--kit-control-border);
     border-start-start-radius: inherit;
     border-start-end-radius: inherit;
     background: var(--kit-surface-sunken);
+  }
+
+  .kit-markdown-editor__tools {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kit-space-2xs);
+    min-width: 0;
+  }
+
+  .kit-markdown-editor__toolbar .kit-markdown-editor__view {
+    flex: none;
   }
 
   .kit-markdown-editor__separator {
@@ -998,6 +1156,41 @@ function role(item: KitDiscordSuggestion): string | undefined {
   }
 
   .is-disabled .kit-markdown-editor__text {
+    cursor: not-allowed;
+  }
+
+  /* The Markdown, in the text's place: a plain text box in the code font, edged by the box round
+     it, and as tall as its text, which the browser sizes where it can and the script where not. */
+  .kit-markdown-editor__markdown {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: calc(var(--kit-control-height) * 3);
+    margin: 0;
+    padding: var(--kit-space-xs) var(--kit-space-sm);
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: var(--kit-text);
+    font: inherit;
+    font-family: var(--kit-font-code);
+    line-height: var(--kit-line-height-prose);
+    overflow-wrap: anywhere;
+    resize: none;
+    field-sizing: content;
+  }
+
+  .kit-markdown-editor__markdown:focus-visible {
+    outline: none;
+  }
+
+  /* The browser's own placeholder gray falls short of AAA; the muted text color holds 7:1. */
+  .kit-markdown-editor__markdown::placeholder {
+    color: var(--kit-text-muted);
+    opacity: 1;
+  }
+
+  .kit-markdown-editor__markdown:disabled {
     cursor: not-allowed;
   }
 

@@ -523,6 +523,12 @@ const widgets: KitEditorExtension = {
 }
 ```
 
+In the `full` profile, the toolbar's last tool, in its far corner, shows the text as its Markdown in place, to read or edit as it is stored, and then shows it formatted again. While the Markdown shows, it is a plain text box that takes the field's `id`, name and description, and the formatting tools are off. What is typed there is the value, exactly as typed; once the formatted text shows again, it reads that value through the dialect's own reading, as it reads a value the app sets. A switch by itself never changes the value: only an edit does. A press from the text moves the focus on to the text that then shows, and a key leaves it on the toggle. `view` says which shows, `formatted` or `markdown`, so a page can start an editor on its Markdown or keep which one shows with `v-model:view`. `:view-toggle="false"` takes the tool away, and `view` still works for a control of the app's own. The tool's icon comes through `tool-markdown`, and its words are `markdown` and `markdownText`.
+
+```vue
+<KitMarkdownEditor v-model="about" v-model:view="aboutView" v-bind="field" />
+```
+
 `KitDiscordPreview` draws Discord's Markdown as Discord does, by the same `names`, read by the same grammar as the editor's Discord dialect, so the two agree. `inline` reads marks only, on one line, as Discord does in an embed's title.
 
 ```vue

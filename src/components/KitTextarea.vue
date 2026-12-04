@@ -8,8 +8,9 @@
 // Given `grow`, the box grows with its text from `rows` lines up to `maxRows`, then scrolls, so
 // what is typed is never hidden behind a scroll bar in a box with room to spare. The browser
 // grows it where it can (`field-sizing: content`); elsewhere the box is measured as it changes.
-import { computed, nextTick, onBeforeUnmount, onMounted, useId, useTemplateRef, watch } from 'vue'
+import { computed, useId, useTemplateRef } from 'vue'
 import { formatCount } from '../format'
+import { useGrow } from './grow'
 
 const props = withDefaults(
   defineProps<{
@@ -60,46 +61,7 @@ const count = computed(() => {
 })
 const box = useTemplateRef<HTMLTextAreaElement>('box')
 
-// Where the browser can't size the box to its text, it is measured: its height let go, then set
-// to what its text takes, at each change of the text and of the box's width.
-const measured = typeof CSS === 'undefined' || !CSS.supports('field-sizing', 'content')
-let width = 0
-let watcher: ResizeObserver | undefined
-
-function fit(): void {
-  const element = box.value
-  if (!props.grow || !measured || !element) {
-    return
-  }
-  const edges = element.offsetHeight - element.clientHeight
-  element.style.height = 'auto'
-  element.style.height = `${String(element.scrollHeight + edges)}px`
-}
-
-watch(
-  () => [model.value, props.grow],
-  () => {
-    void nextTick(fit)
-  },
-)
-
-onMounted(() => {
-  fit()
-  if (measured && typeof ResizeObserver !== 'undefined' && box.value) {
-    watcher = new ResizeObserver(([entry]) => {
-      const now = entry?.contentRect.width ?? 0
-      if (now !== width) {
-        width = now
-        fit()
-      }
-    })
-    watcher.observe(box.value)
-  }
-})
-
-onBeforeUnmount(() => {
-  watcher?.disconnect()
-})
+useGrow(box, () => props.grow, model)
 
 const announcement = computed(() => {
   if (left.value > warnAt) {

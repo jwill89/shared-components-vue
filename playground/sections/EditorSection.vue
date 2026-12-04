@@ -1,15 +1,16 @@
 <script setup lang="ts">
 // KitMarkdownEditor in each dialect and profile, loaded on first use from the package's `/editor`
 // entry as an app loads it, each beside the Markdown it stores; and KitDiscordPreview drawing the
-// Discord message as Discord will, by the same names the editor shows its mentions by; and an
-// app's own extension, whose tools stand in a group of their own, one shown only in a list and
-// one a menu of snippets.
+// Discord message as Discord will, by the same names the editor shows its mentions by; one that
+// starts on its Markdown, which the page keeps; and an app's own extension, whose tools stand in a
+// group of their own, one shown only in a list and one a menu of snippets, with no Markdown view.
 import { defineAsyncComponent, ref, shallowRef } from 'vue'
 import { KitDiscordPreview, KitFormField, KitPagePanel } from '@jwill89/shared-components-vue'
 import type { KitDiscordNames } from '@jwill89/shared-components-vue'
 import type {
   KitDiscordSuggestion,
   KitEditorExtension,
+  KitEditorView,
 } from '@jwill89/shared-components-vue/editor'
 import type { Editor } from '@tiptap/core'
 
@@ -70,6 +71,10 @@ const about = ref(
 const announcement = ref(
   '# Book club\nThis month: **The Left Hand of Darkness**, __chapters 1 to 6__.\nWe meet <t:1795467600:F>, that is <t:1795467600:R>, in <#3>.\n-# Hosted by <@1> for <@&9>.\n||The ending is not what you think.||',
 )
+const houseRules = ref(
+  '## House rules\n\n- [x] Sign each book out at the desk\n- [ ] Bring it back within three weeks\n\nThe **reference** books stay on their shelf.',
+)
+const houseRulesView = ref<KitEditorView>('markdown')
 const title = ref('**Book club** this month')
 const footer = ref('Posted by the shelf bot')
 
@@ -173,13 +178,32 @@ function suggest(kind: KitDiscordSuggestion['kind'], query: string): KitDiscordS
       Title as Discord shows it: <KitDiscordPreview :text="title" inline />
     </p>
 
+    <h3>Its Markdown</h3>
+    <p class="playground-note">
+      The toolbar’s last tool shows the text as the Markdown it stores, to read or edit as it is,
+      and shows it formatted again. This one starts on its Markdown, and the page keeps which it
+      shows; the shelf notes below turn the tool off.
+    </p>
+    <div class="editor-pair">
+      <KitFormField v-slot="field" label="House rules" group>
+        <KitMarkdownEditor v-model="houseRules" v-model:view="houseRulesView" v-bind="field" />
+      </KitFormField>
+      <figure class="editor-stored">
+        <figcaption>
+          What it stores, shown as
+          {{ houseRulesView === 'markdown' ? 'its Markdown' : 'formatted text' }}
+        </figcaption>
+        <pre data-testid="rules-markdown">{{ houseRules }}</pre>
+      </figure>
+    </div>
+
     <h3>An app’s own extension</h3>
     <p class="playground-note">
       Its tools stand apart: Leave the list shows only in a list, and Insert a snippet opens a menu.
     </p>
     <div class="editor-pair">
       <KitFormField v-slot="field" label="Shelf notes" group>
-        <NotesEditor v-model="notes" v-bind="field" :extensions="snippets" />
+        <NotesEditor v-model="notes" v-bind="field" :extensions="snippets" :view-toggle="false" />
       </KitFormField>
       <figure class="editor-stored">
         <figcaption>What it stores</figcaption>

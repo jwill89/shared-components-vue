@@ -5,8 +5,8 @@
 // opens a date's, a column's sort: either way, up, or down; and for the Markdown editor's tools,
 // a link, a clock, a bulleted and a numbered list, and a quote; a dash in a box partly ticked, two
 // sheets for a copy, an eye that shows what a password box hides, a grip a row is moved by, an
-// arrow out of a box for a link that opens elsewhere, and a star, filled or only outlined, for a
-// rating.
+// arrow out of a box for a link that opens elsewhere, a star, filled or only outlined, for a
+// rating, and Markdown's own mark, an M and an arrow down in a box, for the editor's Markdown view.
 // Each takes the size and color of the text around it, and is hidden from screen readers, since
 // the control it sits in names what it does.
 export type KitGlyphName =
@@ -33,6 +33,7 @@ export type KitGlyphName =
   | 'external'
   | 'star'
   | 'star-outline'
+  | 'markdown'
 
 defineProps<{
   name: KitGlyphName
@@ -74,6 +75,10 @@ const shapes: Record<KitGlyphName, string> = {
   'star-outline':
     'M8 1.05 9.79 6.19 15.23 6.3 10.89 9.59 12.47 14.8 8 11.69 3.53 14.8 5.11 9.59 .77 6.3 6.21 6.19zM7.18 7.52 4.68 7.57 6.67 9.08 5.95 11.47 8 10.05 10.05 11.47 9.33 9.08 11.32 7.57 8.82 7.52 8 5.16z',
   grip: 'M5.5 1.75a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM5.5 6.75a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM5.5 11.75a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM10.5 1.75a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM10.5 6.75a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM10.5 11.75a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z',
+  // A box's edge with an M in it and an arrow pointing down beside the M, each cut out of the box
+  // and drawn again inside it.
+  markdown:
+    'M2 3h12a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H2A1.5 1.5 0 0 1 .5 11.5v-7A1.5 1.5 0 0 1 2 3zm-.25 1.25v7.5h12.5v-7.5zM3 10.5v-5h1.2l1.3 1.7 1.3-1.7H8v5H6.8V7.4L5.5 9.1 4.2 7.4v3.1zm7.9-5h1.2v3h1.4l-2 2.2-2-2.2h1.4z',
 }
 
 /** Shapes that cross themselves, whose holes come from their winding rather than even-odd. */

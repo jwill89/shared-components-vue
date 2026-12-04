@@ -24,6 +24,10 @@ export interface KitMarkdownEditorWords {
   time: string
   /** The text's name where nothing else names it. */
   text: string
+  /** The toggle that shows the text as its Markdown, which names its button. */
+  markdown: string
+  /** The Markdown's name where nothing else names it. */
+  markdownText: string
   /** The link popover's. */
   linkAddress: string
   linkApply: string
@@ -72,6 +76,8 @@ export const MARKDOWN_EDITOR_WORDS: Readonly<KitMarkdownEditorWords> = {
   link: 'Link',
   time: 'Time',
   text: 'Formatted text',
+  markdown: 'Markdown',
+  markdownText: 'Markdown text',
   linkAddress: 'Link address',
   linkApply: 'Apply',
   linkRemove: 'Remove the link',

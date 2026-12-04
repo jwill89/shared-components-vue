@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- KitMarkdownEditor shows its Markdown in place, to read or edit as it is stored. In the `full` profile, the toolbar's last tool, in its far corner and drawn as Markdown's own mark, switches between the formatted text and its Markdown, in KitDiscordEmbedEditor's editors too. The Markdown is a plain text box that takes the field's id, name and description, and the formatting tools are off while it shows. What is typed there is the value, exactly as typed; once the formatted text shows again, it reads that value through the dialect's own reading, so a switch by itself never changes the value. A press from the text moves the focus on to the text that shows, a key leaves it on the toggle, and the page hears no `blur` while the switch moves the focus. `view` (`formatted` or `markdown`, the type `KitEditorView`) starts an editor on its Markdown, or keeps which one shows with `v-model:view`, and `:view-toggle="false"` takes the tool away. Its icon comes through `tool-markdown`, and its words are `markdown` and `markdownText`. No new color token.
+- KitGlyph draws Markdown's own mark (`markdown`).
+
+### Changed
+
+- KitMarkdownEditor's tools wrap in a box of their own inside the toolbar (`kit-markdown-editor__tools`), beside the Markdown toggle, which keeps the bar's far corner.
+
+### Fixed
+
+- In KitMarkdownEditor's CommonMark dialect, a task list (`- [ ] to do`, `- [x] done`) keeps its boxes. Each box shows as it is written, ahead of its item's words, and is saved unchanged. Before, a task list loaded from saved text was saved with its boxes gone and its words pushed onto a line of their own, drifting further at each save, and one pasted in vanished altogether.
+
 ## [0.21.0] - 2026-12-04
 
 ### Added

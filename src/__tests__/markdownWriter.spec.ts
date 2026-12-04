@@ -64,6 +64,11 @@ const COMMONMARK = [
   '\\*not italic\\* and snake_case and a & b and \\&amp; and 2 < 3',
   '\\[not a link](x) and \\<b> and \\~not\\~',
   '`` a `b` `` and `` `x` ``',
+  '- [ ] to do\n- [x] done\n- [X] done in capitals',
+  '1. [ ] first\n2. [x] **second**',
+  '- [ ] task\n\n  more\n- [x] next',
+  '- [ ] outer\n  - [x] inner',
+  '- a\n- [ ] mixed\n- b',
 ]
 
 const DISCORD = [
@@ -82,6 +87,7 @@ const DISCORD = [
   '\\*not\\* \\_not\\_ snake_case \\||not\\|| \\<@1> \\@everyone \\~~not\\~~',
   '\\# not\n\\-# not\n\\> not\n\\- not\n1\\. not',
   'https\\://x.y is not a link',
+  '- [ ] a task is words\n- [x] in Discord',
 ]
 
 describe('the CommonMark dialect', () => {
@@ -123,6 +129,33 @@ describe('the CommonMark dialect', () => {
       const written = first.write()
       expect(engine('commonmark', written).editor.getJSON()).toEqual(first.editor.getJSON())
     }
+  })
+
+  it('keeps a task’s box as it is written, ahead of its words, and brackets typed as words', () => {
+    const task: JSONContent = engine('commonmark', '- [x] **done**').editor.getJSON()
+    expect(task.content?.[0]?.content?.[0]?.content).toEqual([
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'markdownSource', attrs: { raw: '[x]' } },
+          text(' '),
+          text('done', ['bold']),
+        ],
+      },
+    ])
+    const typed = engine('commonmark')
+    typed.editor.commands.setContent({
+      type: 'doc',
+      content: [
+        {
+          type: 'bulletList',
+          content: [
+            { type: 'listItem', content: [{ type: 'paragraph', content: [text('[ ] words')] }] },
+          ],
+        },
+      ],
+    })
+    expect(typed.write()).toBe('- \\[ ] words')
   })
 
   it('leaves the spaces at a mark’s ends outside it, where CommonMark reads it', () => {
@@ -271,6 +304,9 @@ describe('pasted and copied text', () => {
     const commonmark = engine('commonmark')
     paste(commonmark, '## Part\n\n*so*')
     expect(commonmark.write()).toBe('## Part\n\n*so*')
+    const tasks = engine('commonmark')
+    paste(tasks, '- [ ] to do\n- [x] done')
+    expect(tasks.write()).toBe('- [ ] to do\n- [x] done')
   })
 
   it('takes text pasted as plain text as it is', () => {

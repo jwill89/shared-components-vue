@@ -120,6 +120,7 @@ describe('KitMarkdownEditor in the Discord dialect', () => {
       'Code block',
       'Link',
       'Time',
+      'Markdown',
     ])
     const box = text(wrapper.element)
     expect(box.getAttribute('aria-multiline')).toBe('true')
@@ -280,6 +281,7 @@ describe('KitMarkdownEditor in the CommonMark dialect', () => {
       'Code block',
       'Divider',
       'Link',
+      'Markdown',
     ])
   })
 
@@ -321,7 +323,7 @@ describe('KitMarkdownEditor in the CommonMark dialect', () => {
     const { wrapper } = await editor('', {
       extensions: [{ extension: piece, tool: { name: 'shout', label: 'Shout', glyph: '!', run } }],
     })
-    expect(toolNames(wrapper.element).at(-1)).toBe('Shout')
+    expect(toolNames(wrapper.element).slice(-2)).toEqual(['Shout', 'Markdown'])
     await press(tool(wrapper.element, 'Shout'))
     expect(run).toHaveBeenCalledOnce()
   })
@@ -352,13 +354,17 @@ describe('KitMarkdownEditor in the CommonMark dialect', () => {
     const separators = (): number => wrapper.findAll('.kit-markdown-editor__separator').length
     tiptap.commands.setTextSelection(3)
     await nextTick()
-    expect(toolNames(wrapper.element).slice(-2)).toEqual(['Link to this heading', 'Hush'])
+    expect(toolNames(wrapper.element).slice(-3)).toEqual([
+      'Link to this heading',
+      'Hush',
+      'Markdown',
+    ])
     const withHeading = separators()
 
     tiptap.commands.setTextSelection(tiptap.state.doc.content.size - 1)
     await nextTick()
     expect(toolNames(wrapper.element)).not.toContain('Link to this heading')
-    expect(toolNames(wrapper.element).slice(-2)).toEqual(['Insert an outline', 'Hush'])
+    expect(toolNames(wrapper.element).slice(-3)).toEqual(['Insert an outline', 'Hush', 'Markdown'])
     expect(separators()).toBe(withHeading)
     expect(await axeFindings(wrapper)).toEqual([])
   })
@@ -807,7 +813,7 @@ describe('KitMarkdownEditor’s smaller paths', () => {
       label: undefined,
       extensions: [{ extension: Extension.create({ name: 'quiet' }) }],
     })
-    expect(toolNames(wrapper.element).at(-1)).toBe('Link')
+    expect(toolNames(wrapper.element).slice(-2)).toEqual(['Link', 'Markdown'])
     expect(text(wrapper.element).getAttribute('aria-label')).toBe('Formatted text')
   })
 
@@ -843,5 +849,275 @@ describe('KitMarkdownEditor’s smaller paths', () => {
     form.requestSubmit()
     await flushPromises()
     expect(state.value).toBe(`<t:${String(Date.parse('2026-12-03T19:30:00Z') / 1000)}:R>`)
+  })
+})
+
+describe('KitMarkdownEditor’s Markdown view', () => {
+  function markdown(root: Element): HTMLTextAreaElement | null {
+    return root.querySelector('textarea')
+  }
+
+  /** Types `words` into the Markdown as a person does, in place of what it held. */
+  async function typeMarkdown(root: Element, words: string): Promise<void> {
+    const box = markdown(root)
+    if (!box) {
+      throw new Error('No Markdown shows.')
+    }
+    box.value = words
+    box.dispatchEvent(new Event('input'))
+    await nextTick()
+  }
+
+  it('shows the value as its Markdown in place, the field’s control while it shows', async () => {
+    const value = '## The shelf\n\n* atlases\n* maps'
+    const { wrapper, state } = await editor(
+      value,
+      { limit: 100 },
+      { hint: 'What a visitor reads.' },
+    )
+    const root: Element = wrapper.element
+    const toggle = tool(root, 'Markdown')
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    expect(toggle.querySelector('svg')).not.toBeNull()
+    expect(toggle.textContent.trim()).toBe('')
+    const formatted = text(root)
+    const named = {
+      id: formatted.id,
+      labelledBy: formatted.getAttribute('aria-labelledby'),
+      describedBy: formatted.getAttribute('aria-describedby'),
+    }
+
+    await press(toggle)
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    const box = markdown(root)!
+    // As it is stored, not as the editor would write it (`- atlases`).
+    expect(box.value).toBe(value)
+    expect(box.id).toBe(named.id)
+    expect(box.getAttribute('aria-labelledby')).toBe(named.labelledBy)
+    expect(box.getAttribute('aria-describedby')).toBe(named.describedBy)
+    // The formatted text, hidden, gives up its id and its name.
+    expect(document.querySelectorAll(`[id="${named.id}"]`)).toHaveLength(1)
+    expect(formatted.hasAttribute('aria-labelledby')).toBe(false)
+    expect(root.querySelector<HTMLElement>('.kit-markdown-editor__surface')?.hidden).toBe(true)
+    const others = toolNames(root).filter((name) => name !== 'Markdown')
+    expect(others.every((name) => tool(root, name).disabled)).toBe(true)
+    expect(toggle.disabled).toBe(false)
+    expect(await axeFindings(wrapper)).toEqual([])
+
+    await press(toggle)
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    expect(markdown(root)).toBeNull()
+    expect(text(root).id).toBe(named.id)
+    expect(tool(root, 'Bold').disabled).toBe(false)
+    expect(state.value).toBe(value)
+    expect(wrapper.findComponent(KitMarkdownEditor).emitted('update:modelValue')).toBeUndefined()
+  })
+
+  it('leaves the value as it was in either dialect when nothing is typed', async () => {
+    for (const [dialect, value] of [
+      ['commonmark', '* one\n* two\n\nSome __strong__ words'],
+      ['discord', '* one\n* two\nSome *slanted* words'],
+    ] as const) {
+      const { wrapper, tiptap } = await alone({ modelValue: value, dialect })
+      const before = tiptap.getJSON()
+      await press(tool(wrapper.element, 'Markdown'))
+      expect(markdown(wrapper.element)?.value).toBe(value)
+      await press(tool(wrapper.element, 'Markdown'))
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      expect(tiptap.getJSON()).toEqual(before)
+    }
+  })
+
+  it('takes what is typed as the value, and reads it through the dialect on the way back', async () => {
+    const typed = '__under__ and **bold**'
+    for (const [dialect, mark] of [
+      ['commonmark', 'bold'],
+      ['discord', 'underline'],
+    ] as const) {
+      const { wrapper, state, tiptap } = await editor('', { dialect })
+      const toggle = tool(wrapper.element, 'Markdown')
+      await press(toggle)
+      await typeMarkdown(wrapper.element, typed)
+      expect(state.value).toBe(typed)
+      await press(toggle)
+      expect(state.value).toBe(typed)
+      expect(tiptap.getJSON().content[0]?.content?.[0]).toEqual({
+        type: 'text',
+        text: 'under',
+        marks: [{ type: mark }],
+      })
+    }
+  })
+
+  it('writes back what was typed, once the formatted text is edited', async () => {
+    // Each ends on plain words in a paragraph, which the edit adds to.
+    for (const [dialect, typed] of [
+      [
+        'commonmark',
+        '# Title\n\n- [ ] a task\n- [x] done\n\n> A **quote**\n\nWith [a link](https://example.com) here',
+      ],
+      ['discord', '# Title\n> quoted\n-# small print\n||secret|| and __under__ here'],
+    ] as const) {
+      const { wrapper, state, tiptap } = await editor('', { dialect })
+      const toggle = tool(wrapper.element, 'Markdown')
+      await press(toggle)
+      await typeMarkdown(wrapper.element, typed)
+      await press(toggle)
+      tiptap.chain().focus('end').insertContent(' more').run()
+      await nextTick()
+      expect(state.value).toBe(`${typed} more`)
+    }
+  })
+
+  it('counts the Markdown as it is typed, and marks it as over past the limit', async () => {
+    const { wrapper } = await editor('', { limit: 5 }, { error: '' })
+    await press(tool(wrapper.element, 'Markdown'))
+    await typeMarkdown(wrapper.element, '**bold**')
+    expect(wrapper.get('.kit-markdown-editor__count').text()).toBe('8 / 5 (3 over)')
+    expect(markdown(wrapper.element)?.getAttribute('aria-invalid')).toBe('true')
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('3 characters over the limit')
+  })
+
+  it('reads a value set from outside while the Markdown shows, once the text shows again', async () => {
+    const { wrapper, tiptap } = await alone({ modelValue: 'one' })
+    await press(tool(wrapper.element, 'Markdown'))
+    await wrapper.setProps({ modelValue: '**two**' })
+    expect(markdown(wrapper.element)?.value).toBe('**two**')
+    expect(tiptap.getText()).toBe('one')
+    await press(tool(wrapper.element, 'Markdown'))
+    expect(tiptap.getJSON().content[0]?.content?.[0]).toEqual({
+      type: 'text',
+      text: 'two',
+      marks: [{ type: 'bold' }],
+    })
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+
+  it('reads nothing again when what is typed is what the text already writes', async () => {
+    const { wrapper, state, tiptap } = await editor('__bold__')
+    const toggle = tool(wrapper.element, 'Markdown')
+    const doc = tiptap.state.doc
+    await press(toggle)
+    await typeMarkdown(wrapper.element, '**bold**')
+    expect(state.value).toBe('**bold**')
+    await press(toggle)
+    expect(tiptap.state.doc).toBe(doc)
+  })
+
+  it('starts on its Markdown when asked, and tells the page when it switches', async () => {
+    const { wrapper } = await alone({ modelValue: 'a', view: 'markdown' })
+    expect(markdown(wrapper.element)?.value).toBe('a')
+    expect(tool(wrapper.element, 'Markdown').getAttribute('aria-pressed')).toBe('true')
+    await wrapper.setProps({
+      'onUpdate:view': (view: string) => wrapper.setProps({ view }),
+    })
+    await press(tool(wrapper.element, 'Markdown'))
+    expect(wrapper.emitted('update:view')).toEqual([['formatted']])
+    expect(markdown(wrapper.element)).toBeNull()
+    await wrapper.setProps({ view: 'markdown' })
+    expect(markdown(wrapper.element)).not.toBeNull()
+  })
+
+  it('offers no toggle when the app turns it off, or outside the full profile', async () => {
+    const off = await alone({ modelValue: 'a', viewToggle: false })
+    expect(toolNames(off.wrapper.element)).not.toContain('Markdown')
+    // The app's own control may still show it.
+    await off.wrapper.setProps({ view: 'markdown' })
+    expect(markdown(off.wrapper.element)?.value).toBe('a')
+
+    const inline = await alone({ modelValue: 'a', profile: 'inline', view: 'markdown' })
+    expect(toolNames(inline.wrapper.element)).not.toContain('Markdown')
+    expect(markdown(inline.wrapper.element)).toBeNull()
+    expect(text(inline.wrapper.element).textContent).toBe('a')
+  })
+
+  it('moves the focus to the text that shows on a press from the text, and keeps it on a key', async () => {
+    const { wrapper, tiptap } = await alone({ modelValue: 'some words' })
+    const toggle = tool(wrapper.element, 'Markdown')
+    tiptap.commands.focus('end')
+    tiptap.view.dom.focus()
+    await press(toggle)
+    const box = markdown(wrapper.element)!
+    expect(document.activeElement).toBe(box)
+    expect([box.selectionStart, box.selectionEnd]).toEqual([0, 0])
+    expect(wrapper.classes()).toContain('is-focused')
+    expect(wrapper.emitted('blur')).toBeUndefined()
+
+    // Back, with nothing typed: the text keeps its place.
+    const focused = vi.spyOn(tiptap.view, 'focus')
+    await press(toggle)
+    await soon(() => {
+      expect(focused).toHaveBeenCalled()
+    })
+    expect(tiptap.state.selection.from).toBe(tiptap.state.doc.content.size - 1)
+
+    // By a key, the focus stays on the toggle, as a toggle's does.
+    toggle.focus()
+    toggle.click()
+    await flushPromises()
+    expect(markdown(wrapper.element)).not.toBeNull()
+    expect(document.activeElement).toBe(toggle)
+    toggle.click()
+    await flushPromises()
+    expect(document.activeElement).toBe(toggle)
+  })
+
+  it('starts the text at its start when what was typed is read', async () => {
+    const { wrapper, tiptap } = await editor('some words')
+    const toggle = tool(wrapper.element, 'Markdown')
+    await press(toggle)
+    const box = markdown(wrapper.element)!
+    box.focus()
+    await typeMarkdown(wrapper.element, 'other words, and more')
+    await press(toggle)
+    await soon(() => {
+      expect(document.activeElement).toBe(tiptap.view.dom)
+    })
+    expect(tiptap.state.selection.from).toBe(1)
+    // The focus moved within the field, which the page never hears as leaving it.
+    expect(wrapper.findComponent(KitMarkdownEditor).emitted('blur')).toBeUndefined()
+    expect(wrapper.findComponent(KitMarkdownEditor).classes()).toContain('is-focused')
+  })
+
+  it('is named by its label, or for its words where nothing names it, and the app’s words', async () => {
+    const named = await alone({ modelValue: '', label: 'Notes', view: 'markdown' })
+    expect(markdown(named.wrapper.element)?.getAttribute('aria-label')).toBe('Notes')
+    const unnamed = await alone({
+      modelValue: '',
+      label: undefined,
+      view: 'markdown',
+      words: { markdown: 'Source', markdownText: 'Source text' },
+    })
+    expect(markdown(unnamed.wrapper.element)?.getAttribute('aria-label')).toBe('Source text')
+    expect(tool(unnamed.wrapper.element, 'Source').getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('takes the app’s icon, and is turned off with the editor', async () => {
+    const wrapper = kept(
+      mount(KitMarkdownEditor, {
+        props: { modelValue: 'a', label: 'Notes', view: 'markdown', disabled: true },
+        slots: { 'tool-markdown': () => h('i', { class: 'app-icon' }) },
+        attachTo: document.body,
+      }),
+    )
+    await nextTick()
+    const toggle = tool(wrapper.element, 'Markdown')
+    expect(toggle.querySelector('.app-icon')).not.toBeNull()
+    expect(toggle.querySelector('svg')).toBeNull()
+    expect(toggle.disabled).toBe(true)
+    expect(markdown(wrapper.element)?.disabled).toBe(true)
+  })
+
+  it('takes focus when asked, and says when it loses it', async () => {
+    const { wrapper } = await alone({ modelValue: 'a', view: 'markdown' })
+    ;(wrapper.vm as unknown as { focus: () => void }).focus()
+    const box = markdown(wrapper.element)!
+    expect(document.activeElement).toBe(box)
+    await nextTick()
+    expect(wrapper.classes()).toContain('is-focused')
+    box.blur()
+    await nextTick()
+    expect(wrapper.classes()).not.toContain('is-focused')
+    expect(wrapper.emitted('blur')).toHaveLength(1)
   })
 })

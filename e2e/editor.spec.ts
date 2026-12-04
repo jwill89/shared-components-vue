@@ -4,8 +4,10 @@ import { WCAG_22_AA, axeViolations } from '@jwill89/test-a11y'
 // What jsdom can't show: the Markdown editor as a browser runs it, loaded on first use from its
 // own entry. Markdown typed straight in takes its form, a key at a time; the Discord dialect's
 // toolbar writes bold and underline each its own way; its suggestions open under the cursor and
-// put in the one chosen; its link popover opens from text that has the focus; and the editors,
-// a suggestion list open among them, pass axe in both schemes with the AAA rules on.
+// put in the one chosen; its link popover opens from text that has the focus; its Markdown shows
+// in place and the text again, the focus following a press from the text and staying on the
+// toggle after a key; and the editors, a suggestion list open among them and an editor's Markdown
+// showing, pass axe in both schemes with the AAA rules on.
 
 const AAA = [...WCAG_22_AA, 'wcag2aaa']
 
@@ -16,7 +18,7 @@ function editorBox(page: Page, caption: string): Locator {
   return page.getByRole('textbox', { name: caption, exact: true })
 }
 
-function stored(page: Page, which: 'about' | 'announcement' | 'notes'): Locator {
+function stored(page: Page, which: 'about' | 'announcement' | 'rules' | 'notes'): Locator {
   return page.getByTestId(`${which}-markdown`)
 }
 
@@ -33,6 +35,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.goto('/#editor')
     const box = editorBox(page, 'Announcement')
     await expect(box).toBeVisible()
+    // The house rules start on their Markdown, a plain text box.
+    await expect(editorBox(page, 'House rules')).toHaveValue(/^## House rules\n/)
     expect(await axeViolations(page, { tags: AAA })).toEqual([])
 
     await box.click()
@@ -166,4 +170,65 @@ test('an extension’s tool shows only where it applies, and a menu tool’s ite
   await expect(menu).toBeHidden()
   await expect(stored(page, 'notes')).toContainText('Ask at the desk.Three weeks a loan')
   await expect(box).toBeFocused()
+})
+
+test('the toggle shows the Markdown in place and the text again, by a press and by a key', async ({
+  page,
+}) => {
+  await page.goto('/#editor')
+  const toolbar = page.getByRole('toolbar').first()
+  const toggle = toolbar.getByRole('button', { name: 'Markdown', exact: true })
+  const box = editorBox(page, 'About the shelf')
+  const markdown = await stored(page, 'about').textContent()
+  await box.getByText('atlases').click()
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await expect(toolbar.getByRole('button', { name: 'Bold' })).toBeDisabled()
+  // Pressed from the text, the focus goes on to the Markdown, as it is stored, ringed as the text.
+  await expect(box).toBeFocused()
+  await expect(box).toHaveValue(markdown ?? '')
+  await expect(page.locator('#editor .kit-markdown-editor__box').first()).toHaveCSS(
+    'outline-style',
+    'solid',
+  )
+  await page.keyboard.press('Control+End')
+  await typeKeys(page, '\n\nOpen **daily**.')
+  await expect(stored(page, 'about')).toContainText(
+    '(https://example.com/rules).\n\nOpen **daily**.',
+  )
+
+  // By a key, the focus stays on the toggle, and the text reads what was typed.
+  await page.keyboard.press('Shift+Tab')
+  await expect(toggle).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await expect(toggle).toBeFocused()
+  await expect(box.locator('strong', { hasText: 'daily' })).toBeVisible()
+  await expect(toolbar.getByRole('button', { name: 'Bold' })).toBeEnabled()
+})
+
+test('an editor the page keeps on its Markdown shows its text when asked, task boxes as written', async ({
+  page,
+}) => {
+  await page.goto('/#editor')
+  const box = editorBox(page, 'House rules')
+  const toggle = page
+    .locator('#editor .kit-markdown-editor')
+    .filter({ has: box })
+    .getByRole('button', { name: 'Markdown', exact: true })
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await toggle.click()
+  await expect(page.getByText('What it stores, shown as formatted text')).toBeVisible()
+  await expect(box.getByRole('listitem')).toHaveText([
+    '[x] Sign each book out at the desk',
+    '[ ] Bring it back within three weeks',
+  ])
+  await expect(stored(page, 'rules')).toContainText(
+    '- [x] Sign each book out at the desk\n- [ ] Bring it back within three weeks',
+  )
+
+  // The notes turn the toggle off.
+  const notes = page.locator('#editor').getByRole('toolbar').last()
+  await expect(notes.getByRole('button', { name: 'Bold' })).toBeVisible()
+  await expect(notes.getByRole('button', { name: 'Markdown', exact: true })).toHaveCount(0)
 })
