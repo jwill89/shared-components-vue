@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-04
+
 ### Added
 
 - KitMarkdownEditor shows its Markdown in place, to read or edit as it is stored. In the `full` profile, the toolbar's last tool, in its far corner and drawn as Markdown's own mark, switches between the formatted text and its Markdown, in KitDiscordEmbedEditor's editors too. The Markdown is a plain text box that takes the field's id, name and description, and the formatting tools are off while it shows. What is typed there is the value, exactly as typed; once the formatted text shows again, it reads that value through the dialect's own reading, so a switch by itself never changes the value. A press from the text moves the focus on to the text that shows, a key leaves it on the toggle, and the page hears no `blur` while the switch moves the focus. `view` (`formatted` or `markdown`, the type `KitEditorView`) starts an editor on its Markdown, or keeps which one shows with `v-model:view`, and `:view-toggle="false"` takes the tool away. Its icon comes through `tool-markdown`, and its words are `markdown` and `markdownText`. No new color token.
@@ -404,7 +406,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/jwill89/shared-components-vue/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/jwill89/shared-components-vue/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/jwill89/shared-components-vue/compare/v0.19.1...v0.20.0
 [0.19.1]: https://github.com/jwill89/shared-components-vue/compare/v0.19.0...v0.19.1
