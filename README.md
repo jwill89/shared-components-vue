@@ -107,7 +107,7 @@ Every control sits in a `KitFormField`, whose slot hands it the id its label nam
 </KitFormField>
 ```
 
-`KitTagInput` holds a list of short words, such as tags: Enter or a comma adds what was typed, each tag shows as a chip with its own Remove button, and `suggestions` show under them as buttons that add one with a press. `normalize` turns what was typed into the tag as the app keeps it, and `want-suggestions` tells the app the box has focus, the time to fetch them:
+`KitTagInput` holds a list of short words, such as tags: Enter or a comma adds what was typed, each tag shows as a chip with its own Remove button, and `suggestions` show under them as buttons that add one with a press. `normalize` turns what was typed into the tag as the app keeps it, `suggest-after` holds the suggestions back until that many characters are typed, for a long list in no order of likelihood, and `want-suggestions` tells the app the box has focus, the time to fetch them:
 
 ```vue
 <KitFormField v-slot="field" label="Tags" hint="Up to ten.">

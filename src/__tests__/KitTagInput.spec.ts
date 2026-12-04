@@ -47,7 +47,8 @@ describe('KitTagInput', () => {
     const input = box(wrapper.element)
     input.value = 'love, luck,,'
     input.dispatchEvent(new Event('input', { bubbles: true }))
-    input.dispatchEvent(new FocusEvent('blur'))
+    // Leaving the field, as a browser says it: the focus goes out, to nothing within.
+    input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
     await flushPromises()
     expect(state.value).toEqual(['love', 'luck'])
   })
@@ -95,6 +96,62 @@ describe('KitTagInput', () => {
     expect(state.value).toEqual(['career', 'love'])
     expect(input.value).toBe('')
     expect(document.activeElement).toBe(input)
+  })
+
+  it('keeps what is typed while the focus moves within it, and adds it on leaving', async () => {
+    const { wrapper, state } = field(
+      KitTagInput,
+      [],
+      { label: 'Tags' },
+      { suggestions: ['love', 'luck'], normalize: lower },
+    )
+    const input = box(wrapper.element)
+    input.value = 'lo'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+    const suggestion = wrapper.get('button[aria-label="Add love"]').element
+    // A press on a suggestion keeps the focus in the box.
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    suggestion.dispatchEvent(press)
+    expect(press.defaultPrevented).toBe(true)
+    // Moving to it by key keeps what was typed, so the suggestion is what goes in.
+    input.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: suggestion }))
+    await flushPromises()
+    expect(state.value).toEqual([])
+    await wrapper.get('button[aria-label="Add love"]').trigger('click')
+    expect(state.value).toEqual(['love'])
+
+    input.value = 'Rare'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    input.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }))
+    await flushPromises()
+    expect(state.value).toEqual(['love', 'rare'])
+    expect(input.value).toBe('')
+  })
+
+  it('holds its suggestions back until `suggestAfter` characters are typed', async () => {
+    const { wrapper } = field(
+      KitTagInput,
+      [],
+      { label: 'Authors' },
+      { suggestions: ['Atwood', 'Le Guin', 'Leckie'], suggestAfter: 1 },
+    )
+    const offered = (): string[] =>
+      wrapper.findAll('.kit-tag-input__suggestions button').map((b) => b.text())
+    expect(offered()).toEqual([])
+    expect(wrapper.find('.kit-tag-input__suggestions').exists()).toBe(false)
+
+    const input = box(wrapper.element)
+    input.value = ' '
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+    expect(offered()).toEqual([])
+
+    input.value = 'le'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+    expect(offered()).toEqual(['Le Guin', 'Leckie'])
+    expect(await axeFindings(wrapper)).toEqual([])
   })
 
   it('offers nothing once it holds its most, and refuses more', async () => {

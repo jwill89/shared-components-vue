@@ -242,3 +242,34 @@ test('a tag input adds what is typed, offers its suggestions, and removes by its
   await field.getByRole('button', { name: 'Remove signed' }).click()
   await expect(chips).toHaveText(['fiction', 'rare', 'gift', 'poetry'])
 })
+
+test('a tag input takes a suggestion pressed or reached by key over the letters typed toward it', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const box = page.getByRole('textbox', { name: 'Tags', exact: true })
+  const field = page.locator('.kit-tag-input').filter({ has: box })
+  const chips = field.locator('.kit-chip__label')
+
+  await box.fill('his')
+  await field.getByRole('button', { name: 'Add history' }).click()
+  await expect(chips).toHaveText(['fiction', 'signed', 'history'])
+  await expect(box).toHaveValue('')
+  await expect(box).toBeFocused()
+
+  // By key, past the chips' Remove buttons to the suggestion, what was typed stays typed.
+  await box.fill('fav')
+  const add = field.getByRole('button', { name: 'Add favorite' })
+  for (let i = 0; i < 6 && !(await add.evaluate((b) => b === document.activeElement)); i++) {
+    await page.keyboard.press('Tab')
+  }
+  await expect(add).toBeFocused()
+  await expect(box).toHaveValue('fav')
+  await page.keyboard.press('Enter')
+  await expect(chips).toHaveText(['fiction', 'signed', 'history', 'favorite'])
+
+  // Leaving the field adds what was typed.
+  await box.fill('Rare')
+  await page.getByRole('heading', { name: 'KitTagInput' }).click()
+  await expect(chips).toHaveText(['fiction', 'signed', 'history', 'favorite', 'rare'])
+})

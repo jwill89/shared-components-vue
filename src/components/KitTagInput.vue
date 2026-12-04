@@ -1,14 +1,16 @@
 <script setup lang="ts">
 // Short words a person types in, a reading's tags say, inside a KitFormField. Enter or a comma
-// adds what was typed, and so does leaving the box; a pasted list adds each of its words. Each tag
+// adds what was typed, and so does leaving the field; a pasted list adds each of its words. Each tag
 // shows as a chip below the box, as a KitCombobox's choices do, with its own Remove button; in the
 // empty box Backspace marks the last chip and a second Backspace removes it, and the arrow keys
 // move between chips. `normalize` turns what was typed into the tag as the app keeps it ("Career"
 // into "career"), and a tag that comes out empty, or as one already there, is dropped.
 //
 // `suggestions`, most likely first, show under the chips as buttons that add one with a press,
-// narrowed to those holding what is typed. `want-suggestions` is emitted when the box takes
-// focus, for an app to fetch them then rather than with the page.
+// narrowed to those holding what is typed. `suggestAfter` holds them back until that many
+// characters are typed, for a long list in no order of likelihood, such as every author in a
+// library from A. `want-suggestions` is emitted when the box takes focus, for an app to fetch
+// them then rather than with the page.
 import { computed, ref, useId, useTemplateRef } from 'vue'
 import { TagsInputInput, TagsInputItem, TagsInputItemText, TagsInputRoot } from 'reka-ui'
 import KitButton from './KitButton.vue'
@@ -33,6 +35,9 @@ const props = withDefaults(
     suggestionLimit?: number
     /** What the suggestions are, in words, ahead of them. */
     suggestionsLabel?: string
+    /** How many characters are typed before any suggestion shows; 0, the default, shows them
+     * before anything is typed. */
+    suggestAfter?: number
     placeholder?: string
     disabled?: boolean
   }>(),
@@ -46,6 +51,7 @@ const props = withDefaults(
     suggestions: () => [],
     suggestionLimit: 6,
     suggestionsLabel: 'Suggestions',
+    suggestAfter: 0,
     placeholder: undefined,
     disabled: false,
   },
@@ -65,9 +71,10 @@ defineSlots<{
 
 const draft = ref('')
 const input = useTemplateRef<{ $el: HTMLInputElement }>('input')
+const root = useTemplateRef<{ $el: HTMLElement }>('root')
 const suggestionsId = useId()
 
-// What Reka adds can still hold commas (text added whole, on leaving the box), so it is split
+// What is added can still hold commas (text added whole, on leaving the field), so it is split
 // there, each piece normalized, and what comes out empty or twice dropped.
 const tags = computed<string[]>({
   get: () => model.value,
@@ -84,6 +91,9 @@ const offered = computed(() => {
     return []
   }
   const typed = props.normalize(draft.value).toLowerCase()
+  if (typed.length < props.suggestAfter) {
+    return []
+  }
   return props.suggestions
     .filter((tag) => !model.value.includes(tag) && tag.toLowerCase().includes(typed))
     .slice(0, props.suggestionLimit)
@@ -103,6 +113,24 @@ function add(tag: string): void {
   }
 }
 
+// Leaving the field adds what was typed, as Enter does. A move within it, to a chip's Remove or to
+// a suggestion, keeps it, so a suggestion reached by key goes in rather than the letters typed
+// toward it; Reka's own add on blur takes any move out of the box, and a press on a suggestion
+// keeps the focus in the box for the same reason.
+function left(event: FocusEvent): void {
+  const into = event.relatedTarget
+  if (into instanceof Node && root.value?.$el.contains(into)) {
+    return
+  }
+  const box = input.value?.$el
+  if (!box || box.value.trim() === '' || full.value) {
+    return
+  }
+  tags.value = [...model.value, box.value]
+  draft.value = ''
+  box.value = ''
+}
+
 function remove(tag: string): void {
   model.value = model.value.filter((kept) => kept !== tag)
 }
@@ -111,13 +139,14 @@ function remove(tag: string): void {
 <template>
   <TagsInputRoot
     :id="id"
+    ref="root"
     v-model="tags"
     class="kit-tag-input"
     :max="max"
     :disabled="disabled"
     add-on-paste
-    add-on-blur
     @add-tag="draft = ''"
+    @focusout="left"
   >
     <div class="kit-tag-input__box" :class="{ 'is-invalid': invalid }">
       <TagsInputInput
@@ -158,6 +187,7 @@ function remove(tag: string): void {
         :key="tag"
         variant="quiet"
         :aria-label="`Add ${tag}`"
+        @mousedown.prevent
         @click="add(tag)"
       >
         <template #icon
