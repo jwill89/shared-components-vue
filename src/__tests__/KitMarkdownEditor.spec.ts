@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { Extension, type Editor } from '@tiptap/core'
@@ -1119,5 +1119,157 @@ describe('KitMarkdownEditor’s Markdown view', () => {
     await nextTick()
     expect(wrapper.classes()).not.toContain('is-focused')
     expect(wrapper.emitted('blur')).toHaveLength(1)
+  })
+})
+
+// jsdom lays nothing out, so these give the toolbar a width and each tool and separator its own,
+// stand in for the observer that hears the toolbar's width change, and run its frames when asked.
+describe('KitMarkdownEditor’s toolbar rows', () => {
+  let toolbarWidth = 0
+  const frames = new Map<number, FrameRequestCallback>()
+  let lastFrame = 0
+
+  class WidthWatcher {
+    static made: WidthWatcher[] = []
+    watched: Element[] = []
+    disconnected = false
+    constructor(readonly hear: ResizeObserverCallback) {
+      WidthWatcher.made.push(this)
+    }
+    observe(target: Element): void {
+      this.watched.push(target)
+    }
+    unobserve(target: Element): void {
+      this.watched = this.watched.filter((watched) => watched !== target)
+    }
+    disconnect(): void {
+      this.disconnected = true
+    }
+  }
+
+  beforeEach(() => {
+    toolbarWidth = 500
+    frames.clear()
+    WidthWatcher.made = []
+    vi.stubGlobal('ResizeObserver', WidthWatcher)
+    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => {
+      lastFrame += 1
+      frames.set(lastFrame, run)
+      return lastFrame
+    })
+    vi.stubGlobal('cancelAnimationFrame', (frame: number) => frames.delete(frame))
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      const width = this.classList.contains('kit-markdown-editor__tools')
+        ? toolbarWidth
+        : this.classList.contains('kit-markdown-editor__separator')
+          ? 9
+          : this.classList.contains('kit-markdown-editor__tool')
+            ? 44
+            : 0
+      return new DOMRect(0, 0, width, 40)
+    })
+  })
+
+  afterEach(() => {
+    unmountKept()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  /** The toolbar's rows as drawn: each tool by its name, a separator as `|`. */
+  function rows(root: Element): string[][] {
+    const box = root.querySelector('.kit-markdown-editor__tools')
+    const drawn: string[][] = [[]]
+    for (const child of box?.children ?? []) {
+      if (child.classList.contains('kit-markdown-editor__break')) {
+        drawn.push([])
+      } else {
+        drawn.at(-1)?.push(child.getAttribute('aria-label') ?? '|')
+      }
+    }
+    return drawn
+  }
+
+  /** Tells the editor its toolbar is now this wide, and runs the frame that follows. */
+  async function resize(root: Element, width: number, frame = true): Promise<void> {
+    toolbarWidth = width
+    const box = root.querySelector('.kit-markdown-editor__tools')
+    const watcher = WidthWatcher.made.find((made) => box && made.watched.includes(box))
+    watcher?.hear([{ contentRect: new DOMRect(0, 0, width, 40) } as ResizeObserverEntry], watcher)
+    if (frame) {
+      const due = [...frames.values()]
+      frames.clear()
+      for (const run of due) {
+        run(0)
+      }
+    }
+    await nextTick()
+  }
+
+  const INLINE = ['Bold', 'Italic', 'Strikethrough', 'Code']
+  const BLOCKS = ['Heading 2', 'Heading 3', 'Quote', 'Bulleted list', 'Numbered list']
+
+  it('starts a row at a group rather than leave the link alone, the separator going', async () => {
+    // Eleven of the twelve tools fit in 500 pixels: the browser would leave the link by itself.
+    const { wrapper } = await alone({ modelValue: '' })
+    expect(rows(wrapper.element)).toEqual([
+      INLINE,
+      [...BLOCKS, 'Code block', 'Divider', '|', 'Link'],
+    ])
+    expect(wrapper.get('.kit-markdown-editor__tools').classes()).toContain('is-balanced')
+    expect(await axeFindings(wrapper)).toEqual([])
+  })
+
+  it('chooses the rows again a frame after the width changes, and only when it does', async () => {
+    const { wrapper } = await alone({ modelValue: '' })
+    await resize(wrapper.element, 300)
+    expect(rows(wrapper.element)).toEqual([
+      [...INLINE, '|', 'Heading 2', 'Heading 3'],
+      ['Quote', 'Bulleted list', 'Numbered list', 'Code block', 'Divider', '|', 'Link'],
+    ])
+    // The same width again asks for no frame.
+    await resize(wrapper.element, 300, false)
+    expect(frames.size).toBe(0)
+    // A second change before the frame runs takes the first one's place.
+    await resize(wrapper.element, 480, false)
+    await resize(wrapper.element, 600)
+    expect(rows(wrapper.element)).toEqual([
+      [...INLINE, '|', ...BLOCKS, 'Code block', 'Divider', '|', 'Link'],
+    ])
+    expect(wrapper.get('.kit-markdown-editor__tools').classes()).not.toContain('is-balanced')
+  })
+
+  it('keeps the rows as they are when a new width chooses the same', async () => {
+    const { wrapper } = await alone({ modelValue: '' })
+    const before = wrapper.get('.kit-markdown-editor__tools').element.innerHTML
+    await resize(wrapper.element, 480)
+    expect(wrapper.get('.kit-markdown-editor__tools').element.innerHTML).toBe(before)
+  })
+
+  it('lets the toolbar go when the profile takes it away', async () => {
+    const { wrapper } = await alone({ modelValue: '' })
+    const box = wrapper.get('.kit-markdown-editor__tools').element
+    const watcher = WidthWatcher.made.find((made) => made.watched.includes(box))
+    await wrapper.setProps({ profile: 'plain' })
+    expect(wrapper.find('[role="toolbar"]').exists()).toBe(false)
+    expect(watcher?.watched).toEqual([])
+  })
+
+  it('stops hearing the width, and drops a frame still to run, as it goes', async () => {
+    // Unmounted here, so not kept for the cleanup to unmount again.
+    const wrapper = mount(KitMarkdownEditor, {
+      props: { modelValue: '', label: 'Message' },
+      attachTo: document.body,
+    })
+    await nextTick()
+    const box = wrapper.get('.kit-markdown-editor__tools').element
+    const watcher = WidthWatcher.made.find((made) => made.watched.includes(box))
+    await resize(wrapper.element, 300, false)
+    expect(frames.size).toBe(1)
+    wrapper.unmount()
+    expect(frames.size).toBe(0)
+    expect(watcher?.disconnected).toBe(true)
   })
 })

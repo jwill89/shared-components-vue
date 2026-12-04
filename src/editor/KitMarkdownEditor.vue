@@ -22,6 +22,10 @@
 // stand as a group of their own: each shown only while it applies to the text at the cursor, and
 // any of them a menu of items to choose from, where focus goes back to the text once one runs.
 //
+// The toolbar's tools wrap onto as many rows as they need, the rows chosen from the tools' widths
+// as the page lays them out (`toolRows`), so no row is left holding a single tool, and a row
+// starts where a group of tools does wherever it can.
+//
 // The toolbar's last tool, in its far corner, shows the text as its Markdown in place, and shows it
 // formatted again (`view`, which an app may start at `markdown` or keep with `v-model:view`), in
 // the `full` profile unless the app turns it off (`viewToggle`). The Markdown is a plain text
@@ -63,6 +67,7 @@ import KitPopover from '../components/KitPopover.vue'
 import KitSelect from '../components/KitSelect.vue'
 import KitTextField from '../components/KitTextField.vue'
 import { useGrow } from '../components/grow'
+import { toolRows } from './rows'
 import { formatCount } from '../format'
 import {
   formatTime,
@@ -365,6 +370,99 @@ const groups = computed(() =>
 )
 const tools = computed(() => groups.value.flatMap((group) => group.tools))
 
+// -- The toolbar's rows -------------------------------------------------------------------------
+// Until the tools are measured, and in a page that lays nothing out, the browser wraps them as
+// they fall. Once measured, a break goes before each row's first tool after the first row, in
+// place of the separator where a group starts a row.
+const toolsBox = useTemplateRef<HTMLDivElement>('toolsBox')
+/** The tools that start a row after the first, by name. */
+const rowStarts = shallowRef<ReadonlySet<string>>(new Set())
+// A separator's width with its margins, kept from when one was drawn, since a row may start at
+// every group, leaving none to measure.
+let separatorWidth = 0
+let measuredWidth = -1
+
+function startsRow(name: string): boolean {
+  return rowStarts.value.has(name)
+}
+
+function outerWidth(element: Element): number {
+  const style = getComputedStyle(element)
+  return (
+    element.getBoundingClientRect().width +
+    (parseFloat(style.marginInlineStart) || 0) +
+    (parseFloat(style.marginInlineEnd) || 0)
+  )
+}
+
+/** Measures the tools and chooses where each row starts. */
+function balanceRows(): void {
+  const box = toolsBox.value
+  if (!box) {
+    return
+  }
+  const width = box.getBoundingClientRect().width
+  const shown = tools.value
+  const buttons = [...box.querySelectorAll(':scope > .kit-markdown-editor__tool')]
+  measuredWidth = width
+  // Nothing laid out (a hidden editor, a page with no layout), or the tools not yet drawn.
+  if (width <= 0 || buttons.length !== shown.length) {
+    return
+  }
+  for (const separator of box.querySelectorAll(':scope > .kit-markdown-editor__separator')) {
+    separatorWidth = outerWidth(separator)
+  }
+  const groupStarts = new Set<number>()
+  let at = 0
+  for (const group of groups.value) {
+    if (at > 0) {
+      groupStarts.add(at)
+    }
+    at += group.tools.length
+  }
+  const starts = toolRows({
+    width,
+    tools: buttons.map((button) => button.getBoundingClientRect().width),
+    groupStarts,
+    separator: separatorWidth,
+    gap: parseFloat(getComputedStyle(box).columnGap) || 0,
+  })
+  const names = new Set(shown.filter((_, index) => starts.includes(index)).map((tool) => tool.name))
+  const kept = rowStarts.value
+  if (names.size !== kept.size || [...names].some((name) => !kept.has(name))) {
+    rowStarts.value = names
+  }
+}
+
+// The rows are chosen again when the toolbar's width changes, a frame later, so the change they
+// make lands outside the observer's own round, and when its tools change.
+let rowWatcher: ResizeObserver | undefined
+let rowFrame = 0
+watch(
+  toolsBox,
+  (box, old) => {
+    if (old) {
+      rowWatcher?.unobserve(old)
+    }
+    if (!box || typeof ResizeObserver === 'undefined') {
+      return
+    }
+    rowWatcher ??= new ResizeObserver(([entry]) => {
+      if (entry && entry.contentRect.width !== measuredWidth) {
+        cancelAnimationFrame(rowFrame)
+        rowFrame = requestAnimationFrame(() => {
+          rowFrame = 0
+          balanceRows()
+        })
+      }
+    })
+    rowWatcher.observe(box)
+    balanceRows()
+  },
+  { flush: 'post' },
+)
+watch(() => tools.value.map((tool) => tool.name).join(' '), balanceRows, { flush: 'post' })
+
 /**
  * A tool's sign where the app gives no icon: one of the kit's drawn marks, or its letters drawn in
  * the style it applies. Either stands for an icon, which the button's name says in words.
@@ -663,6 +761,10 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  rowWatcher?.disconnect()
+  if (rowFrame) {
+    cancelAnimationFrame(rowFrame)
+  }
   engine.value?.destroy()
   engine.value = null
 })
@@ -772,10 +874,18 @@ function role(item: KitDiscordSuggestion): string | undefined {
         :aria-label="toolbarLabel"
         :aria-controls="textId"
       >
-        <div class="kit-markdown-editor__tools">
+        <div
+          ref="toolsBox"
+          class="kit-markdown-editor__tools"
+          :class="{ 'is-balanced': rowStarts.size > 0 }"
+        >
           <template v-for="(group, at) in groups" :key="group.key">
-            <ToolbarSeparator v-if="at > 0" class="kit-markdown-editor__separator" />
-            <template v-for="tool in group.tools" :key="tool.name">
+            <template v-for="(tool, nth) in group.tools" :key="tool.name">
+              <span v-if="startsRow(tool.name)" class="kit-markdown-editor__break"></span>
+              <ToolbarSeparator
+                v-else-if="at > 0 && nth === 0"
+                class="kit-markdown-editor__separator"
+              />
               <KitPopover
                 v-if="tool.name === 'link'"
                 v-model:open="linkOpen"
@@ -1078,6 +1188,18 @@ function role(item: KitDiscordSuggestion): string | undefined {
 
   .kit-markdown-editor__toolbar .kit-markdown-editor__view {
     flex: none;
+  }
+
+  /* Where the rows are chosen, each after the first starts at a break, which takes a line of its
+     own as high as the gap between two rows; the box's own gap between rows goes, or a break's
+     line would add a second. */
+  .kit-markdown-editor__tools.is-balanced {
+    row-gap: 0;
+  }
+
+  .kit-markdown-editor__break {
+    flex-basis: 100%;
+    height: var(--kit-space-2xs);
   }
 
   .kit-markdown-editor__separator {

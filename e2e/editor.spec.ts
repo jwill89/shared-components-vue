@@ -5,8 +5,9 @@ import { WCAG_22_AA, axeViolations } from '@jwill89/test-a11y'
 // own entry. Markdown typed straight in takes its form, a key at a time; Markdown pasted from the
 // clipboard by a key is stored as it was written, in either dialect; the Discord dialect's
 // toolbar writes bold and underline each its own way; its suggestions open under the cursor and
-// put in the one chosen; its link popover opens from text that has the focus; its Markdown shows
-// in place and the text again, the focus following a press from the text and staying on the
+// put in the one chosen; its link popover opens from text that has the focus; every toolbar,
+// at every width, breaks its rows with no tool alone on one and no separator at a row's edge; its
+// Markdown shows in place and the text again, the focus following a press from the text and staying on the
 // toggle after a key; and the editors, a suggestion list open among them and an editor's Markdown
 // showing, pass axe in both schemes with the AAA rules on.
 
@@ -175,6 +176,63 @@ test('at a phone’s width the toolbars wrap and the page never scrolls sideways
     screen: window.innerWidth,
   }))
   expect(widths.page).toBeLessThanOrEqual(widths.screen)
+})
+
+/**
+ * What is wrong with the rows of every toolbar laid out on the page: a row holding one tool alone,
+ * or a separator at a row's start or end. A row is the tools that share a top.
+ */
+function toolbarRowFaults(): string[] {
+  const faults: string[] = []
+  const overlaps = (a: DOMRect, b: DOMRect) => a.top < b.bottom && b.top < a.bottom
+  document.querySelectorAll('.kit-markdown-editor__tools').forEach((box, which) => {
+    if (box.getBoundingClientRect().width <= 0) {
+      return
+    }
+    const rows = new Map<number, number>()
+    for (const tool of box.querySelectorAll(':scope > .kit-markdown-editor__tool')) {
+      const top = Math.round(tool.getBoundingClientRect().top)
+      rows.set(top, (rows.get(top) ?? 0) + 1)
+    }
+    if (rows.size > 1) {
+      for (const [top, count] of rows) {
+        if (count === 1) {
+          faults.push(`toolbar ${which}: one tool alone on the row at ${top}`)
+        }
+      }
+    }
+    for (const separator of box.querySelectorAll(':scope > .kit-markdown-editor__separator')) {
+      const drawn = separator.getBoundingClientRect()
+      const before = separator.previousElementSibling?.getBoundingClientRect()
+      const after = separator.nextElementSibling?.getBoundingClientRect()
+      if (!before || !after || !overlaps(drawn, before) || !overlaps(drawn, after)) {
+        faults.push(`toolbar ${which}: a separator at a row's edge`)
+      }
+    }
+  })
+  return faults
+}
+
+test('at every width the toolbars leave no tool alone on a row and no separator at its edge', async ({
+  page,
+}) => {
+  await page.goto('/#editor')
+  await expect(editorBox(page, 'Announcement')).toBeVisible()
+  await expect(editorBox(page, 'Shelf notes')).toBeVisible()
+  // From where three tools and two separators fit in a row beside the Markdown toggle, so no tool
+  // need stand alone (narrower, two to a row, an odd group leaves one), to where every toolbar
+  // fits in one.
+  for (let width = 240; width <= 960; width += 16) {
+    await page.evaluate((wide) => {
+      for (const editor of document.querySelectorAll<HTMLElement>('.kit-markdown-editor')) {
+        editor.style.width = `${wide}px`
+        editor.style.maxWidth = 'none'
+      }
+    }, width)
+    await expect
+      .poll(() => page.evaluate(toolbarRowFaults), { message: `at ${width} pixels` })
+      .toEqual([])
+  }
 })
 
 test('an extension’s tool shows only where it applies, and a menu tool’s item goes in where the cursor was', async ({
