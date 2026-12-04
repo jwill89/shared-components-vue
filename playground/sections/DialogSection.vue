@@ -1,11 +1,13 @@
 <script setup lang="ts">
-// KitDialog as a plain panel, as a form, and wide, and one that asks a question from inside it;
+// KitDialog as a plain panel, as a form (with a date, whose parts let Escape close it), and wide,
+// and one that asks a question from inside it;
 // KitConfirmDialog asked through confirm(), and used itself to show its action running.
 import { ref } from 'vue'
 import {
   KitPagePanel,
   KitButton,
   KitConfirmDialog,
+  KitDatePicker,
   KitDialog,
   KitFormField,
   KitTextField,
@@ -17,6 +19,7 @@ import {
 const toast = useToast()
 
 const title = ref('')
+const boughtOn = ref('')
 const titleError = ref<string>()
 const saving = ref(false)
 const adding = ref(false)
@@ -35,6 +38,7 @@ async function addBook(): Promise<void> {
   adding.value = false
   lastAnswer.value = `Added “${title.value}”.`
   title.value = ''
+  boughtOn.value = ''
 }
 
 async function deleteShelf(): Promise<void> {
@@ -105,6 +109,9 @@ async function emptyBin(): Promise<void> {
         <template #trigger><KitButton variant="primary">Add a book</KitButton></template>
         <KitFormField v-slot="field" label="Title" :error="titleError" required>
           <KitTextField v-model="title" v-bind="field" autocomplete="off" />
+        </KitFormField>
+        <KitFormField v-slot="field" label="Bought on" group>
+          <KitDatePicker v-model="boughtOn" v-bind="field" />
         </KitFormField>
       </KitDialog>
 

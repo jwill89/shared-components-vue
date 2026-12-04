@@ -5,7 +5,7 @@ import KitDateRangePicker from '../components/KitDateRangePicker.vue'
 import KitFormField from '../components/KitFormField.vue'
 import type { KitFieldBinding } from '../components/KitFormField.vue'
 import { soon } from '../../shared/test/web/wait.js'
-import { axeFindings, kept, unmountKept } from './helpers'
+import { axeFindings, keyHeard, kept, unmountKept } from './helpers'
 
 afterEach(unmountKept)
 
@@ -95,6 +95,24 @@ describe('KitDateRangePicker', () => {
     expect(state).toEqual({ start: '2026-11-10', end: '2026-11-14' })
   })
 
+  it('names its calendar to a screen reader, before the month it shows', async () => {
+    const { wrapper } = range('2026-11-02', '2026-11-06')
+    await nextTick()
+    const calendar = await openCalendar(wrapper.element)
+    expect(
+      calendar.querySelector('[aria-label$=", November 2026"]')?.getAttribute('aria-label'),
+    ).toBe('Calendar, November 2026')
+    expect(calendar.querySelector('[role="heading"]')?.textContent).toBe('Calendar, November 2026')
+    unmountKept()
+
+    const named = range('2026-11-02', '2026-11-06', { calendarLabel: 'Report on' })
+    await nextTick()
+    const report = await openCalendar(named.wrapper.element)
+    expect(
+      report.querySelector('[aria-label$=", November 2026"]')?.getAttribute('aria-label'),
+    ).toBe('Report on, November 2026')
+  })
+
   it('marks a run starting before its first date as invalid, to a screen reader too', async () => {
     const { wrapper } = range('2026-11-05', '2026-11-14', { min: '2026-11-10' })
     await nextTick()
@@ -133,5 +151,14 @@ describe('KitDateRangePicker', () => {
     await nextTick()
     expect(state).toEqual({ start: '2026-11-02', end: '' })
     expect(wrapper.find('.kit-date-field__zone').exists()).toBe(false)
+  })
+
+  it('lets Escape in a part through uncancelled, so a dialog around it closes', async () => {
+    const { wrapper } = range('2026-12-01', '2026-12-09')
+    await nextTick()
+    const part = wrapper.get('.kit-date-field__part').element
+    expect(keyHeard(part, 'Escape')).toEqual([{ key: 'Escape', cancelled: false }])
+    // Every other key is still the part's own, as an arrow that moves it.
+    expect(keyHeard(part, 'ArrowUp')).toEqual([{ key: 'ArrowUp', cancelled: true }])
   })
 })

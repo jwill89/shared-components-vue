@@ -121,6 +121,40 @@ export function partText(part: Part): string {
   return part.part !== 'year' && /^\d$/.test(part.value) ? `0${part.value}` : part.value
 }
 
+/**
+ * Lets an Escape pressed in a date's or time's part through, so a dialog or popover around the
+ * field closes on it as it does from any other field. Reka's part cancels every key but Tab, and
+ * a dialog closes only on an Escape left uncancelled; the part does nothing with Escape, so the
+ * field takes it first (`@keydown.capture` on its root), keeps it from the part, and sends it on
+ * from itself, uncancelled, to whatever listens above.
+ */
+export function passEscape(event: KeyboardEvent): void {
+  const field = event.currentTarget
+  const from = event.target
+  if (
+    event.key !== 'Escape' ||
+    !(field instanceof HTMLElement) ||
+    !(from instanceof Element) ||
+    !from.closest('.kit-date-field__part')
+  ) {
+    return
+  }
+  event.stopPropagation()
+  field.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: event.key,
+      code: event.code,
+      altKey: event.altKey,
+      ctrlKey: event.ctrlKey,
+      metaKey: event.metaKey,
+      shiftKey: event.shiftKey,
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+    }),
+  )
+}
+
 /** The short name of `zone` at a moment, as the locale writes it ("GMT", "PST", "GMT+1"). */
 export function zoneName(zone: string, locale: string, at: Date): string {
   const parts = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: 'short' })

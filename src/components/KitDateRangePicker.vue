@@ -7,6 +7,8 @@
 // `max` bound the whole run. In the calendar, a first press starts the run and a second ends it.
 // It takes days only: a start and an end with their times are two KitDatePickers with `time`,
 // the end's `min` the start, since two moments side by side don't sit in one box tidily.
+// A screen reader hears the calendar as `calendarLabel` and the month shown ("Calendar, June
+// 2026"). Escape in a part closes a dialog around it (`passEscape`).
 import { computed } from 'vue'
 import type { DateRange } from 'reka-ui'
 import type { DateValue } from '@internationalized/date'
@@ -30,7 +32,7 @@ import {
   DateRangePickerTrigger,
 } from 'reka-ui'
 import KitGlyph from './KitGlyph.vue'
-import { localLocale, partAttrs, partText, readDay, writeDay } from './dates'
+import { localLocale, partAttrs, partText, passEscape, readDay, writeDay } from './dates'
 
 const props = withDefaults(
   defineProps<{
@@ -53,6 +55,8 @@ const props = withDefaults(
     /** What the last day's parts are called. */
     endLabel?: string
     openLabel?: string
+    /** What a screen reader hears the calendar called, before the month it shows. */
+    calendarLabel?: string
     previousLabel?: string
     nextLabel?: string
   }>(),
@@ -69,6 +73,7 @@ const props = withDefaults(
     startLabel: 'From',
     endLabel: 'To',
     openLabel: 'Choose the dates',
+    calendarLabel: 'Calendar',
     previousLabel: 'Previous month',
     nextLabel: 'Next month',
   },
@@ -119,6 +124,7 @@ const ends = computed(() => [
       :class="{ 'is-invalid': invalid }"
       :aria-labelledby="labelledBy"
       :aria-describedby="describedBy"
+      @keydown.capture="passEscape"
     >
       <span class="kit-date-field__parts">
         <!-- The dash ends the first group, so it wraps with the first date, never alone. -->
@@ -161,7 +167,7 @@ const ends = computed(() => [
       :collision-padding="8"
       align="start"
     >
-      <DateRangePickerCalendar v-slot="{ weekDays, grid }">
+      <DateRangePickerCalendar v-slot="{ weekDays, grid }" :calendar-label="calendarLabel">
         <DateRangePickerHeader class="kit-calendar__header">
           <DateRangePickerPrev class="kit-calendar__step" :aria-label="previousLabel">
             <slot name="previous-icon"><KitGlyph name="previous" /></slot>

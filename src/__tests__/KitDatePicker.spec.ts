@@ -3,7 +3,7 @@ import { nextTick } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import KitDatePicker from '../components/KitDatePicker.vue'
 import { soon } from '../../shared/test/web/wait.js'
-import { axeFindings, field, unmountKept } from './helpers'
+import { axeFindings, field, keyHeard, unmountKept } from './helpers'
 
 afterEach(unmountKept)
 
@@ -63,6 +63,24 @@ describe('KitDatePicker', () => {
     day?.click()
     await flushPromises()
     expect(state.value).toBe('2026-11-24')
+  })
+
+  it('names its calendar to a screen reader, before the month it shows', async () => {
+    const { wrapper } = picker('2026-11-20')
+    await nextTick()
+    const calendar = await openCalendar(wrapper.element)
+    expect(
+      calendar.querySelector('[aria-label$=", November 2026"]')?.getAttribute('aria-label'),
+    ).toBe('Calendar, November 2026')
+    expect(calendar.querySelector('[role="heading"]')?.textContent).toBe('Calendar, November 2026')
+    unmountKept()
+
+    const named = picker('2026-11-20', { calendarLabel: 'Due back' })
+    await nextTick()
+    const due = await openCalendar(named.wrapper.element)
+    expect(due.querySelector('[aria-label$=", November 2026"]')?.getAttribute('aria-label')).toBe(
+      'Due back, November 2026',
+    )
   })
 
   it('holds its calendar to its first and last dates', async () => {
@@ -166,5 +184,14 @@ describe('KitDatePicker', () => {
     }
     // Every part filled from midnight in Tokyo, nine hours ahead of UTC, makes a moment there.
     expect(String(state.value)).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00Z$/)
+  })
+
+  it('lets Escape in a part through uncancelled, so a dialog around it closes', async () => {
+    const { wrapper } = picker('2026-11-20')
+    await nextTick()
+    const part = wrapper.get('.kit-date-field__part').element
+    expect(keyHeard(part, 'Escape')).toEqual([{ key: 'Escape', cancelled: false }])
+    // Every other key is still the part's own, as an arrow that moves it.
+    expect(keyHeard(part, 'ArrowUp')).toEqual([{ key: 'ArrowUp', cancelled: true }])
   })
 })

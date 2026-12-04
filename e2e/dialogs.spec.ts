@@ -112,6 +112,21 @@ test('a dialog holds focus, locks the page, closes on Escape and gives focus bac
   await expect(opener).toBeFocused()
 })
 
+test('a dialog closes on Escape from a date’s part, as from any other field', async ({ page }) => {
+  await page.goto('/')
+  const opener = page.getByRole('button', { name: 'Add a book' })
+  await opener.click()
+  const dialog = page.getByRole('dialog', { name: 'Add a book' })
+  const day = dialog.getByRole('group', { name: 'Bought on' }).getByRole('spinbutton').first()
+  await day.focus()
+  // An arrow is still the part's own; Escape goes on to the dialog.
+  await page.keyboard.press('ArrowUp')
+  await expect(day).not.toHaveText(/^(mm|dd)$/)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(opener).toBeFocused()
+})
+
 test('a form says what is missing, waits while it saves, and closes once saved', async ({
   page,
 }) => {

@@ -9,6 +9,21 @@ import type { KitFieldBinding } from '../components/KitFormField.vue'
 const cleanups: (() => void)[] = []
 
 /**
+ * What a listener on the window hears of a key pressed in `target`: each key that reaches it, and
+ * whether it came cancelled, as a dialog's Escape listener reads it.
+ */
+export function keyHeard(target: Element, key: string): { key: string; cancelled: boolean }[] {
+  const heard: { key: string; cancelled: boolean }[] = []
+  const listen = (event: KeyboardEvent): void => {
+    heard.push({ key: event.key, cancelled: event.defaultPrevented })
+  }
+  window.addEventListener('keydown', listen)
+  target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+  window.removeEventListener('keydown', listen)
+  return heard
+}
+
+/**
  * A control inside a KitFormField, bound to it as a page binds it (`v-bind="field"`), its model
  * kept in step as a page's v-model keeps it, attached to the document so focus and axe see it,
  * and kept for `unmountKept`. `state.value` is the model as it stands.

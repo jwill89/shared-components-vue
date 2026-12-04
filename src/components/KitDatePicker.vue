@@ -9,7 +9,8 @@
 // short name follows the parts; `min` and `max` are moments then too.
 // The calendar opens from the button at the field's end, the arrow keys move through its days,
 // and its weeks start on the locale's first day. It is drawn beside the field, as a tooltip is,
-// and its icons come from the slots.
+// and its icons come from the slots. A screen reader hears the calendar as `calendarLabel` and
+// the month shown ("Calendar, June 2026"). Escape in a part closes a dialog around it (`passEscape`).
 import { computed, useId } from 'vue'
 import type { DateValue } from '@internationalized/date'
 import {
@@ -38,6 +39,7 @@ import {
   midnight,
   partAttrs,
   partText,
+  passEscape,
   readDay,
   readMoment,
   writeDay,
@@ -68,6 +70,8 @@ const props = withDefaults(
     /** The locale the date is written and the calendar laid out in; the browser's by default. */
     locale?: string
     openLabel?: string
+    /** What a screen reader hears the calendar called, before the month it shows. */
+    calendarLabel?: string
     previousLabel?: string
     nextLabel?: string
   }>(),
@@ -85,6 +89,7 @@ const props = withDefaults(
     required: false,
     locale: undefined,
     openLabel: 'Choose a date',
+    calendarLabel: 'Calendar',
     previousLabel: 'Previous month',
     nextLabel: 'Next month',
   },
@@ -146,6 +151,7 @@ const described = computed(
       :class="{ 'is-invalid': invalid }"
       :aria-labelledby="labelledBy"
       :aria-describedby="described"
+      @keydown.capture="passEscape"
     >
       <span class="kit-date-field__parts">
         <template v-for="(segment, at) in segments" :key="`${segment.part}-${String(at)}`">
@@ -178,7 +184,7 @@ const described = computed(
       :collision-padding="8"
       align="start"
     >
-      <DatePickerCalendar v-slot="{ weekDays, grid }">
+      <DatePickerCalendar v-slot="{ weekDays, grid }" :calendar-label="calendarLabel">
         <DatePickerHeader class="kit-calendar__header">
           <DatePickerPrev class="kit-calendar__step" :aria-label="previousLabel">
             <slot name="previous-icon"><KitGlyph name="previous" /></slot>

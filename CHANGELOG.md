@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-03
+
+### Fixed
+
+- A dialog closes on Escape while the focus is in a date's or a time's part, as it does from any other field: KitDatePicker, KitDateRangePicker and KitTimeField let an Escape pressed in a part go on to the dialog around them, where Reka's part cancelled it and the dialog stayed open. Every other key is still the part's own.
+- A date's calendar is "Calendar" to a screen reader, with the month it shows, where Reka's default called it "Event Date": KitDatePicker and KitDateRangePicker name it, and `calendarLabel` names it otherwise.
+
 ## [0.19.0] - 2026-12-03
 
 ### Added
@@ -361,7 +368,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.19.1...HEAD
+[0.19.1]: https://github.com/jwill89/shared-components-vue/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/jwill89/shared-components-vue/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/jwill89/shared-components-vue/compare/v0.17.1...v0.18.0
 [0.17.1]: https://github.com/jwill89/shared-components-vue/compare/v0.17.0...v0.17.1

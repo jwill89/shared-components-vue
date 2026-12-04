@@ -3,7 +3,7 @@ import { nextTick } from 'vue'
 import { CalendarDateTime } from '@internationalized/date'
 import KitTimeField from '../components/KitTimeField.vue'
 import { readMoment, readTime, writeMoment, writeTime } from '../components/dates'
-import { axeFindings, field, unmountKept } from './helpers'
+import { axeFindings, field, keyHeard, unmountKept } from './helpers'
 
 afterEach(unmountKept)
 
@@ -120,5 +120,14 @@ describe('the kit’s date and time text', () => {
     expect(time && writeTime(time, false)).toBe('07:05')
     expect(time && writeTime(time, true)).toBe('07:05:09')
     expect(readTime('')).toBeUndefined()
+  })
+
+  it('lets Escape in a part through uncancelled, so a dialog around it closes', async () => {
+    const { wrapper } = clock('20:30')
+    await nextTick()
+    const part = wrapper.get('.kit-date-field__part').element
+    expect(keyHeard(part, 'Escape')).toEqual([{ key: 'Escape', cancelled: false }])
+    // Every other key is still the part's own, as an arrow that moves it.
+    expect(keyHeard(part, 'ArrowUp')).toEqual([{ key: 'ArrowUp', cancelled: true }])
   })
 })

@@ -4,10 +4,11 @@
 // screen reader hears each part with the caption. The model is the time as `HH:mm`, RFC 3339's
 // partial-time, or `HH:mm:ss` with `seconds`, or '' while there is none; `min` and `max` take the
 // same. It holds no date and no zone: a time on a day, in a zone, is KitDatePicker's with `time`.
+// Escape in a part closes a dialog around it (`passEscape`).
 import { computed } from 'vue'
 import type { TimeValue } from 'reka-ui'
 import { TimeFieldInput, TimeFieldRoot } from 'reka-ui'
-import { localLocale, partAttrs, partText, readTime, writeTime } from './dates'
+import { localLocale, partAttrs, partText, passEscape, readTime, writeTime } from './dates'
 
 const props = withDefaults(
   defineProps<{
@@ -73,6 +74,7 @@ const maxValue = computed(() => readTime(props.max))
     :hour-cycle="hourCycle"
     :disabled="disabled"
     :required="required"
+    @keydown.capture="passEscape"
   >
     <span class="kit-date-field__parts">
       <template v-for="(segment, at) in segments" :key="`${segment.part}-${String(at)}`">
