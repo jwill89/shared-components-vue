@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - In KitMarkdownEditor's CommonMark dialect, a task list (`- [ ] to do`, `- [x] done`) keeps its boxes. Each box shows as it is written, ahead of its item's words, and is saved unchanged. Before, a task list loaded from saved text was saved with its boxes gone and its words pushed onto a line of their own, drifting further at each save, and one pasted in vanished altogether.
+- In KitMarkdownEditor, Markdown pasted as text keeps what it was written as, in either dialect. A numbered list is read as the dialect reads any text, where its marks and task boxes went in as words and were saved escaped (`1. \*\*bold\*\* first`). A quote or a list pasted into a line outside one goes in whole, where a quoted list lost its quote, and a list pasted after words lost its first item's bullet, its words joining the line. A code span holding backticks keeps them, and a mark the text escaped (`\*not\*`) stays escaped, where both were read again as marks.
 
 ## [0.21.0] - 2026-12-04
 

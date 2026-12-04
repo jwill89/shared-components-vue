@@ -309,6 +309,57 @@ describe('pasted and copied text', () => {
     expect(tasks.write()).toBe('- [ ] to do\n- [x] done')
   })
 
+  it('reads a pasted numbered list, quoted list and code span as written, and nothing reads them again', () => {
+    const PASTED: Record<KitEditorDialect, string[]> = {
+      commonmark: [
+        '1. **bold** first\n2. [ ] task',
+        '> - quoted',
+        '`` `x` `` and \\*\\*not bold\\*\\* and \\~not\\~',
+      ],
+      discord: [
+        '1. **bold** first\n2. second',
+        '> - quoted',
+        '`` `x` `` and \\*not\\* \\_not\\_ \\||not\\|| \\~~not\\~~',
+      ],
+    }
+    for (const dialect of ['commonmark', 'discord'] as const) {
+      for (const text of PASTED[dialect]) {
+        const pasted = engine(dialect)
+        paste(pasted, text)
+        const written = pasted.write()
+        expect({ text, written }).toEqual({ text, written: text })
+        if (dialect === 'discord') {
+          expect({ text, read: oracleFlat(written) }).toEqual({
+            text,
+            read: documentFlat(pasted.editor.getJSON()),
+          })
+        }
+      }
+    }
+  })
+
+  it('puts a pasted quote or list in whole, and joins a pasted line’s words to the line', () => {
+    const into = (dialect: KitEditorDialect, start: string, at: number, text: string): string => {
+      const target = engine(dialect, start)
+      target.editor.commands.setTextSelection(at)
+      paste(target, text)
+      return target.write()
+    }
+    // Into the middle of a line, a list or a quote splits it, and a line's words join it.
+    expect(into('commonmark', 'ab', 2, '- two')).toBe('a\n\n- two\n\nb')
+    expect(into('commonmark', 'ab', 2, '**b** and\n\n> - c')).toBe('a**b** and\n\n> - c\n\nb')
+    expect(into('discord', 'ab', 2, '> - quoted')).toBe('a\n> - quoted\nb')
+    expect(into('commonmark', 'ab', 2, '---')).toBe('a\n\n---\n\nb')
+    // Into a list, a list's items join it; into a quote, a list goes in the quote.
+    expect(into('commonmark', '- one', 6, '- two\n- three')).toBe('- onetwo\n- three')
+    expect(into('discord', '> one', 5, '- two')).toBe('> one\n> - two')
+    // Over the whole text, the text pasted takes its place.
+    const all = engine('commonmark', 'old')
+    all.editor.commands.selectAll()
+    paste(all, '> - quoted')
+    expect(all.write()).toBe('> - quoted')
+  })
+
   it('takes text pasted as plain text as it is', () => {
     const pasted = engine('discord')
     pasted.editor.view.pasteText('a <@1>')

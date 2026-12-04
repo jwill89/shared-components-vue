@@ -2,7 +2,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { WCAG_22_AA, axeViolations } from '@jwill89/test-a11y'
 
 // What jsdom can't show: the Markdown editor as a browser runs it, loaded on first use from its
-// own entry. Markdown typed straight in takes its form, a key at a time; the Discord dialect's
+// own entry. Markdown typed straight in takes its form, a key at a time; Markdown pasted from the
+// clipboard by a key is stored as it was written, in either dialect; the Discord dialect's
 // toolbar writes bold and underline each its own way; its suggestions open under the cursor and
 // put in the one chosen; its link popover opens from text that has the focus; its Markdown shows
 // in place and the text again, the focus following a press from the text and staying on the
@@ -59,6 +60,35 @@ test('Markdown typed in CommonMark takes its form as it is typed', async ({ page
   await expect(box.locator('h2', { hasText: 'Hours' })).toBeVisible()
   await expect(box.locator('strong', { hasText: 'daily' })).toBeVisible()
   await expect(stored(page, 'about')).toContainText('## Hours\n\nOpen **daily**')
+})
+
+test('Markdown pasted by a key is stored as it was written, in either dialect', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/#editor')
+  // A numbered list with its marks, a quoted list, and a code span holding backticks.
+  const pastes = [
+    [
+      'About the shelf',
+      'about',
+      '1. **Bold** first\n2. [ ] task\n\n> - quoted\n\n`` `x` `` and \\*not\\*',
+    ],
+    [
+      'Announcement',
+      'announcement',
+      '1. **Bold** first\n2. second\n> - quoted\n`` `x` `` and \\*not\\*',
+    ],
+  ] as const
+  for (const [caption, which, markdown] of pastes) {
+    await editorBox(page, caption).click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.press('Enter')
+    await page.evaluate((text) => navigator.clipboard.writeText(text), markdown)
+    await page.keyboard.press('Control+V')
+    await expect(stored(page, which)).toContainText(markdown)
+  }
 })
 
 test('Discord’s toolbar writes bold with stars and underline with underscores', async ({

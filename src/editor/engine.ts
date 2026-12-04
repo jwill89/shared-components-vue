@@ -3,8 +3,9 @@
 // own (never marked's shared one, so no dialect's rules reach another editor), and the Discord
 // dialect through the kit's Discord grammar. Both write through the kit's own writer.
 //
-// Pasted text is read as the dialect's Markdown, pasted HTML through the editor's own pieces, and
-// copied text is written as the dialect's Markdown, so a copy pasted into Discord keeps its marks.
+// Pasted text is read as the dialect's Markdown and put in as it reads, with nothing reading it
+// again; pasted HTML is read through the editor's own pieces; and copied text is written as the
+// dialect's Markdown, so a copy pasted into Discord keeps its marks.
 import {
   Editor,
   Extension,
@@ -18,7 +19,14 @@ import {
 } from '@tiptap/core'
 import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
-import { Slice, type MarkType } from '@tiptap/pm/model'
+import {
+  Slice,
+  type Fragment,
+  type MarkType,
+  type Node as ProseMirrorNode,
+  type ResolvedPos,
+} from '@tiptap/pm/model'
+import { Plugin } from '@tiptap/pm/state'
 import { StarterKit, type StarterKitOptions } from '@tiptap/starter-kit'
 import { Marked, type marked } from 'marked'
 import { parseDiscord, parseInline } from '../discord/grammar'
@@ -258,6 +266,20 @@ const STARTER_KIT_PARTS = new Set([
   'underline',
 ])
 
+/**
+ * TipTap's numbered list has a paste handler of its own, which takes a pasted numbered list
+ * ahead of the dialect and keeps each item's words as they are written, marks and task boxes as
+ * words, which the writer then escapes. The kit's numbered list leaves it out, so the dialect
+ * reads a numbered list as it reads any other text.
+ */
+function leavingPaste(list: Node): Node {
+  return list.extend({
+    addProseMirrorPlugins() {
+      return (this.parent?.() ?? []).filter((plugin) => !plugin.props.handlePaste)
+    },
+  })
+}
+
 /** The StarterKit pieces each profile leaves out; an app's piece of the same name replaces one. */
 function starterKit(
   dialect: KitEditorDialect,
@@ -299,7 +321,78 @@ function starterKit(
       ;(options as Record<string, unknown>)[name] = false
     }
   }
-  return StarterKit.configure(options)
+  return StarterKit.configure(options).extend({
+    addExtensions() {
+      return (this.parent?.() ?? []).map((part) =>
+        part.name === 'orderedList' && part instanceof Node ? leavingPaste(part) : part,
+      )
+    },
+  })
+}
+
+/**
+ * How far a pasted slice opens at one end, against the place it lands: through the line at that
+ * end, whose words join the line pasted into, and through each wrapper above that line only
+ * where the place stands in the same (an item in a list). A wrapper the place lacks, such as a
+ * quote round a list, closes that end, so the wrapper arrives whole; left open, ProseMirror
+ * takes it for the place's own and drops it.
+ */
+function openDepth(content: Fragment, $at: ResolvedPos, end: 'firstChild' | 'lastChild'): number {
+  const spine: ProseMirrorNode[] = []
+  for (let node = content[end]; node; node = node.isTextblock ? null : node[end]) {
+    spine.push(node)
+  }
+  if (!spine.at(-1)?.isTextblock || !$at.parent.isTextblock) {
+    return 0
+  }
+  const wrappers = spine.length - 1
+  for (let up = 1; up <= wrappers; up++) {
+    if ($at.depth - up < 1 || spine[wrappers - up]?.type !== $at.node($at.depth - up).type) {
+      return 0
+    }
+  }
+  return spine.length
+}
+
+/**
+ * Puts text the dialect has read where it was pasted, as ProseMirror would, but marked as no
+ * paste event: TipTap's paste rules read each paste event's text again as Markdown of their own,
+ * and take a code span's backticks, or marks the text escaped, for marks. It is the last piece a
+ * paste reaches, so an app's own pieces, and a link pasted over words, still take theirs first.
+ *
+ * @param taken - What the dialect read from the text being pasted, or null where it read none.
+ */
+function PastedText(taken: () => Fragment | null): AnyExtension {
+  return Extension.create({
+    name: 'kitPastedText',
+    // TipTap reads a priority of 0 as its default, 100.
+    priority: 1,
+    addProseMirrorPlugins: () => [
+      new Plugin({
+        props: {
+          handlePaste: (view, _event, slice) => {
+            const read = taken()
+            if (!read?.eq(slice.content)) {
+              return false
+            }
+            const { $from, $to } = view.state.selection
+            const placed = new Slice(
+              read,
+              openDepth(read, $from, 'firstChild'),
+              openDepth(read, $to, 'lastChild'),
+            )
+            const whole =
+              placed.openStart || placed.openEnd || read.childCount > 1 ? null : read.firstChild
+            const tr = whole
+              ? view.state.tr.replaceSelectionWith(whole, false)
+              : view.state.tr.replaceSelection(placed)
+            view.dispatch(tr.scrollIntoView().setMeta('paste', true))
+            return true
+          },
+        },
+      }),
+    ],
+  })
 }
 
 function extensionsFor(options: EngineOptions, views: Set<() => void>): Extensions {
@@ -399,7 +492,14 @@ export function createEngine(options: EngineOptions): Engine {
       fallback: (node, parent, index) => markdown().renderNodeToMarkdown(node, parent, index),
     })
 
-  const extensions = extensionsFor(options, views)
+  /** What the dialect read from the text being pasted, until PastedText takes it. */
+  let pasted: Fragment | null = null
+  const taken = (): Fragment | null => {
+    const was = pasted
+    pasted = null
+    return was
+  }
+  const extensions = [...extensionsFor(options, views), PastedText(taken)]
   // In Discord, every piece's own typing and pasting rules but bold's, whose `__` is underline.
   const rules =
     dialect === 'discord'
@@ -420,7 +520,9 @@ export function createEngine(options: EngineOptions): Engine {
       attributes: () => ({ class: 'kit-markdown-editor__text', ...options.attributes() }),
       clipboardTextParser: (text, _context, plain, view) => {
         const doc = plain ? plainLines(text) : parse(text)
-        return Slice.maxOpen(view.state.schema.nodeFromJSON(doc).content)
+        const content = view.state.schema.nodeFromJSON(doc).content
+        pasted = plain ? null : content
+        return Slice.maxOpen(content)
       },
       clipboardTextSerializer: (slice) =>
         write({ type: 'doc', content: slice.content.toJSON() as JSONContent[] }),
