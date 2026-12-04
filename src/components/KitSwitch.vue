@@ -70,10 +70,15 @@ const model = defineModel<boolean>({ required: true })
     transition: background-color var(--kit-duration-quick) ease;
   }
 
-  /* A 44 px touch target around the drawn track. */
+  /* A 44 px touch target around the drawn track, 0.25rem past either end, sized by itself as a
+     checkbox's is. */
   .kit-switch__track::after {
     position: absolute;
-    inset: -0.5rem -0.25rem;
+    top: 50%;
+    left: 50%;
+    width: calc(3.25rem + 0.5rem);
+    height: var(--kit-control-height);
+    translate: -50% -50%;
     content: '';
   }
 

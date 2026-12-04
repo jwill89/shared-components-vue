@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-04
+
+### Added
+
+- KitRating, a rating in stars, in a `group` KitFormField: a radio group, "No rating" first and then a star a step up to `max` (5 by default), its value the stars given and 0 for none. Each star is pressed over 44 px and named in words for a screen reader (`starLabel`, "3 stars"), the group is one stop for Tab and the arrow keys choose, and the stars up to the one chosen are filled in the accent and the rest outlined in the controls' border color, so a rating never rests on color alone. No new color token. An app's own star goes in the `star` slot.
+- KitGlyph draws a star, filled (`star`) or outlined (`star-outline`).
+
+### Fixed
+
+- A checkbox's box, a radio answer's ring and a switch's track are pressed over the full 44 px round them, as they were meant to be: the press area was measured from inside the control's border, so it fell 2 px short, and 4 px round a chosen radio's thicker ring. In a column of checkboxes or radio answers the press areas now meet, where a 2 px line between two rows reached neither.
+
 ## [0.20.0] - 2026-12-03
 
 ### Added
@@ -378,7 +389,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/jwill89/shared-components-vue/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/jwill89/shared-components-vue/compare/v0.19.1...v0.20.0
 [0.19.1]: https://github.com/jwill89/shared-components-vue/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/jwill89/shared-components-vue/compare/v0.18.0...v0.19.0

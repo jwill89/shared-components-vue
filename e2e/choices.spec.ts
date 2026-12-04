@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
 import { WCAG_22_AA } from '@jwill89/test-a11y'
 import { contrastRatio, parseComputedColor } from '../src/tokens/contrast'
+import { reachesAround } from './reach'
 
 // What jsdom can't show: the choice controls as a person uses them, by keyboard, with their
 // lists drawn over the page where axe can reach them.
@@ -103,6 +104,8 @@ test('a switch flips by Space and by its label, and says its state', async ({ pa
   await page.goto('/')
   const covers = page.getByRole('switch', { name: 'Show covers' })
   await expect(covers).toBeChecked()
+  // Pressed over 44 px high and a little past either end, though its track is drawn smaller.
+  expect(await reachesAround(covers, 60, 44)).toBe(true)
   await covers.focus()
   await page.keyboard.press('Space')
   await expect(covers).not.toBeChecked()

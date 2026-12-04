@@ -1,7 +1,8 @@
 /*
  * The layout KitCheckboxGroup and KitRadioGroup share: their boxes in a column, or side by side
  * as many to a line as fit when `inline`, and each heading's run apart from the next, its
- * heading in the muted color over it.
+ * heading in the muted color over it. Then the radio answer KitRadioGroup draws, and KitRating
+ * for its "No rating".
  */
 @layer kit {
   .kit-choice-group {
@@ -26,5 +27,100 @@
     color: var(--kit-text-muted);
     font-size: var(--kit-text-size-sm);
     font-weight: var(--kit-font-weight-strong);
+  }
+
+  /*
+   * An answer is laid out as a KitCheckbox is: the ring by the first line of its words, the row
+   * never shorter than a touch target, a 44 px press area round the ring. Chosen, the ring takes
+   * the accent and a dot of it, which sits on the raised surface the ring is filled with.
+   */
+
+  .kit-radio {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    column-gap: var(--kit-space-xs);
+    min-height: var(--kit-control-height);
+    line-height: var(--kit-line-height-prose);
+  }
+
+  .kit-radio__ring {
+    position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+
+    /* Centered on the first line of its words: its font, and so its line, is theirs. */
+    margin-block-start: calc((1lh - 1.25rem) / 2);
+    padding: 0;
+    border: var(--kit-control-border-width) solid var(--kit-control-border);
+    border-radius: var(--kit-radius-full);
+    background: var(--kit-surface-raised);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  /* A 44 px press area around the drawn ring, sized by itself as a checkbox's is, since a chosen
+     ring's border is thicker. */
+  .kit-radio__ring::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--kit-control-height);
+    height: var(--kit-control-height);
+    translate: -50% -50%;
+    content: '';
+  }
+
+  .kit-radio__ring:focus-visible {
+    outline: var(--kit-focus-ring-width) solid var(--kit-focus-ring);
+    outline-offset: var(--kit-focus-ring-offset);
+  }
+
+  .kit-radio__ring[data-state='checked'] {
+    border: 2px solid var(--kit-accent);
+  }
+
+  .kit-radio__ring:disabled {
+    cursor: not-allowed;
+  }
+
+  .kit-choice-group[aria-invalid='true'] .kit-radio__ring,
+  .kit-rating[aria-invalid='true'] .kit-radio__ring {
+    border-color: var(--kit-danger);
+    box-shadow: 0 0 0 1px var(--kit-danger);
+  }
+
+  .kit-radio__dot {
+    display: block;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: var(--kit-radius-full);
+    background: var(--kit-accent);
+  }
+
+  .kit-radio__label {
+    grid-column: 2;
+    cursor: pointer;
+  }
+
+  .kit-radio.is-disabled {
+    opacity: 0.6;
+  }
+
+  .kit-radio.is-disabled .kit-radio__label {
+    cursor: not-allowed;
+  }
+
+  .kit-radio__hint {
+    grid-column: 2;
+    max-width: var(--kit-measure-prose);
+    margin: 0;
+    color: var(--kit-text-muted);
+    font-size: var(--kit-text-size-sm);
   }
 }

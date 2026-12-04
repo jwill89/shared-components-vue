@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import { WCAG_22_AA, axeViolations } from '@jwill89/test-a11y'
+import { reachesAround } from './reach'
 
 // What jsdom can't show of the third wave's pieces: the boxes, rings and slider as a keyboard and
 // a pointer work them, each control's press area, a text box's ring drawn round its places, a
@@ -56,13 +57,19 @@ test('a box ticks by a click on its words and by Space, each with a 44 px row', 
     .locator('.kit-checkbox')
     .evaluateAll((all) => all.map((row) => row.getBoundingClientRect().height))
   expect(Math.min(...rows)).toBeGreaterThanOrEqual(44)
-  // The box's press area reaches 44 px round it, though the box is drawn smaller.
-  const area = await box.evaluate((element) => {
-    const after = getComputedStyle(element, '::after')
-    const drawn = element.getBoundingClientRect()
-    return drawn.height - 2 * parseFloat(after.top)
+  // A box is pressed over 44 px round it, though it is drawn smaller. In a group the rows are
+  // 44 px apart, so the boxes' areas meet: a press on the line between two rows lands on a box.
+  const alone = section.getByRole('checkbox', { name: 'Every format' })
+  expect(await reachesAround(alone, 44)).toBe(true)
+  const between = await box.evaluate((element) => {
+    element.scrollIntoView({ block: 'center' })
+    const center = element.getBoundingClientRect()
+    const row = element.closest('.kit-checkbox')?.getBoundingClientRect()
+    return document
+      .elementFromPoint(center.x + center.width / 2, row?.bottom ?? 0)
+      ?.getAttribute('role')
   })
-  expect(area).toBeGreaterThanOrEqual(44)
+  expect(between).toBe('checkbox')
 })
 
 test('radio answers are one stop for Tab, and the arrow keys move and choose', async ({ page }) => {
@@ -76,12 +83,60 @@ test('radio answers are one stop for Tab, and the arrow keys move and choose', a
   await expect(fast).toBeChecked()
   await expect(steady).not.toBeChecked()
 
+  // Each ring is pressed over 44 px round it, the chosen one, with its thicker edge, as well.
+  expect(await reachesAround(fast, 44)).toBe(true)
+  expect(await reachesAround(steady, 44)).toBe(true)
+
   // An answer's hint describes it rather than naming it.
   const worn = controls(page).getByRole('radio', { name: 'Worn' })
   await expect(worn).toHaveAccessibleName('Worn')
   await expect(worn).toHaveAccessibleDescription(
     'Read and loved: a creased spine, a dog-ear or two.',
   )
+})
+
+test('a rating is one stop for Tab, its stars each pressed over 44 px, chosen by arrow or press', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const rating = controls(page).getByRole('radiogroup', { name: 'Your rating' })
+  const radio = (name: string) => rating.getByRole('radio', { name, exact: true })
+  const lit = rating.locator('.kit-rating__star.is-lit')
+  await expect(radio('3 stars')).toBeChecked()
+  await expect(lit).toHaveCount(3)
+
+  // One stop for Tab, on the answer chosen.
+  await radio('3 stars').focus()
+  await page.keyboard.press('Tab')
+  await expect(rating.locator(':focus')).toHaveCount(0)
+  await page.keyboard.press('Shift+Tab')
+  await expect(radio('3 stars')).toBeFocused()
+
+  // The arrow keys move and choose, down to no rating at all.
+  await page.keyboard.press('ArrowRight')
+  await expect(radio('4 stars')).toBeChecked()
+  await expect(lit).toHaveCount(4)
+  for (let press = 0; press < 4; press++) {
+    await page.keyboard.press('ArrowLeft')
+  }
+  await expect(radio('No rating')).toBeFocused()
+  await expect(radio('No rating')).toBeChecked()
+  await expect(lit).toHaveCount(0)
+
+  // A star is pressed anywhere over its 44 px, though it is drawn smaller.
+  const sizes = await rating
+    .locator('.kit-rating__star')
+    .evaluateAll((stars) => stars.map((star) => star.getBoundingClientRect()))
+  expect(Math.min(...sizes.map((box) => Math.min(box.width, box.height)))).toBeGreaterThanOrEqual(
+    44,
+  )
+  await radio('5 stars').click({ position: { x: 3, y: 3 } })
+  await expect(radio('5 stars')).toBeChecked()
+  await expect(lit).toHaveCount(5)
+  // So is No rating's ring, chosen or not.
+  expect(await reachesAround(radio('No rating'), 44)).toBe(true)
+  const unrated = controls(page).getByRole('radiogroup', { name: 'Rate the binding' })
+  expect(await reachesAround(unrated.getByRole('radio', { name: 'No rating' }), 44)).toBe(true)
 })
 
 test('the slider moves by key, saying its value in words as it shows it', async ({ page }) => {

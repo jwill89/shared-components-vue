@@ -4,8 +4,9 @@
 // plus to add, arrows to the previous and the next, three dots for a menu of more, a calendar that
 // opens a date's, a column's sort: either way, up, or down; and for the Markdown editor's tools,
 // a link, a clock, a bulleted and a numbered list, and a quote; a dash in a box partly ticked, two
-// sheets for a copy, an eye that shows what a password box hides, a grip a row is moved by, and
-// an arrow out of a box for a link that opens elsewhere.
+// sheets for a copy, an eye that shows what a password box hides, a grip a row is moved by, an
+// arrow out of a box for a link that opens elsewhere, and a star, filled or only outlined, for a
+// rating.
 // Each takes the size and color of the text around it, and is hidden from screen readers, since
 // the control it sits in names what it does.
 export type KitGlyphName =
@@ -30,6 +31,8 @@ export type KitGlyphName =
   | 'eye'
   | 'grip'
   | 'external'
+  | 'star'
+  | 'star-outline'
 
 defineProps<{
   name: KitGlyphName
@@ -65,6 +68,11 @@ const shapes: Record<KitGlyphName, string> = {
   // A box open at its corner, and an arrow leaving through it.
   external: 'M2 3.5h5V5H3.5v7.5H11V9h1.5v5H2zM9 2h5v5h-1.5V4.6L8 9.1 6.9 8l4.5-4.5H9z',
   // Two columns of three dots, the mark of a thing that is picked up and moved.
+  // A five-pointed star, its inner points two fifths of the way out.
+  star: 'M8 1.05 9.79 6.19 15.23 6.3 10.89 9.59 12.47 14.8 8 11.69 3.53 14.8 5.11 9.59 .77 6.3 6.21 6.19z',
+  // The same star with a smaller one cut out of it, leaving an edge of even width.
+  'star-outline':
+    'M8 1.05 9.79 6.19 15.23 6.3 10.89 9.59 12.47 14.8 8 11.69 3.53 14.8 5.11 9.59 .77 6.3 6.21 6.19zM7.18 7.52 4.68 7.57 6.67 9.08 5.95 11.47 8 10.05 10.05 11.47 9.33 9.08 11.32 7.57 8.82 7.52 8 5.16z',
   grip: 'M5.5 1.75a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM5.5 6.75a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM5.5 11.75a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM10.5 1.75a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM10.5 6.75a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM10.5 11.75a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z',
 }
 

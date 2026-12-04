@@ -133,10 +133,15 @@ function describedByAll(): string | undefined {
     cursor: pointer;
   }
 
-  /* A 44 px press area around the drawn box. */
+  /* A 44 px press area around the drawn box, sized by itself: an inset would be measured from
+     inside the box's border, and fall short by twice its width. */
   .kit-checkbox__box::after {
     position: absolute;
-    inset: calc((1.25rem - var(--kit-control-height)) / 2);
+    top: 50%;
+    left: 50%;
+    width: var(--kit-control-height);
+    height: var(--kit-control-height);
+    translate: -50% -50%;
     content: '';
   }
 

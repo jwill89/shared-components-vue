@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // The third wave's controls, each in its states: a box to tick alone and in groups, radio
-// buttons with hints, a slider, files to send, a text box with words and a button joined to it,
-// a password to reveal, a box that grows with its text, toggles, and a button that copies; and
-// what the kit's own controls gained with them: options under headings in a select, a combobox
-// whose search the page runs and one with a most to choose, several chosen at once, a color that
-// may be see-through, and buttons small, large and leading to a page.
+// buttons with hints, a rating in stars, a slider, files to send, a text box with words and a
+// button joined to it, a password to reveal, a box that grows with its text, toggles, and a
+// button that copies; and what the kit's own controls gained with them: options under headings
+// in a select, a combobox whose search the page runs and one with a most to choose, several
+// chosen at once, a color that may be see-through, and buttons small, large and leading to a page.
 import { ref } from 'vue'
 import {
   KitButton,
@@ -18,6 +18,7 @@ import {
   KitIconButton,
   KitPagePanel,
   KitRadioGroup,
+  KitRating,
   KitSegmentedControl,
   KitSelect,
   KitSlider,
@@ -59,6 +60,8 @@ const conditions: KitChoiceOption<string>[] = [
 ]
 const condition = ref<string | null>(null)
 const pace = ref<string | null>('steady')
+const stars = ref(3)
+const unrated = ref(0)
 
 const textSize = ref(1.2)
 const percent = (value: number): string => `${String(Math.round(value * 100))}%`
@@ -196,6 +199,16 @@ const highlight = ref('#5865f2cc')
             { value: 'fast', label: 'Fast' },
           ]"
         />
+      </KitFormField>
+    </div>
+
+    <h3>KitRating</h3>
+    <div class="control-grid">
+      <KitFormField v-slot="field" label="Your rating" group>
+        <KitRating v-model="stars" v-bind="field" />
+      </KitFormField>
+      <KitFormField v-slot="field" label="Rate the binding" group error="Give it a rating.">
+        <KitRating v-model="unrated" v-bind="field" />
       </KitFormField>
     </div>
 

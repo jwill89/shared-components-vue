@@ -12,6 +12,7 @@
 import { computed, useId } from 'vue'
 import { RadioGroupIndicator, RadioGroupItem, RadioGroupRoot } from 'reka-ui'
 import { byHeading } from './options'
+import { afterArrow } from './radios'
 import type { KitChoiceOption } from './options'
 
 const props = withDefaults(
@@ -48,22 +49,17 @@ function answerId(option: KitChoiceOption<T>): string {
   return `${groupId.value}-${String(props.options.indexOf(option))}`
 }
 
-// Reka chooses the answer an arrow key moves to only while the key is still down as focus lands,
-// which a key pressed and let go at once, by an on-screen keyboard or a switch, is not. So the
-// group chooses the answer focus has reached itself, once the key has moved it.
-const ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
-
+// After an arrow key, the answer focus reached is chosen by the group itself (`afterArrow`).
 function arrowed(event: KeyboardEvent): void {
-  if (!ARROWS.has(event.key) || props.disabled) {
+  if (props.disabled) {
     return
   }
-  setTimeout(() => {
-    const focused = document.activeElement
-    const option = props.options.find((candidate) => answerId(candidate) === focused?.id)
+  afterArrow(event, (focused) => {
+    const option = props.options.find((candidate) => answerId(candidate) === focused)
     if (option && !option.disabled) {
       model.value = option.value
     }
-  }, 0)
+  })
 }
 
 /** Takes an answer Reka hands back only when it is one of the options. */
@@ -134,94 +130,3 @@ function choose(value: unknown): void {
     </div>
   </RadioGroupRoot>
 </template>
-
-<style scoped>
-/*
- * An answer is laid out as a KitCheckbox is: the ring by the first line of its words, the row
- * never shorter than a touch target, a 44 px press area round the ring. Chosen, the ring takes
- * the accent and a dot of it, which sits on the raised surface the ring is filled with.
- */
-@layer kit {
-  .kit-radio {
-    box-sizing: border-box;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-content: center;
-    column-gap: var(--kit-space-xs);
-    min-height: var(--kit-control-height);
-    line-height: var(--kit-line-height-prose);
-  }
-
-  .kit-radio__ring {
-    position: relative;
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.25rem;
-    height: 1.25rem;
-
-    /* Centered on the first line of its words: its font, and so its line, is theirs. */
-    margin-block-start: calc((1lh - 1.25rem) / 2);
-    padding: 0;
-    border: var(--kit-control-border-width) solid var(--kit-control-border);
-    border-radius: var(--kit-radius-full);
-    background: var(--kit-surface-raised);
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .kit-radio__ring::after {
-    position: absolute;
-    inset: calc((1.25rem - var(--kit-control-height)) / 2);
-    content: '';
-  }
-
-  .kit-radio__ring:focus-visible {
-    outline: var(--kit-focus-ring-width) solid var(--kit-focus-ring);
-    outline-offset: var(--kit-focus-ring-offset);
-  }
-
-  .kit-radio__ring[data-state='checked'] {
-    border: 2px solid var(--kit-accent);
-  }
-
-  .kit-radio__ring:disabled {
-    cursor: not-allowed;
-  }
-
-  .kit-choice-group[aria-invalid='true'] .kit-radio__ring {
-    border-color: var(--kit-danger);
-    box-shadow: 0 0 0 1px var(--kit-danger);
-  }
-
-  .kit-radio__dot {
-    display: block;
-    width: 0.625rem;
-    height: 0.625rem;
-    border-radius: var(--kit-radius-full);
-    background: var(--kit-accent);
-  }
-
-  .kit-radio__label {
-    grid-column: 2;
-    cursor: pointer;
-  }
-
-  .kit-radio.is-disabled {
-    opacity: 0.6;
-  }
-
-  .kit-radio.is-disabled .kit-radio__label {
-    cursor: not-allowed;
-  }
-
-  .kit-radio__hint {
-    grid-column: 2;
-    max-width: var(--kit-measure-prose);
-    margin: 0;
-    color: var(--kit-text-muted);
-    font-size: var(--kit-text-size-sm);
-  }
-}
-</style>

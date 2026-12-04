@@ -231,6 +231,14 @@ A lone `KitCheckbox` is a field of its own: its words are its label, and it take
 </KitFormField>
 ```
 
+A rating in stars is a `KitRating`, in a `group` field: its value is the stars given, 0 for none, up to `max` (5). It is a radio group, "No rating" first (`none-label`) and then a star a step, each pressed over 44 px and named in words for a screen reader (`star-label`, "3 stars"); the stars up to the one chosen are filled in the accent and the rest outlined, and an app's own star goes in the `star` slot, told whether it is `lit`:
+
+```vue
+<KitFormField v-slot="field" label="Rating" group>
+  <KitRating v-model="rating" v-bind="field" />
+</KitFormField>
+```
+
 `KitFileField` sends files, in a `group` field: a button opens the device's picker, or with `drop` a wide zone takes dropped files as well. It says under the button what it takes, refuses in words a file of a kind it doesn't take (`accept`, each kind with its name), one over `max-size`, or more than `max-files`, and lists each file with a Remove button that names it, and with `previews`, the picture, read into a `data:` address. The server checks every file again:
 
 ```vue
