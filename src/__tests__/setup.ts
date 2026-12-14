@@ -36,13 +36,13 @@ if (typeof Element !== 'undefined') {
   }
   // axe asks for a canvas while it looks at icons, and jsdom has none to give.
   Object.assign(HTMLCanvasElement.prototype, { getContext: () => null })
-  if (!('hasPointerCapture' in Element.prototype)) {
-    Object.assign(Element.prototype, {
-      hasPointerCapture: () => false,
-      setPointerCapture: () => undefined,
-      releasePointerCapture: () => undefined,
-    })
-  }
+  // jsdom 31.3 captures a pointer as a browser does, only while it is pressed, and throws for any
+  // other. The pointer events a spec sends press none, so these stand in for jsdom's own too.
+  Object.assign(Element.prototype, {
+    hasPointerCapture: () => false,
+    setPointerCapture: () => undefined,
+    releasePointerCapture: () => undefined,
+  })
   // A row held near a frame's edge scrolls it, and jsdom lays nothing out to scroll.
   if (!('scrollBy' in Element.prototype)) {
     Object.assign(Element.prototype, { scrollBy: () => undefined })

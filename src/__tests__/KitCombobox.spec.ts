@@ -139,15 +139,18 @@ describe('KitCombobox', () => {
     expect(option('Fantasy').querySelector('i')?.textContent).toBe('Fantasy')
   })
   it('hands the search to the app, shows what it gives back, and keeps a choice’s words', async () => {
+    const searches: string[] = []
     // The app's own props, which it changes as its search answers.
     const app = reactive({
       options: genres.slice(0, 1),
       multiple: true,
       search: true,
       loading: true,
+      onSearch: (text: string) => {
+        searches.push(text)
+      },
     })
     const { wrapper, state } = field(KitCombobox, ['fantasy'], { label: 'Genres' }, app)
-    const combobox = wrapper.findComponent(KitCombobox)
     const input = wrapper.get('input')
     await input.trigger('click')
     await flushPromises()
@@ -155,7 +158,7 @@ describe('KitCombobox', () => {
       document.querySelector('.kit-option-list__empty[role="status"]')?.textContent.trim(),
     ).toBe('Searching…')
     await input.setValue('his')
-    expect(combobox.emitted('search')?.at(-1)).toEqual(['his'])
+    expect(searches.at(-1)).toBe('his')
     // The app hands back its results, which the list shows as they are, unfiltered.
     app.options = genres.slice(1, 3)
     app.loading = false
