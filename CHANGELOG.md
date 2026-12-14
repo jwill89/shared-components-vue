@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.23.1] - 2026-12-14
+
+### Changed
+
+- KitDatePicker and KitDateRangePicker hand `calendarLabel` to Reka's calendar in a way that passes vue-tsc's `checkUnknownProps`. Nothing an app gives them or gets from them is different.
+
 ## [0.23.0] - 2026-12-13
 
 ### Added
@@ -417,7 +423,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.23.1...HEAD
+[0.23.1]: https://github.com/jwill89/shared-components-vue/compare/v0.23.0...v0.23.1
 [0.23.0]: https://github.com/jwill89/shared-components-vue/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/jwill89/shared-components-vue/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/jwill89/shared-components-vue/compare/v0.20.0...v0.21.0

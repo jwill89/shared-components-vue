@@ -13,7 +13,8 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.build.tsbuildinfo",
     "paths": {}
   },
-  "files": ["src/index.ts", "src/tokens/contrast.ts", "src/editor/index.ts"],
-  "include": ["src/**/*.d.ts"],
+  // The entries are listed here, not under `files`, which would replace the shared settings'
+  // own: the HTML attributes a template may give any component.
+  "include": ["src/index.ts", "src/tokens/contrast.ts", "src/editor/index.ts", "src/**/*.d.ts"],
   "exclude": ["src/__tests__/**"]
 }

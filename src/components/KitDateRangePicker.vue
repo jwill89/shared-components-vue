@@ -167,7 +167,8 @@ const ends = computed(() => [
       :collision-padding="8"
       align="start"
     >
-      <DateRangePickerCalendar v-slot="{ weekDays, grid }" :calendar-label="calendarLabel">
+      <!-- Reka passes the label on to its calendar but leaves it out of this part's types. -->
+      <DateRangePickerCalendar v-slot="{ weekDays, grid }" v-bind="{ calendarLabel }">
         <DateRangePickerHeader class="kit-calendar__header">
           <DateRangePickerPrev class="kit-calendar__step" :aria-label="previousLabel">
             <slot name="previous-icon"><KitGlyph name="previous" /></slot>

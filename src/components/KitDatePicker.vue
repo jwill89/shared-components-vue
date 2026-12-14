@@ -184,7 +184,8 @@ const described = computed(
       :collision-padding="8"
       align="start"
     >
-      <DatePickerCalendar v-slot="{ weekDays, grid }" :calendar-label="calendarLabel">
+      <!-- Reka passes the label on to its calendar but leaves it out of this part's types. -->
+      <DatePickerCalendar v-slot="{ weekDays, grid }" v-bind="{ calendarLabel }">
         <DatePickerHeader class="kit-calendar__header">
           <DatePickerPrev class="kit-calendar__step" :aria-label="previousLabel">
             <slot name="previous-icon"><KitGlyph name="previous" /></slot>
