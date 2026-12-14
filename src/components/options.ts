@@ -4,10 +4,11 @@
 
 /**
  * One choice in a KitSelect, under the heading `group` when it has one. Its value can't be an
- * empty string, which the list keeps for "nothing chosen".
+ * empty string, which the list keeps for "nothing chosen". Named with the values it takes,
+ * `KitSelectOption<'day' | 'week'>`, a list of them binds to a model of those values alone.
  */
-export interface KitSelectOption {
-  value: string | number
+export interface KitSelectOption<V extends string | number = string | number> {
+  value: V
   label: string
   disabled?: boolean
   group?: string
@@ -21,7 +22,15 @@ export interface KitColorPreset {
 }
 
 /** One choice in a KitCombobox, under the heading `group` when it has one. */
-export type KitComboboxOption = KitSelectOption
+export type KitComboboxOption<V extends string | number = string | number> = KitSelectOption<V>
+
+/**
+ * What a control hands back, by whether it is given `multiple` and `clearable`: the list chosen or
+ * the one value, and null where it can be cleared. Where a page decides either as it runs, it may
+ * be both.
+ */
+export type KitChosen<V, Many extends boolean, Clear extends boolean = false> =
+  (Many extends true ? V[] : V) | (Clear extends true ? null : never)
 
 /**
  * One answer in a KitCheckboxGroup or a KitRadioGroup: its value, its words, a line under them

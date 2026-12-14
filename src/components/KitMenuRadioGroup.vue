@@ -14,10 +14,17 @@ const model = defineModel<string>({ required: true })
 defineSlots<{
   default?: () => unknown
 }>()
+
+// Reka's items may hold values of any kind; a KitMenuRadioItem's is always a string.
+function choose(value: unknown): void {
+  if (typeof value === 'string') {
+    model.value = value
+  }
+}
 </script>
 
 <template>
-  <DropdownMenuRadioGroup v-model="model" :aria-label="label">
+  <DropdownMenuRadioGroup :model-value="model" :aria-label="label" @update:model-value="choose">
     <slot />
   </DropdownMenuRadioGroup>
 </template>

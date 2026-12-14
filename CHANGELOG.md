@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-13
+
+### Added
+
+- `KitSelectOption`, `KitComboboxOption` and `KitTab` can be named with the values they take, as `KitChoiceOption` and `KitSegmentOption` can: a `KitSelectOption<'day' | 'week'>[]` binds to a model of those values alone. Named without any, each is as it was.
+- `KitChosen`, the type of what a control that takes `multiple` or `clearable` hands back, for an app's own component that wraps one.
+
+### Changed
+
+- What a control hands back to `v-model` is typed as what it really sends, so an app can turn on vue-tsc's `strictVModel`, a check that Vue's tooling for TypeScript 7.1 always makes. KitSelect, KitFileField, KitDataTable's `page-size` and KitDiscordEmbedEditor's `components` never hand back `undefined`, KitRadioGroup never `null`, and KitCheckbox always a boolean; KitTabs hands back one of its tabs' keys; and KitCombobox and KitSegmentedControl hand back a list only given `multiple`, and KitCombobox `null` only given `clearable`. KitNumberField still hands back `undefined` for an empty box, which a model typed as a number alone can't hold. Nothing changes as the page runs.
+
 ## [0.22.0] - 2026-12-04
 
 ### Added
@@ -406,7 +417,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/jwill89/shared-components-vue/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/jwill89/shared-components-vue/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/jwill89/shared-components-vue/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/jwill89/shared-components-vue/compare/v0.19.1...v0.20.0

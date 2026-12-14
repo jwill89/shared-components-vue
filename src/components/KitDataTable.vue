@@ -45,6 +45,7 @@ import {
   onMounted,
   ref,
   useId,
+  useModel,
   useSlots,
   useTemplateRef,
   watch,
@@ -86,6 +87,8 @@ const props = withDefaults(
     rowKey: string | ((row: T) => string | number)
     /** What the table holds, which names it: "Books". */
     label: string
+    /** Rows on a page; every row on one page by default. */
+    pageSize?: number
     /** The page sizes offered beside the pages, which `v-model:page-size` keeps. */
     pageSizes?: number[]
     /** What the choice of page size says. */
@@ -141,6 +144,7 @@ const props = withDefaults(
     countText?: (matching: number, total: number) => string
   }>(),
   {
+    pageSize: undefined,
     pageSizes: undefined,
     pageSizeLabel: 'Rows on a page',
     pagesAbove: false,
@@ -175,6 +179,7 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
+  'update:pageSize': [rows: number]
   /** The failed list's Try again was pressed. */
   retry: []
   /** With a server's page, the CSV button was pressed: the page fetches the rows for `exportCsv`. */
@@ -184,8 +189,10 @@ const emit = defineEmits<{
 const search = defineModel<string>('search', { default: '' })
 const sort = defineModel<KitSort | null>('sort', { default: null })
 const page = defineModel<number>('page', { default: 1 })
-/** Rows on a page; every row on one page by default. */
-const pageSize = defineModel<number | undefined>('pageSize', { default: undefined })
+const pageSize = useModel<string, typeof props, 'pageSize', number | undefined, number>(
+  props,
+  'pageSize',
+)
 const selected = defineModel<(string | number)[]>('selected', { default: () => [] })
 /** Each filtered column's choice, by its key; none, or "", is any. */
 const filters = defineModel<Record<string, string>>('filters', { default: () => ({}) })

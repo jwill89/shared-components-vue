@@ -9,7 +9,7 @@
 // answer's words chooses it. It may start with nothing chosen, until the person answers. Chosen,
 // an answer's ring holds a dot, so its state never rests on color alone. A choice of two to five
 // short options, always in view, is a KitSegmentedControl; a longer list, a KitSelect.
-import { computed, useId } from 'vue'
+import { computed, useId, useModel } from 'vue'
 import { RadioGroupIndicator, RadioGroupItem, RadioGroupRoot } from 'reka-ui'
 import { byHeading } from './options'
 import { afterArrow } from './radios'
@@ -17,6 +17,8 @@ import type { KitChoiceOption } from './options'
 
 const props = withDefaults(
   defineProps<{
+    /** The answer chosen, or null until there is one. */
+    modelValue: T | null
     options: KitChoiceOption<T>[]
     id?: string
     /** The caption's id, which names the group: from a `group` KitFormField. */
@@ -38,7 +40,10 @@ const props = withDefaults(
   },
 )
 
-const model = defineModel<T | null>({ required: true })
+// It may start at null, but once answered it always holds an answer.
+defineEmits<{ 'update:modelValue': [value: T] }>()
+
+const model = useModel<string, typeof props, 'modelValue', T | null, T>(props, 'modelValue')
 
 const madeId = useId()
 const groupId = computed(() => props.id ?? madeId)

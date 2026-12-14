@@ -7,18 +7,23 @@
 // slot, given the tab, and is hidden from screen readers, since the words name the tab.
 //
 // Tabs switch parts of one page. A row of links to other pages is navigation, not tabs.
+import { useModel } from 'vue'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import { formatCount } from '../format'
 import { filled } from './slots'
 import type { KitTab } from './tabs'
 
-defineProps<{
+const props = defineProps<{
+  /** The chosen tab's key. */
+  modelValue: string
   tabs: readonly T[]
   /** What the row of tabs is, for screen readers: "Shelf settings". */
   label: string
 }>()
 
-const model = defineModel<string>({ required: true })
+defineEmits<{ 'update:modelValue': [key: T['key']] }>()
+
+const model = useModel(props, 'modelValue')
 
 defineSlots<
   {
@@ -28,7 +33,10 @@ defineSlots<
 >()
 
 function choose(key: string | number): void {
-  model.value = String(key)
+  const tab = props.tabs.find((candidate) => candidate.key === key)
+  if (tab) {
+    model.value = tab.key
+  }
 }
 </script>
 

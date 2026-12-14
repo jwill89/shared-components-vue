@@ -9,13 +9,15 @@
 // (`'indeterminate'`), as one that stands for several is while only some of them are, shows a
 // dash, and a press ticks it whole. Ticked, the box fills and shows a check, so its state never
 // rests on color alone. Its press area is 44 px around the drawn box, and its words widen it.
-import { computed, useId } from 'vue'
+import { computed, useId, useModel } from 'vue'
 import { CheckboxIndicator, CheckboxRoot } from 'reka-ui'
 import KitGlyph from './KitGlyph.vue'
 import { filled } from './slots'
 
 const props = withDefaults(
   defineProps<{
+    /** Whether it is ticked, or `'indeterminate'` while partly so. */
+    modelValue?: boolean | 'indeterminate'
     id?: string
     /** The ids of other text that describes the box, read after its own error and hint. */
     describedBy?: string
@@ -29,6 +31,7 @@ const props = withDefaults(
     value?: string | number
   }>(),
   {
+    modelValue: false,
     id: undefined,
     describedBy: undefined,
     invalid: false,
@@ -39,7 +42,14 @@ const props = withDefaults(
   },
 )
 
-const model = defineModel<boolean | 'indeterminate'>({ default: false })
+// A page may show it partly ticked, but a press only ever ticks it or clears it, so what it hands
+// back is a boolean, which binds to a model that is one.
+defineEmits<{ 'update:modelValue': [value: boolean] }>()
+
+const model = useModel<string, typeof props, 'modelValue', boolean | 'indeterminate', boolean>(
+  props,
+  'modelValue',
+)
 
 const slots = defineSlots<{
   /** Its words, which name it. */
@@ -53,6 +63,10 @@ const boxId = computed(() => props.id ?? madeId)
 const labelId = computed(() => `${boxId.value}-label`)
 const errorId = computed(() => `${boxId.value}-error`)
 const hintId = computed(() => `${boxId.value}-hint`)
+
+function tick(value: boolean | 'indeterminate'): void {
+  model.value = value === true
+}
 
 /** Whether there is a hint to show. Read at each render, since a slot's presence isn't reactive. */
 function hasHint(): boolean {
@@ -76,13 +90,14 @@ function describedByAll(): string | undefined {
     <CheckboxRoot
       :id="boxId"
       v-slot="{ state }"
-      v-model="model"
+      :model-value="model"
       :value="value"
       :disabled="disabled"
       class="kit-checkbox__box"
       :aria-labelledby="labelId"
       :aria-describedby="describedByAll()"
       :aria-invalid="invalid || Boolean(error) || undefined"
+      @update:model-value="tick"
     >
       <CheckboxIndicator class="kit-checkbox__mark">
         <KitGlyph :name="state === 'indeterminate' ? 'dash' : 'check'" />

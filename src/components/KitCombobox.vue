@@ -1,4 +1,8 @@
-<script setup lang="ts" generic="O extends KitComboboxOption">
+<script
+  setup
+  lang="ts"
+  generic="O extends KitComboboxOption, Many extends boolean = false, Clear extends boolean = false"
+>
 // A choice from a list long enough to search, inside a KitFormField: typing narrows the list,
 // the arrow keys move through it, Enter picks. Options with a `group` sit under its heading, in
 // the order they come. With `multiple`, the model is an array and each choice shows as a chip
@@ -19,7 +23,7 @@
 // icons come from the `chevron`, `check`, `clear-icon` and `remove-icon` slots, drawn by the kit
 // when the app gives none. The list opens over the page, so its styles are the global
 // option-list ones, and the chips are drawn as KitTagInput's are, from chips.css.
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useId, useModel, useTemplateRef, watch } from 'vue'
 import {
   ComboboxAnchor,
   ComboboxContent,
@@ -36,14 +40,22 @@ import {
 } from 'reka-ui'
 import KitGlyph from './KitGlyph.vue'
 import KitIconButton from './KitIconButton.vue'
-import type { KitComboboxOption } from './options'
+import type { KitChosen, KitComboboxOption } from './options'
+
+// A boolean prop whose setting the types read too, for what the control hands back. Vue takes a
+// prop as a boolean only where its type says so, so the parameter alone wouldn't do. It is written
+// in each file that uses it (AGENTS.md, Known traps).
+type Flag<Set extends boolean> = boolean & Set
 
 const props = withDefaults(
   defineProps<{
+    /** The value chosen or null, or with `multiple` the list of them. */
+    modelValue?: O['value'] | O['value'][] | null
     options: O[]
-    multiple?: boolean
-    /** Whether "nothing" is an answer to a single choice, which a Clear button gives. */
-    clearable?: boolean
+    /** Whether several may be chosen, the model then the list of them. */
+    multiple?: Flag<Many>
+    /** Whether "nothing" is an answer to a single choice, which a Clear button gives, as null. */
+    clearable?: Flag<Clear>
     id?: string
     /** The ids of the text that describes the box: its error and hint, from KitFormField. */
     describedBy?: string
@@ -62,8 +74,7 @@ const props = withDefaults(
     max?: number
   }>(),
   {
-    multiple: false,
-    clearable: false,
+    modelValue: null,
     id: undefined,
     describedBy: undefined,
     invalid: false,
@@ -78,11 +89,18 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
+  'update:modelValue': [value: KitChosen<O['value'], Many, Clear>]
   /** What was typed, for the app's own search: with `search`. */
   search: [text: string]
 }>()
 
-const model = defineModel<O['value'] | O['value'][] | null>({ default: null })
+const model = useModel<
+  string,
+  typeof props,
+  'modelValue',
+  O['value'] | O['value'][] | null,
+  KitChosen<O['value'], Many, Clear>
+>(props, 'modelValue')
 
 defineSlots<{
   /** An option's content in the list; its label by default. */
@@ -136,7 +154,7 @@ const chosen = computed(() =>
 
 // With a most to choose, a line counts the choices, and an option not chosen can't be once the
 // most is reached.
-const limited = computed(() => props.multiple && Number.isFinite(props.max))
+const limited = computed(() => (props.multiple ? Number.isFinite(props.max) : false))
 const full = computed(() => limited.value && values.value.length >= props.max)
 const countId = `${useId()}-count`
 const describedByAll = computed(
@@ -174,8 +192,14 @@ function searched(text: string): void {
   })
 }
 
+// Reka hands back an option's value, or with `multiple` the list of them; the type checker
+// can't follow `multiple` from there to here.
+function choose(value: unknown): void {
+  model.value = value as KitChosen<O['value'], Many, Clear>
+}
+
 function remove(value: O['value']): void {
-  model.value = values.value.filter((v) => v !== value)
+  choose(values.value.filter((v) => v !== value))
 }
 </script>
 
@@ -183,13 +207,14 @@ function remove(value: O['value']): void {
   <div class="kit-combobox">
     <ComboboxRoot
       ref="root"
-      v-model="model"
       v-model:open="open"
+      :model-value="model"
       class="kit-combobox__root"
       :multiple="multiple"
       :disabled="disabled"
       :ignore-filter="search"
       open-on-click
+      @update:model-value="choose"
       @highlight="highlighted"
     >
       <ComboboxAnchor class="kit-combobox__box" :class="{ 'is-invalid': invalid }">
@@ -208,7 +233,7 @@ function remove(value: O['value']): void {
           label="Clear"
           variant="plain"
           class="kit-combobox__clear"
-          @click="model = null"
+          @click="choose(null)"
         >
           <slot name="clear-icon"><KitGlyph name="cross" /></slot>
         </KitIconButton>

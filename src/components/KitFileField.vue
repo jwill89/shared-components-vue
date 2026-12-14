@@ -25,7 +25,7 @@
 // The button's icon comes from the `choose-icon` slot, and every word it writes is the app's to
 // change (`words`, over FILE_FIELD_WORDS), so a field that takes pictures can say so.
 // The server checks every file again: these checks only save a wasted upload.
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useId, useModel, useTemplateRef, watch } from 'vue'
 import KitButton from './KitButton.vue'
 import KitSpinner from './KitSpinner.vue'
 import { FILE_FIELD_WORDS } from './files'
@@ -54,6 +54,8 @@ export interface KitSavedFile {
 
 const props = withDefaults(
   defineProps<{
+    /** The files chosen, where the app keeps them here; unbound, the field keeps none. */
+    modelValue?: File[]
     id?: string
     /** The caption's id, which names the field: from a `group` KitFormField. */
     labelledBy?: string
@@ -87,6 +89,7 @@ const props = withDefaults(
     words?: Partial<KitFileFieldWords>
   }>(),
   {
+    modelValue: undefined,
     id: undefined,
     labelledBy: undefined,
     describedBy: undefined,
@@ -108,6 +111,7 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
+  'update:modelValue': [files: File[]]
   /** Files chosen or dropped that the field took. */
   add: [files: File[]]
   /** A saved file's Remove was pressed: the app takes it out of `saved`. */
@@ -119,8 +123,10 @@ defineSlots<{
   'choose-icon'?: () => unknown
 }>()
 
-// The files chosen, where the app keeps them here; unbound, the field keeps none.
-const model = defineModel<File[]>()
+const model = useModel<string, typeof props, 'modelValue', File[] | undefined, File[]>(
+  props,
+  'modelValue',
+)
 
 const said = computed<KitFileFieldWords>(() => ({ ...FILE_FIELD_WORDS, ...props.words }))
 

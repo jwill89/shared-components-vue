@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="T extends string | number">
+<script setup lang="ts" generic="T extends string | number, Many extends boolean = false">
 // A choice of one from two to five short options, all in view at once, as a row of joined
 // buttons, inside a `group` KitFormField, whose caption names it. The arrow keys move between
 // the options and Space or Enter chooses one; it always holds a value, so choosing the chosen
@@ -9,8 +9,10 @@
 // Given `multiple`, several may be chosen at once, each pressed on and off, and the model is the
 // list chosen, in the options' order; it may be empty. Longer words, or more than five options,
 // are a KitCheckboxGroup.
+import { useModel } from 'vue'
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui'
 import { filled } from './slots'
+import type { KitChosen } from './options'
 
 /** One option: its value, and the words on its button. */
 export interface KitSegmentOption<V extends string | number = string> {
@@ -19,8 +21,15 @@ export interface KitSegmentOption<V extends string | number = string> {
   disabled?: boolean
 }
 
+// A boolean prop whose setting the types read too, for what the control hands back. Vue takes a
+// prop as a boolean only where its type says so, so the parameter alone wouldn't do. It is written
+// in each file that uses it (AGENTS.md, Known traps).
+type Flag<Set extends boolean> = boolean & Set
+
 const props = withDefaults(
   defineProps<{
+    /** The option chosen, or with `multiple` the list of them. */
+    modelValue: T | T[]
     options: KitSegmentOption<T>[]
     id?: string
     /** The caption's id, which names the group: from a `group` KitFormField. */
@@ -30,7 +39,7 @@ const props = withDefaults(
     invalid?: boolean
     disabled?: boolean
     /** Whether several may be chosen at once, the model then the list of them. */
-    multiple?: boolean
+    multiple?: Flag<Many>
   }>(),
   {
     id: undefined,
@@ -38,11 +47,15 @@ const props = withDefaults(
     describedBy: undefined,
     invalid: false,
     disabled: false,
-    multiple: false,
   },
 )
 
-const model = defineModel<T | T[]>({ required: true })
+defineEmits<{ 'update:modelValue': [value: KitChosen<T, Many>] }>()
+
+const model = useModel<string, typeof props, 'modelValue', T | T[], KitChosen<T, Many>>(
+  props,
+  'modelValue',
+)
 
 defineSlots<{
   icon?: (props: { option: KitSegmentOption<T> }) => unknown
@@ -53,13 +66,19 @@ defineSlots<{
 function choose(value: unknown): void {
   if (props.multiple) {
     const chosen = new Set(Array.isArray(value) ? value : [])
-    model.value = props.options.filter((o) => chosen.has(o.value)).map((o) => o.value)
+    hand(props.options.filter((o) => chosen.has(o.value)).map((o) => o.value))
     return
   }
   const option = props.options.find((candidate) => candidate.value === value)
   if (option) {
-    model.value = option.value
+    hand(option.value)
   }
+}
+
+// `multiple` decides both which of the two this is given and the model's type, which the type
+// checker can't follow through `choose`.
+function hand(value: unknown): void {
+  model.value = value as KitChosen<T, Many>
 }
 </script>
 

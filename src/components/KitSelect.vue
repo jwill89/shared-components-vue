@@ -7,7 +7,7 @@
 // Options with a `group` sit under its heading, in the order they come. Any other attribute, such
 // as an `aria-label` where no field's label names it, goes on the button: Reka's root draws
 // nothing to carry it.
-import { computed } from 'vue'
+import { computed, useModel } from 'vue'
 import {
   SelectContent,
   SelectGroup,
@@ -28,6 +28,8 @@ import type { KitSelectOption } from './options'
 
 const props = withDefaults(
   defineProps<{
+    /** The value chosen, or undefined while nothing is. */
+    modelValue?: O['value']
     options: O[]
     id?: string
     /** The ids of the text that describes the select: its error and hint, from KitFormField. */
@@ -38,6 +40,7 @@ const props = withDefaults(
     disabled?: boolean
   }>(),
   {
+    modelValue: undefined,
     id: undefined,
     describedBy: undefined,
     invalid: false,
@@ -46,9 +49,15 @@ const props = withDefaults(
   },
 )
 
+// It may start with nothing chosen, but a choice always hands back an option's value.
+defineEmits<{ 'update:modelValue': [value: O['value']] }>()
+
 defineOptions({ inheritAttrs: false })
 
-const model = defineModel<O['value']>()
+const model = useModel<string, typeof props, 'modelValue', O['value'] | undefined, O['value']>(
+  props,
+  'modelValue',
+)
 
 defineSlots<{
   /** The icon that shows the select opens; a drawn chevron by default. */

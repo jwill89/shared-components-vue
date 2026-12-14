@@ -23,7 +23,7 @@
 // message's link buttons too, under the embed's parts: each button's words, link and emoji, up to
 // `maxButtons`, written back five to a row as Discord lays them out. Their errors go by the same
 // places (`components[0].components[1].url`).
-import { computed, ref, useId, watch } from 'vue'
+import { computed, ref, useId, useModel, watch } from 'vue'
 import KitButton from '../components/KitButton.vue'
 import KitColorField from '../components/KitColorField.vue'
 import KitDatePicker from '../components/KitDatePicker.vue'
@@ -61,6 +61,8 @@ import type { KitDiscordSuggest } from './suggest'
 
 const props = withDefaults(
   defineProps<{
+    /** The message's rows of buttons; its Buttons part shows only where the page binds this. */
+    components?: KitDiscordActionRow[]
     /** What the page calls the embed: "Embed 1". */
     label?: string
     /** The pictures the app offers, each by its URL as Discord takes it. */
@@ -83,6 +85,7 @@ const props = withDefaults(
     maxButtons?: number
   }>(),
   {
+    components: undefined,
     maxButtons: DISCORD_BUTTON_LIMITS.perRow,
     label: 'the embed',
     pictures: () => [],
@@ -96,9 +99,16 @@ const props = withDefaults(
   },
 )
 
+defineEmits<{ 'update:components': [rows: KitDiscordActionRow[]] }>()
+
 const model = defineModel<KitDiscordEmbed>({ required: true })
-/** The message's rows of buttons; its Buttons part shows only where the page binds this. */
-const components = defineModel<KitDiscordActionRow[]>('components')
+const components = useModel<
+  string,
+  typeof props,
+  'components',
+  KitDiscordActionRow[] | undefined,
+  KitDiscordActionRow[]
+>(props, 'components')
 
 const slots = defineSlots<
   Record<`tool-${string}`, () => unknown> & {

@@ -109,6 +109,7 @@ export { default as KitTurnstileWidget } from './components/KitTurnstileWidget.v
 export type {
   KitChoiceOption,
   KitColorPreset,
+  KitChosen,
   KitComboboxOption,
   KitSelectOption,
 } from './components/options'
