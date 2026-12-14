@@ -2,22 +2,19 @@
 # build tooling, and no fix fits its dependents' ranges. Each is looked at again by its date.
 
 # minimatch 7.0.0 to 11.0.0: denial of service from a crafted glob pattern. It comes with
-# ESLint 10's plugins (@jwill89/lint-web) and editorconfig (js-beautify, through
-# @vue/test-utils), which require it below the fix, 11.0.1. Our own configs write every
-# pattern, and none of it ships.
+# editorconfig 3 (js-beautify, through @vue/test-utils), which asks for ~10.2.4, below the fix,
+# 11.0.1. editorconfig matches the patterns of .editorconfig files, and only js-beautify's
+# command line loads it, where @vue/test-utils uses js-beautify as a library. None of it ships.
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
 ignoreUntil = 2027-02-18
-reason = "Dev tooling only (ESLint through lint/web, js-beautify through @vue/test-utils); the fix, minimatch 11.0.1, is outside their ranges."
+reason = "Dev tooling only (editorconfig through js-beautify's command line, which nothing runs); the fix, minimatch 11.0.1, is outside editorconfig 3's ~10.2.4."
 
 # minimatch 7.4.0 to 11.0.7 (CVE-2026-140006, published 2026-12-01): minimatch.escape() can
-# return a pattern that matches more or less than the literal text it was given. The same two
-# bring 10.2.6: eslint-plugin-jsx-a11y-x (@jwill89/lint-web) asks for ^10.2.5 and editorconfig
-# (js-beautify, through @vue/test-utils) for ~10.2.4, below the fix, 11.0.8. The plugin never
-# calls escape(). editorconfig does, on the path of the folder it reads from, and only
-# js-beautify's command line loads it, where @vue/test-utils uses js-beautify as a library.
-# None of it ships.
+# return a pattern that matches more or less than the literal text it was given. It is the same
+# copy as above, 10.2.6, and no 10.x carries the fix, 11.0.8. editorconfig calls escape() on the
+# path of the folder it reads from, which only js-beautify's command line reaches.
 [[IgnoredVulns]]
 id = "GHSA-c859-jr93-m5j4"
 ignoreUntil = 2027-03-01
-reason = "Dev tooling only (eslint-plugin-jsx-a11y-x through lint/web, editorconfig through @vue/test-utils); the fix, minimatch 11.0.8, is outside their ranges."
+reason = "Dev tooling only (editorconfig through js-beautify's command line, which nothing runs); the fix, minimatch 11.0.8, is outside editorconfig 3's ~10.2.4."
