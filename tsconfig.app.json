@@ -12,9 +12,6 @@
       "@jwill89/shared-components-vue/editor": ["./src/editor/index.ts"]
     }
   },
-  // The template checks TypeScript 7.1's Vue tooling always makes: what a v-model hands back fits
-  // what it is bound to, and every component a template names is one it knows.
-  "vueCompilerOptions": { "strictVModel": true, "checkUnknownComponents": true },
   "include": [
     "src/**/*.ts",
     "src/**/*.d.ts",

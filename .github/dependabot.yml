@@ -24,11 +24,10 @@ updates:
       # TypeScript 7.1.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
-      # vue-tsc 3.3.14 turns a `//` in a static attribute into broken virtual code, which
-      # stops it checking the rest of that template (held at 3.3.13). Only that version: the
-      # fix comes through.
-      - dependency-name: vue-tsc
-        versions: ['3.3.14']
+      # Held on purpose: marked stays on 17 until @tiptap/markdown takes 18. It is given the
+      # parser made here, so the two have to share one copy (ueberdosis/tiptap#8836).
+      - dependency-name: marked
+        update-types: ['version-update:semver-major']
       # The lint tools (ESLint, Prettier, Stylelint and their plugins) move to a new major
       # together with the shared configs that must match, and reach here with
       # `task shared:update`. Minors and patches come here.
