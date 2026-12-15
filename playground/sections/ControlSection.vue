@@ -165,20 +165,32 @@ const keywordsFound = ref<KitComboboxOption<string>[]>([])
 const findingKeywords = ref(false)
 const searchedKeywords = ref<string[]>([])
 const unreadOnly = ref(false)
+/** The keywords that hold what was typed, less those already chosen. */
+function keywordsFor(text: string, chosen: string[]): KitComboboxOption<string>[] {
+  const leftOut = text.trimStart().startsWith('-')
+  const words = text.replace(/^\s*-/, '').trim().toLowerCase()
+  return keywordList
+    .filter((word) => words !== '' && word.includes(words))
+    .map((word) => (leftOut ? `-${word}` : word))
+    .filter((value) => !chosen.includes(value))
+    .map((value) => ({ value, label: value }))
+}
 let keywordsPending: ReturnType<typeof setTimeout> | undefined
 function findKeywords(text: string): void {
   findingKeywords.value = true
   clearTimeout(keywordsPending)
   keywordsPending = setTimeout(() => {
-    const leftOut = text.trimStart().startsWith('-')
-    const words = text.replace(/^\s*-/, '').trim().toLowerCase()
-    keywordsFound.value = keywordList
-      .filter((word) => words !== '' && word.includes(words))
-      .map((word) => (leftOut ? `-${word}` : word))
-      .filter((value) => !keywords.value.includes(value))
-      .map((value) => ({ value, label: value }))
+    keywordsFound.value = keywordsFor(text, keywords.value)
     findingKeywords.value = false
   }, 200)
+}
+
+// A picker with no search to run: each term picked is muted as it is, and unmuted as its chip is
+// removed, so the box stands alone (`no-submit`).
+const muted = ref<string[]>(['tides'])
+const mutedFound = ref<KitComboboxOption<string>[]>([])
+function findMuted(text: string): void {
+  mutedFound.value = keywordsFor(text.replace(/^\s*-/, ''), muted.value)
 }
 
 const formatsShown = ref<string[]>(['print'])
@@ -402,6 +414,21 @@ const highlight = ref('#5865f2cc')
     <p class="control-searched">
       Searched for: {{ searchedKeywords.length ? searchedKeywords.join(', ') : 'nothing yet' }}
     </p>
+    <KitFormField
+      v-slot="field"
+      class="control-muted"
+      label="Muted terms"
+      hint="Each term picked is muted at once."
+    >
+      <KitTermSearch
+        v-model="muted"
+        v-bind="field"
+        :options="mutedFound"
+        no-submit
+        placeholder="Type a term to mute"
+        @search="findMuted"
+      />
+    </KitFormField>
 
     <h3>Several at once, and a see-through color</h3>
     <div class="control-grid">
@@ -456,6 +483,11 @@ const highlight = ref('#5865f2cc')
 
 .control-searched {
   margin: var(--kit-space-xs) 0 0;
+}
+
+.control-muted {
+  max-inline-size: 32rem;
+  margin-block-start: var(--kit-space-md);
 }
 
 .control-grid {

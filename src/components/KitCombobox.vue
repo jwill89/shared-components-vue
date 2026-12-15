@@ -40,6 +40,8 @@ import {
 } from 'reka-ui'
 import KitGlyph from './KitGlyph.vue'
 import KitIconButton from './KitIconButton.vue'
+import { useHighlight } from './highlight'
+import type { HighlightRoot } from './highlight'
 import type { KitChosen, KitComboboxOption } from './options'
 
 // A boolean prop whose setting the types read too, for what the control hands back. Vue takes a
@@ -167,24 +169,17 @@ function blocked(option: O): boolean {
 
 const hasValue = computed(() => model.value !== null && !Array.isArray(model.value))
 
-// The box names the option highlighted in the open list as its active descendant. Reka's own
-// keeps naming the option it last highlighted after typing has filtered that option away or the
-// list has closed, which leaves the attribute pointing at nothing; so the box tracks the
-// highlight itself, and as the person types the first match takes the highlight.
-const root = useTemplateRef<{ highlightFirstItem?: () => void }>('root')
+// The box names the option highlighted in the open list as its active descendant, tracked by the
+// kit, since Reka's own keeps naming one that has gone and lets go of it when the pointer leaves
+// the box (`highlight.ts`); as the person types, the first match takes the highlight.
+const root = useTemplateRef<HighlightRoot>('root')
 const open = ref(false)
-const highlightedId = ref<string>()
-const activeDescendant = computed(() => (open.value ? highlightedId.value : undefined))
+const { activeDescendant, highlighted, highlightFirst, enterFirst } = useHighlight(root, open)
 
-function highlighted(payload: { ref: HTMLElement } | undefined): void {
-  highlightedId.value = payload?.ref.id
-}
-
-/** Highlights the list's first option, which Enter then picks, and lets go of one now gone. */
-function highlightFirst(): void {
-  root.value?.highlightFirstItem?.()
-  if (highlightedId.value && !document.getElementById(highlightedId.value)) {
-    highlightedId.value = undefined
+/** With `search`, Enter picks the page's first answer even before Reka has highlighted it. */
+function entered(event: KeyboardEvent): void {
+  if (props.search && (event.currentTarget as HTMLInputElement).value.trim() !== '') {
+    enterFirst(event)
   }
 }
 
@@ -245,6 +240,7 @@ function remove(value: O['value']): void {
           :aria-invalid="invalid || undefined"
           :aria-activedescendant="activeDescendant"
           @update:model-value="searched"
+          @keydown.enter.capture="entered"
         />
         <KitIconButton
           v-if="clearable && !multiple && hasValue && !disabled"

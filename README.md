@@ -9,7 +9,7 @@ The latest release, v0.23.1, has the first wave, the second and the third, the M
 Install the package a release carries, by its URL. It is already built, so nothing builds or runs on install, and the lockfile pins its hash:
 
 ```bash
-npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.25.0/jwill89-shared-components-vue-0.25.0.tgz
+npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.26.0/jwill89-shared-components-vue-0.26.0.tgz
 ```
 
 To take a later release, install its file the same way.
@@ -155,7 +155,7 @@ A control's `v-model` is typed as what it hands back, so a model typed as a page
 </KitFormField>
 ```
 
-`KitTermSearch` is a search made of terms chosen as someone types, such as an app bar's search that collects tags. Each term chosen is a chip inside the box, with its own Remove button, and the typing follows the last one. It has no list button: the list opens once something is typed, and the page does the searching, as KitCombobox's `search` does, from the `search` event, handing back `options` and saying `loading-text` while `loading`. Enter picks the first option of each answer and empties the box for the next term. Enter in an empty box emits `submit`, as the Search button joined to the box's end does, once a term is chosen, and Backspace there removes the last chip. The model is the list of the options' values, which the page reads as it likes (a leading "-" as a term left out), and a value no answer has held, one restored from the address say, shows as itself. The `chip` slot draws a chip's face, `chip-class` gives a chip a class of the page's own, and the page's own buttons go in `actions`, after Search, on the same row, which wraps on a narrow screen. It sits in a KitFormField, or takes `label` where it stands alone:
+`KitTermSearch` is a search made of terms chosen as someone types, such as an app bar's search that collects tags. Each term chosen is a chip inside the box, with its own Remove button, and the typing follows the last one. It has no list button: the list opens once something is typed, and the page does the searching, as KitCombobox's `search` does, from the `search` event, handing back `options` and saying `loading-text` while `loading`. Enter picks the first option of each answer and empties the box for the next term. Enter in an empty box emits `submit`, as the Search button joined to the box's end does, once a term is chosen, and Backspace there removes the last chip. The model is the list of the options' values, which the page reads as it likes (a leading "-" as a term left out), and a value no answer has held, one restored from the address say, shows as itself. The `chip` slot draws a chip's face, `chip-class` gives a chip a class of the page's own, and the page's own buttons go in `actions`, after Search, on the same row, which wraps on a narrow screen. Given `no-submit`, the box stands alone, with no Search button and nothing run by Enter in an empty box, for a picker whose page acts on each change to the model, such as a tag blocked as it is picked and unblocked as its chip is removed. It sits in a KitFormField, or takes `label` where no field names it:
 
 ```vue
 <KitTermSearch v-model="terms" label="Search the gallery" :options="found" :loading="searching" @search="lookUp" @submit="runSearch">

@@ -17,6 +17,10 @@
 // from the `search-icon` and `remove-icon` slots, drawn by the kit where the app gives none. It is
 // named by a KitFormField, or by `label` where it stands alone.
 //
+// Given `noSubmit`, the box stands alone, with no Search button, for a picker whose page acts on
+// each change to the model (a tag blocked as it is picked, unblocked as its chip is removed), and
+// Enter in an empty box does nothing.
+//
 // There is no list button and no list before anything is typed: an empty box offers no choice,
 // so Enter there always runs the search, never picks a term. Each chip's Remove button is drawn
 // smaller and pressed over 44 px, its chip drawn a small control's height and the rows set 44 px
@@ -39,6 +43,8 @@ import KitButton from './KitButton.vue'
 import KitGlyph from './KitGlyph.vue'
 import KitIconButton from './KitIconButton.vue'
 import type { KitComboboxOption } from './options'
+import { useHighlight } from './highlight'
+import type { HighlightRoot } from './highlight'
 import { filled } from './slots'
 
 const props = withDefaults(
@@ -60,6 +66,8 @@ const props = withDefaults(
     emptyText?: string
     /** The words of the Search button. */
     searchText?: string
+    /** Leaves the Search button out, for a picker whose page acts on each change to the model. */
+    noSubmit?: boolean
     /** A class of the page's own for a chosen term's chip. */
     chipClass?: (option: O) => string | string[] | undefined
     /** A chip's Remove button's name, given the term's words. */
@@ -79,6 +87,7 @@ const props = withDefaults(
     loadingText: 'Searching…',
     emptyText: 'Nothing matches',
     searchText: 'Search',
+    noSubmit: false,
     chipClass: undefined,
     removeText: (label: string) => `Remove ${label}`,
     addedText: (label: string) => `${label} added.`,
@@ -90,7 +99,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   /** What was typed, for the page's search. */
   search: [text: string]
-  /** Run the search: Enter in an empty box, or the Search button. */
+  /** Run the search: Enter in an empty box, or the Search button; never given `noSubmit`. */
   submit: []
 }>()
 
@@ -152,23 +161,11 @@ function opened(next: boolean): void {
   open.value = next && draft.value.trim() !== ''
 }
 
-// The box names the option highlighted in the open list as its active descendant, tracked here
-// as KitCombobox does, since Reka's own keeps naming one that has gone.
-const root = useTemplateRef<{ highlightFirstItem?: () => void }>('root')
-const highlightedId = ref<string>()
-const activeDescendant = computed(() => (open.value ? highlightedId.value : undefined))
-
-function highlighted(payload: { ref: HTMLElement } | undefined): void {
-  highlightedId.value = payload?.ref.id
-}
-
-/** Highlights the list's first option, which Enter then picks, and lets go of one now gone. */
-function highlightFirst(): void {
-  root.value?.highlightFirstItem?.()
-  if (highlightedId.value && !document.getElementById(highlightedId.value)) {
-    highlightedId.value = undefined
-  }
-}
+// The box names the option highlighted in the open list as its active descendant, tracked as
+// KitCombobox does, since Reka's own keeps naming one that has gone, and lets go of it when the
+// pointer leaves the box (`highlight.ts`).
+const root = useTemplateRef<HighlightRoot>('root')
+const { activeDescendant, highlighted, highlightFirst, enterFirst } = useHighlight(root, open)
 
 function typed(text: string): void {
   draft.value = text
@@ -221,16 +218,18 @@ function removePressed(value: O['value']): void {
 }
 
 /**
- * Enter in an empty box runs the search; with something typed, Reka picks the highlighted option.
- * It is heard before Reka's (`.capture`), which empties the box as it picks, so a pick is never
- * also read as an Enter in an empty box.
+ * Enter in an empty box runs the search, unless there is none to run (`noSubmit`); with something
+ * typed, Reka picks the highlighted option, or the box the first where Reka has none highlighted
+ * (`highlight.ts`). It is heard before Reka's (`.capture`), which empties the box as it picks, so a
+ * pick is never also read as an Enter in an empty box.
  */
 function entered(event: KeyboardEvent): void {
   if (draft.value.trim() !== '') {
+    enterFirst(event)
     return
   }
   event.preventDefault()
-  if (model.value.length > 0) {
+  if (!props.noSubmit && model.value.length > 0) {
     emit('submit')
   }
 }
@@ -258,7 +257,10 @@ function backspaced(): void {
         @update:open="opened"
         @highlight="highlighted"
       >
-        <ComboboxAnchor class="kit-term-search__box" :class="{ 'is-invalid': invalid }">
+        <ComboboxAnchor
+          class="kit-term-search__box"
+          :class="{ 'is-invalid': invalid, 'kit-term-search__box--alone': noSubmit }"
+        >
           <span
             v-for="option in chosen"
             :key="option.value"
@@ -325,6 +327,7 @@ function backspaced(): void {
         </ComboboxPortal>
       </ComboboxRoot>
       <KitButton
+        v-if="!noSubmit"
         variant="primary"
         class="kit-term-search__submit"
         :disabled="disabled || model.length === 0"
@@ -392,6 +395,12 @@ function backspaced(): void {
     border-end-start-radius: var(--kit-radius-md);
     background: var(--kit-surface-raised);
     color: var(--kit-text);
+  }
+
+  /* With no Search button to join, the box rounds its end as well. */
+  .kit-term-search__box--alone {
+    border-start-end-radius: var(--kit-radius-md);
+    border-end-end-radius: var(--kit-radius-md);
   }
 
   /* The box draws the ring for the input and its chips' buttons together. */

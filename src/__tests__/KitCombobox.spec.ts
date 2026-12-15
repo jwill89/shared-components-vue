@@ -45,6 +45,13 @@ describe('KitCombobox', () => {
     option('Seventh shelf').click()
     await flushPromises()
     expect(state.value).toBe(7)
+
+    // Enter picks the first of what the typing leaves, the list narrowed by the box itself.
+    await input.setValue('mys')
+    await flushPromises()
+    await input.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(state.value).toBe('mystery')
   })
 
   it('names as its active option only one that is still in the open list', async () => {
@@ -205,6 +212,33 @@ describe('KitCombobox', () => {
     await input.trigger('keydown', { key: 'Enter' })
     await flushPromises()
     expect(state.value).toBe('history')
+  })
+
+  it('keeps its highlight as the pointer leaves the box, and Enter picks the first without one', async () => {
+    const app = reactive({ options: genres.slice(1, 3), search: true })
+    const { wrapper, state } = field(KitCombobox, null, { label: 'Genre' }, app)
+    const input = wrapper.get('input')
+    const active = () =>
+      document.getElementById(input.attributes('aria-activedescendant') ?? '')?.textContent.trim()
+    await input.setValue('h')
+    await flushPromises()
+    expect(active()).toBe('Mystery')
+
+    // Reka lets go of its highlight as the pointer leaves its root, which holds the box, and the
+    // box gives it back.
+    const root = wrapper.get('.kit-combobox__root').element
+    root.dispatchEvent(new Event('pointerleave'))
+    await flushPromises()
+    expect(active()).toBe('Mystery')
+    expect(document.querySelector('[role="option"][data-highlighted]')?.textContent.trim()).toBe(
+      'Mystery',
+    )
+
+    // Enter between the two, with none highlighted, still picks the first.
+    root.dispatchEvent(new Event('pointerleave'))
+    void input.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(state.value).toBe('mystery')
   })
 
   it('counts its choices against its most, and holds the rest back once it is reached', async () => {

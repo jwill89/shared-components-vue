@@ -27,7 +27,7 @@ const tags = ['animal', 'anchor', 'night', 'nightfall'].map((name) => ({
  */
 function search(value: string[] = [], props: Record<string, unknown> = {}, slots = {}) {
   const page = reactive({
-    options: [] as { value: string; label: string }[],
+    options: [] as { value: string; label: string; group?: string }[],
     searches: [] as string[],
     submits: 0,
   })
@@ -118,6 +118,59 @@ describe('KitTermSearch', () => {
     expect(state.value).toEqual(['animal', 'nightfall'])
   })
 
+  it('keeps its highlight as the pointer leaves the box, so Enter still picks', async () => {
+    const { wrapper, input, state, active } = search()
+    await type(input, 'an')
+    expect(active()).toBe('animal')
+    // Reka lets go of its highlight as the pointer leaves its root, which holds the box.
+    await wrapper.get('.kit-term-search__root').trigger('pointerleave')
+    await flushPromises()
+    expect(active()).toBe('animal')
+    expect(document.querySelector('[role="option"][data-highlighted]')?.textContent.trim()).toBe(
+      'animal',
+    )
+    await press(input, 'Enter')
+    expect(state.value).toEqual(['animal'])
+  })
+
+  it('picks the list’s first option by Enter wherever Reka has none highlighted', async () => {
+    const { wrapper, input, state } = search()
+    await type(input, 'ni')
+    expect(openOptions()).toEqual(['night', 'nightfall'])
+    // Reka picks only an option it has highlighted, so Enter with the list open and none
+    // highlighted, however it comes about, would pick nothing. The pointer leaving the box lets go
+    // of the highlight at once, and the box gives it back a moment later: Enter falls between.
+    void wrapper.get('.kit-term-search__root').trigger('pointerleave')
+    void input.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(state.value).toEqual(['night'])
+    expect((input.element as HTMLInputElement).value).toBe('')
+  })
+
+  it('shows the page’s options under their groups, and adds a term chosen already only once', async () => {
+    const { input, page, state, chips, active } = search(['night'])
+    await type(input, 'ni')
+    page.options = [
+      { value: 'night', label: 'night', group: 'Time' },
+      { value: 'nightfall', label: 'nightfall', group: 'Time' },
+      { value: 'animal', label: 'animal', group: 'Living' },
+    ]
+    await flushPromises()
+    expect(
+      [...document.querySelectorAll('.kit-option-list__group-label')].map((g) =>
+        g.textContent.trim(),
+      ),
+    ).toEqual(['Time', 'Living'])
+    expect(active()).toBe('night')
+    expect(await axeFindings(document.body)).toEqual([])
+    // The page offered a term already chosen: Enter takes it, empties the box, and adds nothing.
+    await press(input, 'Enter')
+    expect(state.value).toEqual(['night'])
+    expect(chips()).toEqual(['night'])
+    expect((input.element as HTMLInputElement).value).toBe('')
+    expect(announce).not.toHaveBeenCalled()
+  })
+
   it('keeps the page’s own values, such as a term left out', async () => {
     const { input, state, chips } = search()
     await type(input, '-ni')
@@ -143,6 +196,25 @@ describe('KitTermSearch', () => {
     )
     await press(input, 'Enter')
     expect(page.submits).toBe(2)
+  })
+
+  it('stands alone given no-submit: each pick and removal is the page’s to act on', async () => {
+    const { wrapper, input, page, state, chips } = search(['anchor'], { noSubmit: true })
+    expect(wrapper.findAll('button').map((button) => button.attributes('aria-label'))).toEqual([
+      'Remove anchor',
+    ])
+    expect(wrapper.get('.kit-term-search__box').classes()).toContain('kit-term-search__box--alone')
+    // There is no search to run, so Enter in an empty box does nothing, chips or none.
+    await press(input, 'Enter')
+    expect(page.submits).toBe(0)
+    expect(state.value).toEqual(['anchor'])
+    // A pick is still Enter on the first of an answer, and changes the model alone.
+    await type(input, 'ni')
+    await press(input, 'Enter')
+    expect(state.value).toEqual(['anchor', 'night'])
+    expect(chips()).toEqual(['anchor', 'night'])
+    expect(page.submits).toBe(0)
+    expect(await axeFindings(wrapper)).toEqual([])
   })
 
   it('removes the last chip by Backspace in an empty box, and any by its own button', async () => {

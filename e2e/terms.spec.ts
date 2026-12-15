@@ -6,7 +6,8 @@ import { reachesAround } from './reach'
 
 // What jsdom can't show of KitTermSearch: the page's search answering a moment after each key,
 // picked from by keyboard, its chips' rows laid out a control's height apart with every Remove
-// button reached over 44 px, its row wrapping on a phone, and axe in both schemes.
+// button reached over 44 px, its row wrapping on a phone, and axe in both schemes; and the
+// highlight it shares with KitCombobox kept as the mouse leaves the box.
 
 const AAA = [...WCAG_22_AA, 'wcag2aaa']
 
@@ -15,10 +16,15 @@ test.use({ reducedMotion: 'reduce' })
 /** The playground's search of keywords, and the line saying what it searched for last. */
 function keywords(page: Page): { box: Locator; searched: Locator; section: Locator } {
   const section = page.locator('#controls')
+  const box = section.getByRole('combobox', { name: 'Keywords' })
   return {
-    // The search alone: the section holds other chips with Remove buttons of their own.
-    section: section.locator('.kit-term-search'),
-    box: section.getByRole('combobox', { name: 'Keywords' }),
+    // The search alone: the section holds other chips with Remove buttons of their own, and a
+    // second term search.
+    // A locator in `has` is found within the outer one, so it starts from the page, not the section.
+    section: section.locator('.kit-term-search', {
+      has: page.getByRole('combobox', { name: 'Keywords' }),
+    }),
+    box,
     searched: section.locator('.control-searched'),
   }
 }
@@ -139,3 +145,64 @@ test('on a phone a term search keeps its box and Search together, and the page n
   }))
   expect(widths.page).toBeLessThanOrEqual(widths.screen)
 })
+
+test('a term search given no-submit stands alone, its picks and removals the page’s to act on', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const controls = page.locator('#controls')
+  const box = controls.getByRole('combobox', { name: 'Muted terms' })
+  const alone = controls.locator('.kit-term-search', {
+    has: page.getByRole('combobox', { name: 'Muted terms' }),
+  })
+  const searched = controls.locator('.control-searched')
+  await expect(alone.getByRole('button')).toHaveText([''])
+  await expect(alone.getByRole('button')).toHaveAccessibleName('Remove tides')
+  // With no Search button to join, the box rounds its end as it does its start.
+  const corners = await alone.locator('.kit-term-search__box').evaluate((element) => {
+    const style = getComputedStyle(element)
+    return [style.borderStartStartRadius, style.borderStartEndRadius]
+  })
+  expect(corners[1]).toBe(corners[0])
+  expect(corners[1]).not.toBe('0px')
+
+  await box.focus()
+  await pick(page, box, 'dra', 'dragons')
+  await expect(alone.locator('.kit-term-search__chip')).toHaveText(['tides', 'dragons'])
+  // Enter in the empty box runs no search, the Keywords' or any.
+  await page.keyboard.press('Enter')
+  await expect(alone.locator('.kit-term-search__chip')).toHaveText(['tides', 'dragons'])
+  await expect(searched).toHaveText('Searched for: nothing yet')
+  await alone.getByRole('button', { name: 'Remove tides' }).click()
+  await expect(alone.locator('.kit-term-search__chip')).toHaveText(['dragons'])
+  await expect(box).toBeFocused()
+})
+
+for (const [name, typed, first] of [
+  ['Keywords', 'dy', 'dystopia'],
+  ['Books to borrow', 'dun', 'Dune'],
+] as const) {
+  test(`${name} keeps its highlight as the mouse leaves the box, and Enter picks it`, async ({
+    page,
+  }) => {
+    await page.goto('/')
+    const controls = page.locator('#controls')
+    const box = controls.getByRole('combobox', { name, exact: true })
+    // The pointer is over the box as the answer comes, then leaves it, which Reka read as leaving
+    // the list and let go of the highlight while the box went on naming it.
+    await box.click()
+    await box.pressSequentially(typed)
+    const option = page.getByRole('option', { name: first, exact: true })
+    const id = (await option.getAttribute('id')) ?? ''
+    await expect(box).toHaveAttribute('aria-activedescendant', id)
+    await page.mouse.move(0, 0)
+    await expect(option).toHaveAttribute('data-highlighted', '')
+    await expect(box).toHaveAttribute('aria-activedescendant', id)
+    await page.keyboard.press('Enter')
+    // The chip goes in the box's own field: another field shows one of the same name.
+    const field = controls.locator('.kit-form-field', {
+      has: page.getByRole('combobox', { name, exact: true }),
+    })
+    await expect(field.getByRole('button', { name: `Remove ${first}`, exact: true })).toBeVisible()
+  })
+}
