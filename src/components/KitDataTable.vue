@@ -497,6 +497,20 @@ const shows = computed<Shows>(() => {
 /** A list read again while it has rows: they stay, and a line says it is loading. */
 const reloading = computed(() => props.loading && shows.value === 'rows')
 
+/**
+ * The count over the rows, which says nothing while the list is first loading or has failed to
+ * load: "0 books" there would read as a list with nothing in it. The line itself stays, so a
+ * screen reader hears the count once the rows come.
+ */
+const counted = computed(() =>
+  shows.value === 'loading' || shows.value === 'failed'
+    ? ''
+    : props.countText(
+        fromServer.value ? rowCount.value : matching.value.length,
+        fromServer.value ? rowCount.value : props.rows.length,
+      ),
+)
+
 /** The rows on the page, in their groups: each run of rows that share a group's value. */
 const groups = computed(() => {
   if (!props.groupBy) {
@@ -882,9 +896,7 @@ function role(name: string): string | undefined {
         </KitPopover>
       </div>
       <p v-if="searchable || filterColumns.length" class="kit-data-table__count" role="status">
-        {{
-          countText(fromServer ? rowCount : matching.length, fromServer ? rowCount : rows.length)
-        }}
+        {{ counted }}
       </p>
     </div>
     <p v-if="reloading" class="kit-data-table__reloading">
@@ -1448,10 +1460,12 @@ function role(name: string): string | undefined {
     border-bottom: var(--kit-control-border-width) solid var(--kit-hairline);
   }
 
+  /* What a cell holds keeps its own width, as it has in a table's row: a chip or a code drawn as
+     a grid's item would otherwise be stretched across the card. */
   .is-stacked .kit-data-table__row > * {
     display: grid;
     grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr);
-    align-items: baseline;
+    place-items: baseline start;
     width: auto;
     padding: 0;
     border: 0;

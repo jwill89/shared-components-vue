@@ -125,15 +125,16 @@ function linkTo(to: KitCrumb['to']): Record<string, unknown> {
   }
 
   /* A crumb stands on its own, not in a sentence, so it is pressed over a control's 44 px each
-     way, a short name ("Home") too, as WCAG 2.5.5 asks; its words stay where they were drawn. */
+     way, a short name ("Home") too, as WCAG 2.5.5 asks. Its words start where its area does, so
+     the first crumb's line up with the title under them, where centered they sat inside it. */
   .kit-page-header__link {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     min-block-size: var(--kit-control-height);
     min-inline-size: var(--kit-control-height);
     color: var(--kit-accent);
-    text-align: center;
+    text-align: start;
     text-decoration: underline;
     overflow-wrap: anywhere;
   }

@@ -295,6 +295,26 @@ describe('KitDataTable, told more', () => {
     expect(await axeFindings(wrapper)).toEqual([])
   })
 
+  it('counts nothing while its list first loads or once it has failed to load', async () => {
+    const count = (props: Record<string, unknown>): string => {
+      const { wrapper } = table({
+        searchable: true,
+        countText: (n: number) => `${String(n)} shelves`,
+        ...props,
+      })
+      const line = wrapper.get('.kit-data-table__count')
+      expect(line.attributes('role')).toBe('status')
+      return line.text()
+    }
+    await nextTick()
+    expect(count({ rows: [], loading: true })).toBe('')
+    expect(count({ rows: [], error: 'The server is down for upkeep.' })).toBe('')
+    // A list read again that fails shows the failure in its rows' place, and no count of them.
+    expect(count({ error: 'The server is down for upkeep.' })).toBe('')
+    expect(count({ loading: true })).toBe('5 shelves')
+    expect(count({ rows: [] })).toBe('0 shelves')
+  })
+
   it('keeps its rows while it reads the list again, marked busy, and says it is loading', async () => {
     const { wrapper, names } = table({ loading: true })
     await nextTick()

@@ -180,17 +180,35 @@ function highlighted(payload: { ref: HTMLElement } | undefined): void {
   highlightedId.value = payload?.ref.id
 }
 
+/** Highlights the list's first option, which Enter then picks, and lets go of one now gone. */
+function highlightFirst(): void {
+  root.value?.highlightFirstItem?.()
+  if (highlightedId.value && !document.getElementById(highlightedId.value)) {
+    highlightedId.value = undefined
+  }
+}
+
 function searched(text: string): void {
   if (props.search) {
     emit('search', text)
   }
-  void nextTick(() => {
-    root.value?.highlightFirstItem?.()
-    if (highlightedId.value && !document.getElementById(highlightedId.value)) {
-      highlightedId.value = undefined
-    }
-  })
+  void nextTick(highlightFirst)
 }
+
+// The app's search answers after the typing, and Reka highlights the first option only as the
+// list goes from empty to some, so an answer that replaced another would leave none highlighted
+// and Enter would pick nothing. So each answer that brings other options highlights the first,
+// once they are drawn; the same options handed back again leave the highlight where it is.
+watch(
+  () => props.options.map((option) => option.value),
+  (values, before) => {
+    const same = values.length === before.length && values.every((v, at) => v === before[at])
+    if (props.search && open.value && !same) {
+      highlightFirst()
+    }
+  },
+  { flush: 'post' },
+)
 
 // Reka hands back an option's value, or with `multiple` the list of them; the type checker
 // can't follow `multiple` from there to here.

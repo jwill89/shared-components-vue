@@ -248,3 +248,19 @@ test('at a phone’s width each row is a card, every cell named, and the page ne
   expect(widths.page).toBeLessThanOrEqual(widths.screen)
   expect(await axeViolations(page, { tags: AAA })).toEqual([])
 })
+
+test('in a card, what a cell holds keeps its own width', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto('/')
+  const { table, root } = loans(page)
+  await expect(root).toHaveClass(/is-stacked/)
+  const cell = table.getByRole('row').nth(1).locator('[data-label="Year"]')
+  // A cell slot's chip or code, as an app draws a hash or a tag in one.
+  const drawn = await cell.evaluate((element) => {
+    const code = document.createElement('code')
+    code.textContent = element.textContent.trim()
+    element.replaceChildren(code)
+    return { code: code.getBoundingClientRect().width, cell: element.getBoundingClientRect().width }
+  })
+  expect(drawn.code).toBeLessThan(drawn.cell / 3)
+})

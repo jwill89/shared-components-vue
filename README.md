@@ -9,7 +9,7 @@ The latest release, v0.23.1, has the first wave, the second and the third, the M
 Install the package a release carries, by its URL. It is already built, so nothing builds or runs on install, and the lockfile pins its hash:
 
 ```bash
-npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.23.1/jwill89-shared-components-vue-0.23.1.tgz
+npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.24.0/jwill89-shared-components-vue-0.24.0.tgz
 ```
 
 To take a later release, install its file the same way.
@@ -560,6 +560,10 @@ Given `v-model:components`, the message's rows of buttons in Discord's shape (`K
   :names="names" :accent-color="accent" :picture="(url) => uploadsByUrl[url]"
 />
 ```
+
+### Sizes, counts and days
+
+The kit writes a file's size, a count and a day in the page's language (its `<html lang>`), and exports how, so an app's own pages write them the same way: `formatBytes(3565158)` is "3.4 MB", each unit 1,024 of the one below; `formatCount(12400)` is "12,400"; and `formatDay('2026-12-14T09:30:00Z')` is "Dec 14, 2026", in the browser's time zone, with text that isn't a date handed back as it was.
 
 ### Icons
 

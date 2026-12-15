@@ -97,6 +97,26 @@ test('a menu’s plain items line up with its label, and a choice’s words afte
   expect(choice).toBeGreaterThan(label)
 })
 
+test('a menu’s link reads as its other items, over the page’s own rule for links', async ({
+  page,
+}) => {
+  await page.goto('/')
+  // An app's base stylesheet colors and underlines its links, in the layer under the kit's.
+  await page.addStyleTag({
+    content: '@layer base { a { color: rgb(200, 0, 0); text-decoration: underline; } }',
+  })
+  await page.getByRole('button', { name: 'Record links' }).click()
+  const menu = page.getByRole('menu', { name: 'Record links' })
+  const looks = (element: Element) => {
+    const style = getComputedStyle(element)
+    return [style.color, style.textDecorationLine]
+  }
+  const words = await menu.evaluate((element) => getComputedStyle(element).color)
+  for (const name of ['Go to the record', 'The kit’s source']) {
+    expect(await menu.getByRole('menuitem', { name }).evaluate(looks)).toEqual([words, 'none'])
+  }
+})
+
 test('a field in a popover draws at the size of every other field, and a help note small', async ({
   page,
 }) => {

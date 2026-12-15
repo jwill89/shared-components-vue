@@ -49,6 +49,24 @@ test('a crumb in the page header is pressed over 44 px each way', async ({ page 
   expect(box?.width).toBeGreaterThanOrEqual(44)
 })
 
+test('a crumb shorter than its press area starts in line with the title', async ({ page }) => {
+  await page.goto('/')
+  const trail = page.getByRole('navigation', { name: 'Breadcrumb' })
+  // The playground's one crumb is long; a short name ("Up") is narrower than its 44 px.
+  await trail
+    .getByRole('link', { name: 'shared-components-vue' })
+    .evaluate((link) => (link.textContent = 'Up'))
+  const crumb = trail.getByRole('link', { name: 'Up', exact: true })
+  const wordsStart = (element: Element): number => {
+    const words = document.createRange()
+    words.selectNodeContents(element)
+    return words.getBoundingClientRect().left
+  }
+  const title = await page.getByRole('heading', { level: 1 }).evaluate(wordsStart)
+  expect((await crumb.boundingBox())?.width).toBeGreaterThanOrEqual(44)
+  expect(Math.abs((await crumb.evaluate(wordsStart)) - title)).toBeLessThan(1)
+})
+
 test('a combobox the page searches shows what the page finds, and one with a most counts', async ({
   page,
 }) => {

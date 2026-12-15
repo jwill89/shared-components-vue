@@ -55,6 +55,8 @@
     padding: var(--kit-space-2xs) var(--kit-space-sm) var(--kit-space-2xs)
       calc(var(--kit-space-sm) + 1.25rem);
     border-radius: var(--kit-radius-sm);
+    color: inherit;
+    text-decoration: none;
     cursor: pointer;
     user-select: none;
     overflow-wrap: anywhere;

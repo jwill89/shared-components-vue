@@ -171,6 +171,42 @@ describe('KitCombobox', () => {
     expect(state.value).toEqual(['fantasy', 'history'])
   })
 
+  it('highlights the first of each answer the app’s search gives, which Enter picks', async () => {
+    const app = reactive({ options: genres.slice(0, 2), search: true })
+    const { wrapper, state } = field(KitCombobox, null, { label: 'Genre' }, app)
+    const input = wrapper.get('input')
+    const active = () =>
+      document.getElementById(input.attributes('aria-activedescendant') ?? '')?.textContent.trim()
+    await input.trigger('click')
+    await flushPromises()
+
+    // One answer replaces another, never empty in between, as an app's search hands them back.
+    await input.setValue('h')
+    app.options = genres.slice(1, 3)
+    await flushPromises()
+    expect(openOptions()).toEqual(['Mystery', 'History'])
+    expect(active()).toBe('Mystery')
+
+    await input.setValue('hi')
+    app.options = genres.slice(2, 4)
+    await flushPromises()
+    expect(active()).toBe('History')
+
+    // The same answer handed back again leaves the highlight where the person moved it.
+    await input.trigger('keydown', { key: 'ArrowDown' })
+    await flushPromises()
+    expect(active()).toBe('Seventh shelf')
+    app.options = genres.slice(2, 4)
+    await flushPromises()
+    expect(active()).toBe('Seventh shelf')
+
+    await input.trigger('keydown', { key: 'ArrowUp' })
+    await flushPromises()
+    await input.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(state.value).toBe('history')
+  })
+
   it('counts its choices against its most, and holds the rest back once it is reached', async () => {
     const { wrapper, state } = field(
       KitCombobox,

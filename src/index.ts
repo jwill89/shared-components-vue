@@ -114,6 +114,7 @@ export type {
   KitSelectOption,
 } from './components/options'
 export { copyText } from './composables/clipboard'
+export { formatBytes, formatCount, formatDay } from './format'
 export { closeLightbox, openLightbox } from './composables/useLightbox'
 export { useLeaveGuard } from './composables/useLeaveGuard'
 export { passkeyFailure, usePasskeys } from './composables/usePasskeys'
