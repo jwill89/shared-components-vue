@@ -225,13 +225,16 @@ const routerLink = appRouterLink()
   }
 
   /* Small: laid out a touch target's height, its fill and edge drawn smaller inside it, under
-     the words, which take the focus ring's place on the drawn part too. */
+     the words, which take the focus ring's place on the drawn part too. The button itself draws
+     nothing, so its corners are square: a browser presses a rounded box only within its curve,
+     which would leave the corners of its 44 px out. */
   .kit-button--small {
     position: relative;
     isolation: isolate;
     padding-block: 0;
     padding-inline: var(--kit-space-sm);
     border-color: transparent;
+    border-radius: 0;
     background: transparent;
     font-size: var(--kit-text-size-sm);
   }

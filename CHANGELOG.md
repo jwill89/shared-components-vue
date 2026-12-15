@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-15
+
+### Added
+
+- KitTermSearch, a search made of terms chosen as someone types, each a chip inside the box with typing after the last. The page runs the search and hands back the options; Enter picks the first of each answer, and in an empty box runs the search, as the Search button joined to the box's end does. The page's own buttons go in its `actions` slot.
+- KitPageHeader's `crumb-icon` slot draws an icon before each crumb's words, given the crumb and its place, hidden from screen readers so the words alone name the link.
+
+### Fixed
+
+- A small KitButton or KitIconButton is pressed at the corners of its 44 px area too, where its rounded corners left each corner of the area unreached.
+- The README's note on a KitHelpTip's list and its section on badges, details and parts that open read as text again, where a broken code fence had drawn them as code since 0.18.0.
+
 ## [0.24.0] - 2026-12-14
 
 ### Added
@@ -437,7 +449,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.24.0...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/jwill89/shared-components-vue/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/jwill89/shared-components-vue/compare/v0.23.1...v0.24.0
 [0.23.1]: https://github.com/jwill89/shared-components-vue/compare/v0.23.0...v0.23.1
 [0.23.0]: https://github.com/jwill89/shared-components-vue/compare/v0.22.0...v0.23.0

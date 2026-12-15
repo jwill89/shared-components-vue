@@ -31,6 +31,7 @@ import StateSection from './sections/StateSection.vue'
 import TableSection from './sections/TableSection.vue'
 import ToastSection from './sections/ToastSection.vue'
 import WorkSection from './sections/WorkSection.vue'
+import PlaygroundIcon from './PlaygroundIcon.vue'
 import TokenPairs from './TokenPairs.vue'
 
 type Scheme = 'device' | 'light' | 'dark'
@@ -86,6 +87,7 @@ const shownScheme = computed(() => `${scheme.value}-${String(deviceDark.value)}`
           },
         ]"
       >
+        <template #crumb-icon><PlaygroundIcon name="book" /></template>
         <template #help>
           <KitHelpTip topic="the playground">
             <dl>

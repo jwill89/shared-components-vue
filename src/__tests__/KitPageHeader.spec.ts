@@ -66,6 +66,27 @@ describe('KitPageHeader', () => {
     expect(links[1]?.attributes('href')).toBeUndefined()
   })
 
+  it('draws the page’s icon before each crumb’s words, which alone name its link', async () => {
+    const wrapper = kept(
+      mount(KitPageHeader, {
+        props: { title: 'Dune', crumbs },
+        slots: {
+          // An icon for the first crumb only; a slot that draws nothing leaves no box behind.
+          'crumb-icon': ({ index }: { index: number }) =>
+            index === 0 ? h('svg', { 'data-icon': 'shelves' }) : undefined,
+        },
+        attachTo: document.body,
+      }),
+    )
+    const links = wrapper.findAll('nav a')
+    const icon = links[0]?.get('.kit-page-header__crumb-icon')
+    expect(icon?.attributes('aria-hidden')).toBe('true')
+    expect(icon?.find('svg[data-icon="shelves"]').exists()).toBe(true)
+    expect(links[0]?.text()).toBe('Shelves')
+    expect(links[1]?.find('.kit-page-header__crumb-icon').exists()).toBe(false)
+    expect(await axeFindings(wrapper)).toEqual([])
+  })
+
   it('takes a link back, a line over its title, an icon and a help tip beside it', async () => {
     const wrapper = kept(
       mount(KitPageHeader, {

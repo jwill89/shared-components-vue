@@ -11,7 +11,9 @@
 // `icon` slot an icon from the app's own set, hidden from screen readers. `eyebrow` is a short line
 // over the title, such as the kind of record the page shows ("Case file"), read before it. `back`
 // is a link to the page someone came from, over everything else, for a page reached from a list,
-// where "Back to the loans" says more than the trail does.
+// where "Back to the loans" says more than the trail does. The `crumb-icon` slot, given each crumb
+// and its place in the trail, draws an icon from the app's own set before the crumb's words,
+// hidden from screen readers, so the words alone still name the link.
 import KitGlyph from './KitGlyph.vue'
 import { appRouterLink, linkBinding } from './links'
 import type { KitLinkTarget } from './links'
@@ -43,6 +45,8 @@ defineSlots<{
   help?: () => unknown
   /** An icon before the title, from the app's own set. */
   icon?: () => unknown
+  /** An icon before a crumb's words, from the app's own set, given the crumb and its place. */
+  'crumb-icon'?: (props: { crumb: KitCrumb; index: number }) => unknown
 }>()
 
 // Vue Router registers RouterLink on the app; with no router, a crumb is a plain link.
@@ -66,12 +70,19 @@ function linkTo(to: KitCrumb['to']): Record<string, unknown> {
     </component>
     <nav v-if="crumbs?.length" class="kit-page-header__trail" aria-label="Breadcrumb">
       <ol class="kit-page-header__crumbs">
-        <li v-for="crumb in crumbs" :key="crumb.label" class="kit-page-header__crumb">
+        <li v-for="(crumb, index) in crumbs" :key="crumb.label" class="kit-page-header__crumb">
           <component
             :is="routerLink ?? 'a'"
             class="kit-page-header__link"
             v-bind="linkTo(crumb.to)"
           >
+            <span
+              v-if="filled($slots['crumb-icon'], { crumb, index })"
+              class="kit-page-header__crumb-icon"
+              aria-hidden="true"
+            >
+              <slot name="crumb-icon" :crumb="crumb" :index="index" />
+            </span>
             {{ crumb.label }}
           </component>
           <span class="kit-page-header__separator" aria-hidden="true">/</span>
@@ -131,6 +142,7 @@ function linkTo(to: KitCrumb['to']): Record<string, unknown> {
     display: inline-flex;
     align-items: center;
     justify-content: flex-start;
+    gap: var(--kit-space-2xs);
     min-block-size: var(--kit-control-height);
     min-inline-size: var(--kit-control-height);
     color: var(--kit-accent);
@@ -142,6 +154,11 @@ function linkTo(to: KitCrumb['to']): Record<string, unknown> {
   .kit-page-header__link:focus-visible {
     outline: var(--kit-focus-ring-width) solid var(--kit-focus-ring);
     outline-offset: var(--kit-focus-ring-offset);
+  }
+
+  .kit-page-header__crumb-icon {
+    display: inline-flex;
+    flex: none;
   }
 
   .kit-page-header__separator {

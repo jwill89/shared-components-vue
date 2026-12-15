@@ -6,7 +6,8 @@
 // a link, a clock, a bulleted and a numbered list, and a quote; a dash in a box partly ticked, two
 // sheets for a copy, an eye that shows what a password box hides, a grip a row is moved by, an
 // arrow out of a box for a link that opens elsewhere, a star, filled or only outlined, for a
-// rating, and Markdown's own mark, an M and an arrow down in a box, for the editor's Markdown view.
+// rating, Markdown's own mark, an M and an arrow down in a box, for the editor's Markdown view, and
+// a magnifying glass for a search.
 // Each takes the size and color of the text around it, and is hidden from screen readers, since
 // the control it sits in names what it does.
 export type KitGlyphName =
@@ -34,6 +35,7 @@ export type KitGlyphName =
   | 'star'
   | 'star-outline'
   | 'markdown'
+  | 'search'
 
 defineProps<{
   name: KitGlyphName
@@ -79,6 +81,10 @@ const shapes: Record<KitGlyphName, string> = {
   // and drawn again inside it.
   markdown:
     'M2 3h12a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H2A1.5 1.5 0 0 1 .5 11.5v-7A1.5 1.5 0 0 1 2 3zm-.25 1.25v7.5h12.5v-7.5zM3 10.5v-5h1.2l1.3 1.7 1.3-1.7H8v5H6.8V7.4L5.5 9.1 4.2 7.4v3.1zm7.9-5h1.2v3h1.4l-2 2.2-2-2.2h1.4z',
+  // A ring, and a handle that meets it at a point, down and to the right: the two never overlap,
+  // so even-odd cuts nothing out of either.
+  search:
+    'M6.5 1a5.5 5.5 0 1 1 0 11 5.5 5.5 0 1 1 0-11zm0 1.5a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM11.1 9.68l4.1 4.12-1.4 1.4-4.12-4.1z',
 }
 
 /** Shapes that cross themselves, whose holes come from their winding rather than even-odd. */

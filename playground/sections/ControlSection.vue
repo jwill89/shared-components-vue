@@ -23,6 +23,7 @@ import {
   KitSelect,
   KitSlider,
   KitTextField,
+  KitTermSearch,
   KitTextarea,
 } from '@jwill89/shared-components-vue'
 import type {
@@ -146,6 +147,39 @@ function lookUp(text: string): void {
   }, 300)
 }
 const picks = ref<(string | number)[]>(['dune'])
+
+// Keywords the page finds as a server would, a moment after each key, as KitTermSearch's terms;
+// a leading "-" leaves one out, which the page hands back as a value of its own.
+const keywordList = [
+  'dragons',
+  'dystopia',
+  'desert planets',
+  'magic',
+  'memory',
+  'mars',
+  'time travel',
+  'tides',
+]
+const keywords = ref<string[]>(['magic'])
+const keywordsFound = ref<KitComboboxOption<string>[]>([])
+const findingKeywords = ref(false)
+const searchedKeywords = ref<string[]>([])
+const unreadOnly = ref(false)
+let keywordsPending: ReturnType<typeof setTimeout> | undefined
+function findKeywords(text: string): void {
+  findingKeywords.value = true
+  clearTimeout(keywordsPending)
+  keywordsPending = setTimeout(() => {
+    const leftOut = text.trimStart().startsWith('-')
+    const words = text.replace(/^\s*-/, '').trim().toLowerCase()
+    keywordsFound.value = keywordList
+      .filter((word) => words !== '' && word.includes(words))
+      .map((word) => (leftOut ? `-${word}` : word))
+      .filter((value) => !keywords.value.includes(value))
+      .map((value) => ({ value, label: value }))
+    findingKeywords.value = false
+  }, 200)
+}
 
 const formatsShown = ref<string[]>(['print'])
 const highlight = ref('#5865f2cc')
@@ -337,6 +371,38 @@ const highlight = ref('#5865f2cc')
       </KitFormField>
     </div>
 
+    <h3>KitTermSearch, its terms found by the page</h3>
+    <KitFormField v-slot="field" label="Keywords" hint="A leading “-” leaves a keyword out.">
+      <KitTermSearch
+        v-model="keywords"
+        v-bind="field"
+        :options="keywordsFound"
+        :loading="findingKeywords"
+        placeholder="Type a keyword"
+        @search="findKeywords"
+        @submit="searchedKeywords = [...keywords]"
+      >
+        <template #chip="{ option }">
+          <span :class="{ 'control-left-out': option.value.startsWith('-') }">
+            {{ option.label }}
+          </span>
+        </template>
+        <template #actions>
+          <KitButton :pressed="unreadOnly" @click="unreadOnly = !unreadOnly">Unread only</KitButton>
+          <KitIconButton
+            label="Clear the keywords"
+            :disabled="keywords.length === 0"
+            @click="keywords = []"
+          >
+            <PlaygroundIcon name="cross" />
+          </KitIconButton>
+        </template>
+      </KitTermSearch>
+    </KitFormField>
+    <p class="control-searched">
+      Searched for: {{ searchedKeywords.length ? searchedKeywords.join(', ') : 'nothing yet' }}
+    </p>
+
     <h3>Several at once, and a see-through color</h3>
     <div class="control-grid">
       <KitFormField v-slot="field" label="Formats offered" group>
@@ -384,6 +450,14 @@ const highlight = ref('#5865f2cc')
 </template>
 
 <style scoped>
+.control-left-out {
+  text-decoration: line-through;
+}
+
+.control-searched {
+  margin: var(--kit-space-xs) 0 0;
+}
+
 .control-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
