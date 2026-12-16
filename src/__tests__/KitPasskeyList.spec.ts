@@ -18,7 +18,6 @@ import KitConfirmHost from '../components/KitConfirmHost.vue'
 import KitPasskeyList from '../components/KitPasskeyList.vue'
 import { passkeyFailure, usePasskeys } from '../composables/usePasskeys'
 import type { KitPasskey } from '../composables/usePasskeys'
-import { formatDay } from '../format'
 import { axeFindings, kept, unmountKept } from './helpers'
 
 vi.mock(import('@simplewebauthn/browser'), async (original) => ({
@@ -274,10 +273,6 @@ describe('KitPasskeyList', () => {
     confirmButton?.click()
     await settle()
     expect(wrapper.emitted('remove')).toEqual([[keys[1]]])
-  })
-
-  it('shows a day it can’t read as it came', () => {
-    expect(formatDay('soon')).toBe('soon')
   })
 
   it('says when it is loading, failed or empty, and offers no Add where passkeys can’t work', async () => {

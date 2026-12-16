@@ -38,13 +38,28 @@ export function formatList(words: readonly string[], type: 'conjunction' | 'disj
   return new Intl.ListFormat(language(), { type }).format(words)
 }
 
+// RFC 3339's full-date, a day with no time: `2026-06-13`.
+const FULL_DATE = /^\d{4}-\d{2}-\d{2}$/
+
 /**
- * A day in the page's language, as RFC 3339 gives it ("13 Jun 2026", "Jun 13, 2026"), in the
- * browser's own time zone; text that isn't a date comes back as it was.
+ * A day in the page's language ("13 Jun 2026", "Jun 13, 2026"), from RFC 3339's text. A
+ * full-date (`2026-06-13`) is that day wherever the browser is; a date-time
+ * (`2026-06-13T20:00:00Z`) is a moment, written as the day it falls on in the browser's own time
+ * zone. Text that isn't a date comes back as it was, and so does a day that isn't on the
+ * calendar (`2026-02-30`).
  */
 export function formatDay(moment: string): string {
-  const day = new Date(moment)
-  return Number.isNaN(day.getTime())
-    ? moment
-    : new Intl.DateTimeFormat(language(), { dateStyle: 'medium' }).format(day)
+  const at = new Date(moment)
+  if (Number.isNaN(at.getTime())) {
+    return moment
+  }
+  // JavaScript reads a full-date as midnight UTC, which in the browser's zone is the day before
+  // anywhere west of Greenwich, so it is written in UTC. A day past its month's end (`02-30`)
+  // rolls into the next month, and no longer reads back as written.
+  if (FULL_DATE.test(moment)) {
+    return at.toISOString().startsWith(moment)
+      ? new Intl.DateTimeFormat(language(), { dateStyle: 'medium', timeZone: 'UTC' }).format(at)
+      : moment
+  }
+  return new Intl.DateTimeFormat(language(), { dateStyle: 'medium' }).format(at)
 }
