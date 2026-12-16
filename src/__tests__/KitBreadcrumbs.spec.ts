@@ -36,13 +36,16 @@ describe('KitBreadcrumbs', () => {
     const links = trail.findAll('li a')
     expect(links.map((link) => link.text())).toEqual(['Media', 'Search: dunes'])
     expect(links[1]?.attributes('data-to')).toBe('{"name":"media","query":{"q":"dunes"}}')
-    // A separator follows every crumb, the last too, and a screen reader hears none of them.
+    // A separator between each two crumbs, none after the last, which nothing follows; a screen
+    // reader hears none of them.
     const separators = trail.findAll('.kit-breadcrumbs__separator')
-    expect(separators).toHaveLength(2)
+    expect(separators).toHaveLength(1)
+    expect(trail.findAll('li').at(-1)?.find('.kit-breadcrumbs__separator').exists()).toBe(false)
     for (const separator of separators) {
       expect(separator.text()).toBe('/')
       expect(separator.attributes('aria-hidden')).toBe('true')
     }
+    expect(trail.text().trim().endsWith('/')).toBe(false)
     expect(await axeFindings(wrapper)).toEqual([])
   })
 

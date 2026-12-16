@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // The trail of pages above this one, one small line of links: for a page that shows no title of
 // its own, such as a picture that leads its page, and the trail KitPageHeader draws over its
-// title. It names only the pages above this one, outermost first, each followed by a separator
-// hidden from screen readers, and moves within the app without a reload: each crumb is a
+// title. It names only the pages above this one, outermost first, a separator hidden from screen
+// readers between each two and none after the last. It moves within the app without a reload: each crumb is a
 // RouterLink where the app has Vue Router, and a plain link, its `to` the address, where it
 // hasn't. The `crumb-icon` slot, given each crumb and its place in the trail, draws an icon from
 // the app's own set before the crumb's words, hidden from screen readers, so the words alone
@@ -52,7 +52,9 @@ const routerLink = appRouterLink()
           </span>
           {{ crumb.label }}
         </component>
-        <span class="kit-breadcrumbs__separator" aria-hidden="true">/</span>
+        <span v-if="index < crumbs.length - 1" class="kit-breadcrumbs__separator" aria-hidden="true"
+          >/</span
+        >
       </li>
     </ol>
   </nav>

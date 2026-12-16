@@ -52,7 +52,12 @@ describe('KitPageHeader', () => {
     expect(links.map((link) => link.text())).toEqual(['Shelves', 'Living room'])
     expect(links[1]?.attributes('data-to')).toBe('{"name":"shelf","params":{"id":3}}')
     expect(trail.text()).not.toContain('Dune')
-    for (const separator of trail.findAll('.kit-breadcrumbs__separator')) {
+    // A separator between the two crumbs, and none after the last: the title stands on its own
+    // line under the trail.
+    const separators = trail.findAll('.kit-breadcrumbs__separator')
+    expect(separators).toHaveLength(1)
+    expect(trail.text().trim().endsWith('/')).toBe(false)
+    for (const separator of separators) {
       expect(separator.attributes('aria-hidden')).toBe('true')
     }
     expect(await axeFindings(wrapper)).toEqual([])

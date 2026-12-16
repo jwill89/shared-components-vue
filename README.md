@@ -9,7 +9,7 @@ The latest release, v0.23.1, has the first wave, the second and the third, the M
 Install the package a release carries, by its URL. It is already built, so nothing builds or runs on install, and the lockfile pins its hash:
 
 ```bash
-npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.27.0/jwill89-shared-components-vue-0.27.0.tgz
+npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.27.1/jwill89-shared-components-vue-0.27.1.tgz
 ```
 
 To take a later release, install its file the same way.
@@ -334,7 +334,7 @@ Every page opens with `KitPageHeader` and puts its content in `KitPagePanel`s. A
 </KitPagePanel>
 ```
 
-The header and a panel take a KitHelpTip beside the title in their `help` slot, an icon before it in their `icon` slot, and a short line over it in `eyebrow`; the header also takes `back`, a link to the page someone came from, and an icon before each crumb's words from its `crumb-icon` slot, given the crumb and its place (`index`), the words alone naming the link. A page with no title on show, such as a picture that leads its page under an h1 hidden from sight, draws the same trail alone with `KitBreadcrumbs`, which takes the same `crumbs` and `crumb-icon` slot and is named "Breadcrumb" unless its `label` says otherwise: `<KitBreadcrumbs :crumbs="openedFrom" />`. A panel that holds a group of a form's fields is a `fieldset`: a group named by its heading, which a screen reader says as it goes into any field in it, and described by its line:
+The header and a panel take a KitHelpTip beside the title in their `help` slot, an icon before it in their `icon` slot, and a short line over it in `eyebrow`; the header also takes `back`, a link to the page someone came from, and an icon before each crumb's words from its `crumb-icon` slot, given the crumb and its place (`index`), the words alone naming the link. A page with no title on show, such as a picture that leads its page under an h1 hidden from sight, draws the same trail alone with `KitBreadcrumbs`, which takes the same `crumbs` and `crumb-icon` slot and is named "Breadcrumb" unless its `label` says otherwise: `<KitBreadcrumbs :crumbs="openedFrom" />`. Either trail ends at its last crumb, with no separator after it. A panel that holds a group of a form's fields is a `fieldset`: a group named by its heading, which a screen reader says as it goes into any field in it, and described by its line:
 
 `layout="bar"` draws the header as a bar across the page, as an app's top bar is: the title centered, the `start` slot at its start for a button such as Back or a menu's toggle, the `actions` at its end, and a rule in `--kit-highlight` under it, the description centered under the rule. Where the bar is narrower than 40rem, what stands at either end shares a row over the title. The title is the page's `h1` in either layout.
 

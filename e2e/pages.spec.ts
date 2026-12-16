@@ -197,13 +197,15 @@ test('a see-through color says how opaque it is', async ({ page }) => {
   await expect(page.locator('#controls').getByText('#5865f2, 80% opaque')).toBeVisible()
 })
 
-test('a trail drawn alone is pressed over 44 px each way, its words in line with what is under it', async ({
+test('a trail drawn alone ends at its last crumb, each pressed over 44 px each way', async ({
   page,
 }) => {
   await page.goto('/')
   const trail = page.getByRole('navigation', { name: 'Where the picture was opened from' })
   const links = trail.getByRole('link')
   await expect(links).toHaveText(['Shelves', 'Search: oak'])
+  // It ends at its last crumb, as nothing follows it: one separator, between the two.
+  await expect(trail).toHaveText(/^\s*Shelves\s*\/\s*Search: oak\s*$/)
   for (const link of await links.all()) {
     const box = await link.boundingBox()
     expect(box?.height).toBeGreaterThanOrEqual(44)

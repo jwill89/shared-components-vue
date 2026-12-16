@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-12-15
+
+### Fixed
+
+- A trail of crumbs ends at its last crumb, where 0.27.0 put a separator after it: KitBreadcrumbs drawn alone, which led nowhere ("Media /"), and KitPageHeader's over its title ("Tags /").
+
 ## [0.27.0] - 2026-12-15
 
 Colors of its own for a danger, success or warning button, a field and a highlight: ten new color tokens every app sets.
@@ -492,7 +498,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.27.0...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.27.1...HEAD
+[0.27.1]: https://github.com/jwill89/shared-components-vue/compare/v0.27.0...v0.27.1
 [0.27.0]: https://github.com/jwill89/shared-components-vue/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/jwill89/shared-components-vue/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/jwill89/shared-components-vue/compare/v0.24.0...v0.25.0
