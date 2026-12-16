@@ -20,6 +20,15 @@
 }
 
 @layer base {
+  /* An app's reset, as Senpan's and Bulma's are: every margin and padding zeroed, so a part of the
+     kit that leaves one to the browser shows it here, and the end-to-end run is held under it. */
+  *,
+  *::before,
+  *::after {
+    margin: 0;
+    padding: 0;
+  }
+
   body {
     margin: 0;
     background: var(--kit-surface);
@@ -47,9 +56,19 @@
   }
 }
 
-/* The page's own layout: a section per component, its notes, and a row of its states. */
+/* The page's own layout: a section per component, its headings and notes, and a row of its
+   states. Under the reset, the page spaces its own; what it hands a component to hold is spaced
+   by the component, or not at all, as in an app. */
 .playground-section {
   margin-top: var(--kit-space-xl);
+}
+
+.playground-heading {
+  margin: var(--kit-space-lg) 0 var(--kit-space-sm);
+}
+
+.playground-heading:first-child {
+  margin-top: 0;
 }
 
 .playground-note {

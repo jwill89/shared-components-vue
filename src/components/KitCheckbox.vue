@@ -105,9 +105,10 @@ function describedByAll(): string | undefined {
     </CheckboxRoot>
     <label :id="labelId" :for="boxId" class="kit-checkbox__label"><slot /></label>
     <p v-if="error" :id="errorId" class="kit-checkbox__error">{{ error }}</p>
-    <p v-if="hasHint()" :id="hintId" class="kit-checkbox__hint">
+    <!-- A block, so a hint written in Markdown can hold a list or paragraphs of its own. -->
+    <div v-if="hasHint()" :id="hintId" class="kit-checkbox__hint">
       <slot name="hint">{{ hint }}</slot>
-    </p>
+    </div>
   </div>
 </template>
 
@@ -134,8 +135,13 @@ function describedByAll(): string | undefined {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+
+    /* A button (Reka draws it as one), held to its size under an app's base rule for buttons,
+       such as a touch target's `min-height`. */
     width: 1.25rem;
+    min-width: 0;
     height: 1.25rem;
+    min-height: 0;
 
     /* Centered on the first line of its words: its font, and so its line, is theirs. */
     margin-block-start: calc((1lh - 1.25rem) / 2);

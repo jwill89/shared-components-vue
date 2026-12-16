@@ -7,7 +7,7 @@ import { axeFindings, kept, unmountKept } from './helpers'
 
 afterEach(unmountKept)
 
-function page(props: Record<string, unknown> = {}) {
+function page(props: Record<string, unknown> = {}, slots: Record<string, () => unknown> = {}) {
   const open = ref(false)
   kept(
     mount(
@@ -27,6 +27,7 @@ function page(props: Record<string, unknown> = {}) {
               trigger: () => h(KitButton, null, () => 'Show the history'),
               default: () => h('p', 'Renamed to Living room, an hour ago.'),
               footer: () => h(KitButton, null, () => 'Load more'),
+              ...slots,
             },
           ),
       }),
@@ -109,6 +110,56 @@ describe('KitDrawer', () => {
     await flushPromises()
     expect(drawer().textContent).toContain('Only shelves with room.')
     expect(document.querySelector('[aria-haspopup="dialog"]')).toBeNull()
+  })
+
+  it('closes as a link in it is followed, and leaves focus where the page then puts it', async () => {
+    const main = document.createElement('main')
+    main.tabIndex = -1
+    document.body.append(main)
+    try {
+      const { open } = page({}, { default: () => h('a', { href: '#shelves' }, 'Shelves') })
+      await openIt()
+      const link = [...drawer().querySelectorAll('a')].find((a) => a.textContent === 'Shelves')
+      link?.focus()
+      link?.click()
+      // The app moves focus to the new page a moment later, as a router's afterEach does, and
+      // closes the drawer for the move, as a page bound to its route would.
+      await nextTick()
+      main.focus()
+      open.value = false
+      await flushPromises()
+      await new Promise((resolve) => setTimeout(resolve))
+      expect(open.value).toBe(false)
+      expect(document.activeElement).toBe(main)
+    } finally {
+      main.remove()
+    }
+  })
+
+  it('stays open for a link that opens elsewhere, and gives focus back when the page moves none', async () => {
+    const { open } = page(
+      {},
+      {
+        default: () => [
+          h('a', { href: '#a', target: '_blank' }, 'In a new tab'),
+          h('a', { href: '#b' }, 'Here'),
+        ],
+      },
+    )
+    const opener = await openIt()
+    const link = (words: string) =>
+      [...drawer().querySelectorAll('a')].find((a) => a.textContent === words)
+    link('In a new tab')?.addEventListener('click', (event) => event.preventDefault())
+    link('In a new tab')?.click()
+    link('Here')?.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }))
+    await flushPromises()
+    expect(open.value).toBe(true)
+
+    link('Here')?.click()
+    await flushPromises()
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(open.value).toBe(false)
+    expect(document.activeElement).toBe(opener)
   })
 
   it('closes on Escape and on a press outside it', async () => {

@@ -71,7 +71,8 @@ export const UNPAIRED: Readonly<Record<string, string>> = {
  * its color-mix() calls, so the two change together, and so do what is drawn as a plain button:
  * the buttons of KitDisclosure and KitAccordion (disclosure.css), KitFileField's zone, and
  * KitNavList's links and buttons. A filled button's fill moves toward the
- * page's text color, which takes it away from its own words in either scheme; a quiet button
+ * page's text color, which takes it away from its own words in either scheme, but for a danger
+ * button, whose hover is a color the app sets (`danger-fill-hover`); a quiet button
  * takes a faint wash of the accent over whatever surface it sits on, and a plain one the same of
  * the text color.
  */
@@ -109,6 +110,19 @@ const TOAST_TONES = [
 ] as const
 
 /**
+ * The buttons that fill with a tone of their own, each apart from the tone's words: an app may
+ * draw a danger button as a deep red under light words in either scheme, where danger itself,
+ * read on every surface, turns light in a dark one, and an amber warning button under dark words.
+ * Each fill's hover is the app's color too, since no one direction away from a fill suits both a
+ * light and a dark one, nor a fill under light words and one under dark.
+ */
+const FILLED_TONES = [
+  ['danger', 'a danger button'],
+  ['success', 'a success button'],
+  ['warning', 'a warning button'],
+] as const
+
+/**
  * AAA (7:1) for every color a reader reads or a control is marked with, on every surface; 3:1
  * for a control's border, which WCAG asks of a control's boundary; AAA for a filled control's
  * words on its fill, at rest and on hover; and each toast's words and marks on its wash.
@@ -119,7 +133,45 @@ export const TOKEN_PAIRS: readonly TokenPair[] = [
   ),
   ...SURFACES.map((bg): TokenPair => ({ kind: 'border', fg: 'control-border', bg, floor: 3 })),
   { kind: 'text', fg: 'on-accent', bg: 'accent', floor: 7 },
-  { kind: 'text', fg: 'on-danger', bg: 'danger', floor: 7 },
+  ...FILLED_TONES.flatMap(([tone, state]): TokenPair[] => [
+    { kind: 'text', fg: `on-${tone}`, bg: `${tone}-fill`, floor: 7, state },
+    {
+      kind: 'text',
+      fg: `on-${tone}`,
+      bg: `${tone}-fill-hover`,
+      floor: 7,
+      state: `${state}’s hover`,
+    },
+  ]),
+  // A field (a text box, a select, a date) fills with a color of its own, apart from a panel's:
+  // its words, its placeholder, a link or a mention in the editor's text, its edge, and the hover
+  // of a button inside it, the date field's calendar button.
+  ...(['text', 'text-muted', 'accent'] as const).map((fg): TokenPair => ({
+    kind: 'text',
+    fg,
+    bg: 'field-fill',
+    floor: 7,
+  })),
+  { kind: 'border', fg: 'control-border', bg: 'field-fill', floor: 3 },
+  {
+    kind: 'text',
+    fg: 'text',
+    bg: { base: 'field-fill', toward: 'text', weight: BUTTON_HOVER.quiet },
+    floor: 7,
+    state: 'a plain button’s hover in a field',
+  },
+  // The color that sets a part apart: a panel's title, a fold's heading, a table's sort arrow, a
+  // progress bar and the rule under a page's title in a bar. Words in it are read on every
+  // surface, and on the hover a fold's heading and a sort button take, a plain button's, where
+  // a fold or a table sits: on the page, or in a panel.
+  ...SURFACES.map((bg): TokenPair => ({ kind: 'text', fg: 'highlight', bg, floor: 7 })),
+  ...(['surface', 'surface-raised'] as const).map((base): TokenPair => ({
+    kind: 'text',
+    fg: 'highlight',
+    bg: { base, toward: 'text', weight: BUTTON_HOVER.quiet },
+    floor: 7,
+    state: 'a fold’s heading on hover',
+  })),
   {
     kind: 'text',
     fg: 'text',
@@ -133,13 +185,6 @@ export const TOKEN_PAIRS: readonly TokenPair[] = [
     bg: { base: 'accent', toward: 'text', weight: BUTTON_HOVER.filled },
     floor: 7,
     state: 'a primary button’s hover',
-  },
-  {
-    kind: 'text',
-    fg: 'on-danger',
-    bg: { base: 'danger', toward: 'text', weight: BUTTON_HOVER.filled },
-    floor: 7,
-    state: 'a danger button’s hover',
   },
   ...SURFACES.map((base): TokenPair => ({
     kind: 'text',
@@ -261,6 +306,7 @@ const VALUED_TOKENS = [
   'radius-sm',
   'radius-md',
   'radius-full',
+  'radius-pill',
   'focus-ring-width',
   'focus-ring-offset',
   'shadow-overlay',

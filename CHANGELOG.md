@@ -6,6 +6,43 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-15
+
+Colors of its own for a danger, success or warning button, a field and a highlight: ten new color tokens every app sets.
+
+### Added
+
+- KitButton's `success` and `warning` variants, to confirm and to ask for care, each filled with colors of the app's own: `--kit-success-fill`, `--kit-success-fill-hover` and `--kit-on-success`, and `--kit-warning-fill`, `--kit-warning-fill-hover` and `--kit-on-warning`, among the ten new color tokens below.
+- KitBreadcrumbs, the trail of pages above this one drawn alone, for a page with no title on show, such as a picture that leads its page. It is the trail KitPageHeader draws over its title, with the same `crumbs` and `crumb-icon` slot, so the two draw alike; its `label` names it, "Breadcrumb" by default. `KitCrumb` is the same type as before.
+- KitPageHeader's `layout="bar"`, a bar across the page with its title centered, a `start` slot for a button at its start, the actions at its end, and a rule in `--kit-highlight` under it; on a narrow page, what stands at either end shares a row over the title.
+- `labelledBy` on KitNumberField, KitSwitch and KitColorField, as the date fields take it, for one named by a heading or a cell outside a KitFormField.
+- KitPasskeyList's `renamable`, false where the app's server can't rename a passkey, which offers no Rename.
+- `--kit-radius-pill`, the radius of chrome drawn as a pill (a badge, a chip, a tab's count, the tracks of a progress bar, a slider and a color field), valued at `--kit-radius-full` as before. An app with square chrome sets it to 0, and keeps its circles round: the switch, the thumbs, a radio's dot, the spinner and an avatar keep `--kit-radius-full`.
+
+### Changed
+
+- Ten new color tokens every app sets, each one an app has used a color of its own for:
+  - A danger button fills with `--kit-danger-fill`, and on hover with `--kit-danger-fill-hover`, so it can stay a deep red under light words in a dark scheme, where danger's words must be light. `--kit-on-danger` is now the words on that fill, and danger's own color is left to words, edges, icons and washes.
+  - Text boxes, text areas, selects, comboboxes, number, date, time, tag and term boxes, the color field, the pagination's page box and the Markdown editor fill with `--kit-field-fill`, where they took the raised surface.
+  - KitPagePanel's title, the heading of a KitDisclosure or a KitAccordion's part and KitDataTable's sort arrow are written in `--kit-highlight`, where they took the text color, and a progress bar draws in it, where it took the accent. It is read on every surface at 7:1.
+  - Until an app sets them, its danger buttons, fields and progress bars draw no fill, and its titles and headings fall back to the color of what holds them. To keep them as they were, set `--kit-danger-fill: var(--kit-danger)`, `--kit-danger-fill-hover: color-mix(in srgb, var(--kit-danger) 85%, var(--kit-text))` and `--kit-field-fill: var(--kit-surface-raised)`; `--kit-highlight: var(--kit-text)` keeps the titles and headings, and draws a progress bar in the text color.
+
+### Fixed
+
+- A KitBadge is set in the body face, where it took the face of what held it, a heading's display face among them, at a size it reads badly in.
+- An app's base rules for its own buttons and headings leave the kit's alone: a checkbox's box, a radio's ring and a switch's track, which Reka draws as buttons, keep their size under `button { min-height }`; an icon placed in any of the kit's parts keeps no margin, so an app's `button svg { margin-right }` no longer pushes it off center; and a heading in KitMarkdownEditor's text keeps its own case, letter spacing and color under the app's rules for `h1` to `h6`.
+- An `aria-label`, or any other attribute an app gives KitNumberField, KitSwitch or KitColorField, lands on the control, where it named nothing on the row around it; the class and style stay on the row.
+- KitFormField's and KitCheckbox's hint is a block, so a hint written in Markdown can hold a list or paragraphs, which a paragraph can't.
+- KitReorderList's buttons and keys keep the focus on the moved row's own button where the row holds a list of its own, where it went to the first such button inside the row.
+- KitDataTable's row opener is 44 px wide, where an app with no reset drew it 56 px wide with the browser's padding on a button. KitNumberField's step buttons, KitDiscordEmbedEditor's note and the calendar's weekday headings set their own margin and padding too, so each is drawn the same under an app's reset as without one.
+
+## [0.26.1] - 2026-12-15
+
+### Fixed
+
+- KitDrawer closes as a link in it is followed to somewhere in the same tab, and focus stays where the page then puts it. Held in the drawer still open, a page's move of focus to its new content was pulled back in, and given to the drawer's trigger as it closed. A link that opens elsewhere (a new tab, a download, or pressed with a modifier key) leaves it open.
+- KitTermSearch and KitCombobox with `search` pass axe while the search runs: their "Searching…" line is an option that can't be chosen, as the empty line is, where a status inside the list failed axe's `aria-required-children`.
+
 ## [0.26.0] - 2026-12-15
 
 ### Added
@@ -460,7 +497,9 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.26.0...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.27.0...HEAD
+[0.27.0]: https://github.com/jwill89/shared-components-vue/compare/v0.26.1...v0.27.0
+[0.26.1]: https://github.com/jwill89/shared-components-vue/compare/v0.26.0...v0.26.1
 [0.26.0]: https://github.com/jwill89/shared-components-vue/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/jwill89/shared-components-vue/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/jwill89/shared-components-vue/compare/v0.23.1...v0.24.0

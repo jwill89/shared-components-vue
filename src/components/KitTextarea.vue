@@ -112,7 +112,7 @@ const announcement = computed(() => {
     padding: var(--kit-space-xs) var(--kit-space-sm);
     border: var(--kit-control-border-width) solid var(--kit-control-border);
     border-radius: var(--kit-radius-md);
-    background: var(--kit-surface-raised);
+    background: var(--kit-field-fill);
     color: var(--kit-text);
     font: inherit;
     line-height: var(--kit-line-height-prose);

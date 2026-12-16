@@ -125,6 +125,55 @@ describe('KitReorderList', () => {
     expect(document.activeElement?.getAttribute('data-move')).toBe('handle')
   })
 
+  it('keeps the focus on a moved row’s own button where the row holds a list of its own', async () => {
+    const sections = reactive({
+      rows: [
+        { id: 1, title: 'About you' },
+        { id: 2, title: 'Your visit' },
+        { id: 3, title: 'Your dinner' },
+      ] as Page[],
+    })
+    kept(
+      mount(
+        {
+          render: () =>
+            h(
+              KitReorderList<Page>,
+              {
+                label: 'Sections',
+                rowKey: 'id',
+                rowLabel: 'title',
+                modelValue: sections.rows,
+                'onUpdate:modelValue': (next: Page[]) => {
+                  sections.rows = next
+                },
+              },
+              {
+                // Each section holds its questions, a list of their own.
+                row: ({ row }: { row: Page }) =>
+                  h(KitReorderList<Page>, {
+                    label: `Questions in ${row.title}`,
+                    rowKey: 'id',
+                    rowLabel: 'title',
+                    modelValue: [
+                      { id: 1, title: `${row.title}: name` },
+                      { id: 2, title: `${row.title}: age` },
+                    ],
+                  }),
+              },
+            ),
+        },
+        { attachTo: document.body },
+      ),
+    )
+    button('Move About you down').click()
+    await nextTick()
+    await nextTick()
+    expect(titles(sections)).toEqual(['Your visit', 'About you', 'Your dinner'])
+    // Its own Down, not the first of its questions' buttons, which come before it in the row.
+    expect(document.activeElement).toBe(button('Move About you down'))
+  })
+
   it('moves a row by the arrow keys on its handle, and Home and End take it to either end', async () => {
     const { state } = pages()
     const handle = button('Move Menu: drag, or press the up and down arrow keys')

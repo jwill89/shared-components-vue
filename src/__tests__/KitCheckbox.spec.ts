@@ -64,11 +64,12 @@ describe('KitCheckbox', () => {
       describedBy: 'elsewhere',
     })
     const control = wrapper.get('[role="checkbox"]')
-    const [error, hint] = wrapper.findAll('p')
-    expect(error?.text()).toBe('Tick it to go on.')
-    expect(hint?.text()).toBe('Deleted when the night starts.')
+    const error = wrapper.find('.kit-checkbox__error')
+    const hint = wrapper.find('.kit-checkbox__hint')
+    expect(error.text()).toBe('Tick it to go on.')
+    expect(hint.text()).toBe('Deleted when the night starts.')
     expect(control.attributes('aria-describedby')).toBe(
-      `${String(error?.attributes('id'))} ${String(hint?.attributes('id'))} elsewhere`,
+      `${String(error.attributes('id'))} ${String(hint.attributes('id'))} elsewhere`,
     )
     expect(control.attributes('aria-invalid')).toBe('true')
     expect(wrapper.get('label').text()).toBe('Lend to friends')

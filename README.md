@@ -9,7 +9,7 @@ The latest release, v0.23.1, has the first wave, the second and the third, the M
 Install the package a release carries, by its URL. It is already built, so nothing builds or runs on install, and the lockfile pins its hash:
 
 ```bash
-npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.26.0/jwill89-shared-components-vue-0.26.0.tgz
+npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.27.0/jwill89-shared-components-vue-0.27.0.tgz
 ```
 
 To take a later release, install its file the same way.
@@ -44,6 +44,8 @@ So name the layers' order in a stylesheet of its own, imported before the kit's,
 
 An app on Tailwind 4 names its layers around Tailwind's: `@layer theme, base, kit, components, utilities;`. The app's class rules stay unlayered, over the kit's.
 
+In `base`, an element rule meant for the app's own buttons and headings leaves the kit's as they are: a checkbox's box, a radio's ring and a switch's track keep their size under `button { min-height: 44px }`, an icon in any of the kit's parts keeps no margin under `button svg { margin-right: … }`, and a heading in the Markdown editor's text keeps its case and color under an app's rules for `h1` to `h6`. KitPageHeader's title is the page's own `h1`, and takes them.
+
 ### Your colors
 
 The kit draws no color of its own. Every color a component draws is a `--kit-*` color token the app sets, in a stylesheet of its own:
@@ -52,22 +54,34 @@ The kit draws no color of its own. Every color a component draws is a `--kit-*` 
 /* src/styles/kit-theme.css */
 :root {
   --kit-surface: var(--page); /* the page's background, which the components sit on */
-  --kit-surface-raised: var(--panel); /* panels, dialogs, toasts, open lists and fields */
+  --kit-surface-raised: var(--panel); /* panels, dialogs, toasts and open lists */
   --kit-surface-sunken: var(--well); /* a switch's track, a number box's step buttons, a combobox's chips */
   --kit-text: var(--ink);
   --kit-text-muted: var(--ink-soft);
   --kit-accent: var(--brand); /* a primary button's fill, a quiet button's words, a switch that is on, the chosen segment */
   --kit-on-accent: var(--on-brand); /* words on the accent */
   --kit-focus-ring: var(--brand);
-  --kit-danger: var(--danger); /* a danger button's fill, a field's error, an error alert's tone */
-  --kit-on-danger: var(--on-danger); /* words on the danger color */
+  --kit-danger: var(--danger); /* a field's error, an error alert's tone, a danger menu item */
+  --kit-danger-fill: var(--danger-fill); /* a danger button's fill */
+  --kit-danger-fill-hover: var(--danger-fill-hover); /* a danger button's fill on hover */
+  --kit-on-danger: var(--on-danger); /* words on a danger button */
   --kit-success: var(--success);
+  --kit-success-fill: var(--confirm); /* a success button's fill */
+  --kit-success-fill-hover: var(--confirm-hover);
+  --kit-on-success: var(--on-confirm); /* words on a success button */
   --kit-warning: var(--warning);
+  --kit-warning-fill: var(--caution); /* a warning button's fill */
+  --kit-warning-fill-hover: var(--caution-hover);
+  --kit-on-warning: var(--on-caution); /* words on a warning button */
   --kit-info: var(--brand); /* an informing alert's and toast's tone */
   --kit-control-border: var(--edge); /* a control's edge */
+  --kit-field-fill: var(--input); /* a text box's, a select's, a date's own fill */
+  --kit-highlight: var(--brand); /* what sets a part apart: a panel's title, a fold's heading, a sort arrow, a progress bar, the rule under a bar */
   --kit-hairline: var(--rule); /* a divider */
 }
 ```
+
+A danger, success or warning button fills with colors of its own, apart from its tone's words, so a danger button can stay a deep red under light words in a dark scheme, where words in danger on a dark surface must be light, and a warning button can be an amber under dark words. Each hover is the app's to choose too, since no one direction away from a fill suits both a light and a dark one. To keep a danger button as it was before 0.27.0, fill it with the danger color and mix its hover as the kit did: `--kit-danger-fill: var(--kit-danger);` and `--kit-danger-fill-hover: color-mix(in srgb, var(--kit-danger) 85%, var(--kit-text));`. A field fills with `--kit-field-fill`, which was the raised surface before 0.27.0: an app that sets it to that looks as it did. `--kit-highlight` writes a panel's title, a fold's heading and a table's sort arrow, which took the text color before 0.27.0, and draws a progress bar, which took the accent; set to the text color, it keeps the titles and headings as they were.
 
 A token left unset draws nothing: no fill, border or focus ring, and words in the color around them. `COLOR_TOKENS` in `@jwill89/shared-components-vue/contrast` names every one, so a test can check the app sets them all. The scrim behind a dialog and the shadow under what floats are neutral black, which the kit sets and an app may change (`--kit-scrim`, `--kit-shadow-overlay`). The rest of the tokens, the fonts, sizes, spaces and timings, are in [src/tokens/tokens.css](https://github.com/jwill89/shared-components-vue/blob/main/src/tokens/tokens.css), each with a value an app may change the same way. `KIT_TOKENS` names every token the kit has, the colors among them, so a test can check the app's theme sets no `--kit-` name the kit never reads, as a misspelled one is.
 
@@ -106,6 +120,8 @@ Every control sits in a `KitFormField`, whose slot hands it the id its label nam
   <KitTextField v-model="email" v-bind="field" type="email" autocomplete="email" />
 </KitFormField>
 ```
+
+A control that stands outside a field, such as a switch in a table's row, takes an `aria-label`, which lands on the control itself and not the row around it, or `labelledBy`, the ids of what names it already (a heading, the row's own cell). Its `class` and `style` stay on the row, to place the whole.
 
 `KitTagInput` holds a list of short words, such as tags: Enter or a comma adds what was typed, each tag shows as a chip with its own Remove button, and `suggestions` show under them as buttons that add one with a press. `normalize` turns what was typed into the tag as the app keeps it, `suggest-after` holds the suggestions back until that many characters are typed, for a long list in no order of likelihood, and `want-suggestions` tells the app the box has focus, the time to fetch them:
 
@@ -207,7 +223,7 @@ if (await confirm({ title: 'Delete this shelf?', message: 'Its 12 books go back 
 }
 ```
 
-`KitDrawer` is a modal the full height of the screen against one side, for what belongs beside the page rather than in its way: a record's history, a list's filters, the navigation on a phone. It holds focus and closes as a dialog does, stands at the end of the line unless `side="start"`, and keeps its title and `footer` in view while its body scrolls.
+`KitDrawer` is a modal the full height of the screen against one side, for what belongs beside the page rather than in its way: a record's history, a list's filters, the navigation on a phone. It holds focus and closes as a dialog does, stands at the end of the line unless `side="start"`, and keeps its title and `footer` in view while its body scrolls. A link in it followed in the same tab closes it, so focus is the page's to place on the next page; with none placed, it goes back to the trigger.
 
 ```vue
 <KitDrawer title="History">
@@ -300,6 +316,8 @@ const session = await passkeys.signIn({ options: api.passkeyOptions, verify: api
 <KitPasskeyList :passkeys="keys" :adding="adding" @add="addKey" @rename="renameKey" @remove="removeKey" />
 ```
 
+Where the app's server can't rename a passkey, `:renamable="false"` offers no Rename.
+
 ### Pages, alerts and states
 
 Every page opens with `KitPageHeader` and puts its content in `KitPagePanel`s. A list says it is loading, empty or failed with `KitLoadingState`, `KitEmptyState` and `KitErrorState`, never one for another, and a condition the person must act on is a `KitAlert` where it applies:
@@ -316,7 +334,16 @@ Every page opens with `KitPageHeader` and puts its content in `KitPagePanel`s. A
 </KitPagePanel>
 ```
 
-The header and a panel take a KitHelpTip beside the title in their `help` slot, an icon before it in their `icon` slot, and a short line over it in `eyebrow`; the header also takes `back`, a link to the page someone came from, and an icon before each crumb's words from its `crumb-icon` slot, given the crumb and its place (`index`), the words alone naming the link. A panel that holds a group of a form's fields is a `fieldset`: a group named by its heading, which a screen reader says as it goes into any field in it, and described by its line:
+The header and a panel take a KitHelpTip beside the title in their `help` slot, an icon before it in their `icon` slot, and a short line over it in `eyebrow`; the header also takes `back`, a link to the page someone came from, and an icon before each crumb's words from its `crumb-icon` slot, given the crumb and its place (`index`), the words alone naming the link. A page with no title on show, such as a picture that leads its page under an h1 hidden from sight, draws the same trail alone with `KitBreadcrumbs`, which takes the same `crumbs` and `crumb-icon` slot and is named "Breadcrumb" unless its `label` says otherwise: `<KitBreadcrumbs :crumbs="openedFrom" />`. A panel that holds a group of a form's fields is a `fieldset`: a group named by its heading, which a screen reader says as it goes into any field in it, and described by its line:
+
+`layout="bar"` draws the header as a bar across the page, as an app's top bar is: the title centered, the `start` slot at its start for a button such as Back or a menu's toggle, the `actions` at its end, and a rule in `--kit-highlight` under it, the description centered under the rule. Where the bar is narrower than 40rem, what stands at either end shares a row over the title. The title is the page's `h1` in either layout.
+
+```vue
+<KitPageHeader title="Raffles" layout="bar">
+  <template #start><KitButton variant="quiet" :to="{ name: 'admin' }">Back</KitButton></template>
+  <template #actions><KitButton variant="success" @click="draw">Draw a winner</KitButton></template>
+</KitPageHeader>
+```
 
 ```vue
 <KitPagePanel title="This edition" fieldset>

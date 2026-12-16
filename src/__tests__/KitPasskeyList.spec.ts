@@ -181,6 +181,14 @@ async function settle(): Promise<void> {
 }
 
 describe('KitPasskeyList', () => {
+  it('offers no Rename where the app’s server can’t rename one, and Remove still', async () => {
+    const wrapper = list({ renamable: false })
+    expect(wrapper.findAll('.kit-passkey-list__actions button')).toHaveLength(2)
+    expect(() => named('Rename Work laptop')).toThrow()
+    expect(named('Remove Phone').textContent.trim()).toBe('Remove')
+    expect(await axeFindings(wrapper)).toEqual([])
+  })
+
   it('lists each passkey with when it was added and used, with nothing axe finds', async () => {
     const wrapper = list()
     expect(wrapper.get('ul').attributes('aria-label')).toBe('Passkeys')

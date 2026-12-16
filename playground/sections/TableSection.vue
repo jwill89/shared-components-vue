@@ -113,7 +113,7 @@ const groupBy = computed(() => (grouping.value === 'none' ? undefined : grouping
 
 <template>
   <KitPagePanel id="table" class="playground-section" title="Table">
-    <h3>KitDataTable</h3>
+    <h3 class="playground-heading">KitDataTable</h3>
     <p class="playground-note">
       Searched, sorted and paged by the table itself; a heading’s button sorts, and its
       <code>aria-sort</code> says which way. A page turned under the rows brings the pages over them
@@ -148,7 +148,7 @@ const groupBy = computed(() => (grouping.value === 'none' ? undefined : grouping
       </template>
     </KitDataTable>
 
-    <h3>KitDataTable, with the rest asked for</h3>
+    <h3 class="playground-heading">KitDataTable, with the rest asked for</h3>
     <p class="playground-note">
       A row’s button opens its detail; Room and Subjects filter, each choice with how many rows hold
       it; Group by keeps rows together; Download as CSV saves the rows matching; each heading’s edge

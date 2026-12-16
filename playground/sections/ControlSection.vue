@@ -199,7 +199,7 @@ const highlight = ref('#5865f2cc')
 
 <template>
   <KitPagePanel id="controls" class="playground-section" title="Controls">
-    <h3>KitCheckbox</h3>
+    <h3 class="playground-heading">KitCheckbox</h3>
     <div class="control-grid">
       <KitCheckbox v-model="reminders" hint="A day before, and on the day.">
         Email me when a loan is due back
@@ -211,7 +211,7 @@ const highlight = ref('#5865f2cc')
       <KitCheckbox model-value disabled>Kept on the shelf</KitCheckbox>
     </div>
 
-    <h3>KitCheckboxGroup</h3>
+    <h3 class="playground-heading">KitCheckboxGroup</h3>
     <div class="control-grid">
       <KitFormField v-slot="field" label="Formats" group hint="Each one you lend.">
         <KitCheckboxGroup v-model="chosenFormats" v-bind="field" :options="formats" />
@@ -229,7 +229,7 @@ const highlight = ref('#5865f2cc')
       </KitFormField>
     </div>
 
-    <h3>KitRadioGroup</h3>
+    <h3 class="playground-heading">KitRadioGroup</h3>
     <div class="control-grid">
       <KitFormField v-slot="field" label="Condition" group>
         <KitRadioGroup v-model="condition" v-bind="field" :options="conditions" />
@@ -248,7 +248,7 @@ const highlight = ref('#5865f2cc')
       </KitFormField>
     </div>
 
-    <h3>KitRating</h3>
+    <h3 class="playground-heading">KitRating</h3>
     <div class="control-grid">
       <KitFormField v-slot="field" label="Your rating" group>
         <KitRating v-model="stars" v-bind="field" />
@@ -258,7 +258,7 @@ const highlight = ref('#5865f2cc')
       </KitFormField>
     </div>
 
-    <h3>KitSlider</h3>
+    <h3 class="playground-heading">KitSlider</h3>
     <div class="control-grid">
       <KitFormField
         v-slot="field"
@@ -280,7 +280,7 @@ const highlight = ref('#5865f2cc')
       </KitFormField>
     </div>
 
-    <h3>KitFileField</h3>
+    <h3 class="playground-heading">KitFileField</h3>
     <div class="control-grid">
       <KitFormField v-slot="field" label="Cover picture" group>
         <KitFileField
@@ -323,7 +323,7 @@ const highlight = ref('#5865f2cc')
       </KitFormField>
     </div>
 
-    <h3>KitTextField with places, a button and a password</h3>
+    <h3 class="playground-heading">KitTextField with places, a button and a password</h3>
     <div class="control-grid">
       <KitFormField v-slot="field" label="Price" hint="What a late return costs.">
         <KitTextField v-model="price" v-bind="field" inputmode="decimal">
@@ -353,7 +353,7 @@ const highlight = ref('#5865f2cc')
       </KitFormField>
     </div>
 
-    <h3>KitTextarea that grows</h3>
+    <h3 class="playground-heading">KitTextarea that grows</h3>
     <KitFormField
       v-slot="field"
       label="Letter to the reader"
@@ -362,7 +362,9 @@ const highlight = ref('#5865f2cc')
       <KitTextarea v-model="letter" v-bind="field" grow :rows="2" :max-rows="8" />
     </KitFormField>
 
-    <h3>KitSelect under headings, and KitCombobox searched by the page</h3>
+    <h3 class="playground-heading">
+      KitSelect under headings, and KitCombobox searched by the page
+    </h3>
     <div class="control-grid">
       <KitFormField v-slot="field" label="Reading room">
         <KitSelect v-model="room" v-bind="field" :options="rooms" />
@@ -383,7 +385,7 @@ const highlight = ref('#5865f2cc')
       </KitFormField>
     </div>
 
-    <h3>KitTermSearch, its terms found by the page</h3>
+    <h3 class="playground-heading">KitTermSearch, its terms found by the page</h3>
     <KitFormField v-slot="field" label="Keywords" hint="A leading “-” leaves a keyword out.">
       <KitTermSearch
         v-model="keywords"
@@ -430,7 +432,7 @@ const highlight = ref('#5865f2cc')
       />
     </KitFormField>
 
-    <h3>Several at once, and a see-through color</h3>
+    <h3 class="playground-heading">Several at once, and a see-through color</h3>
     <div class="control-grid">
       <KitFormField v-slot="field" label="Formats offered" group>
         <KitSegmentedControl
@@ -449,7 +451,7 @@ const highlight = ref('#5865f2cc')
       </KitFormField>
     </div>
 
-    <h3>Button sizes, and a button that leads to a page</h3>
+    <h3 class="playground-heading">Button sizes, and a button that leads to a page</h3>
     <div class="control-row">
       <KitButton size="small">Edit the loan</KitButton>
       <KitButton size="small" variant="quiet">Mark returned</KitButton>
@@ -460,7 +462,7 @@ const highlight = ref('#5865f2cc')
       <KitButton to="#content">To the content</KitButton>
     </div>
 
-    <h3>Toggles and copying</h3>
+    <h3 class="playground-heading">Toggles and copying</h3>
     <div class="control-row">
       <KitButton :pressed="favorite" @click="favorite = !favorite">Favorite</KitButton>
       <KitIconButton

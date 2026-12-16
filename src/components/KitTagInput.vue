@@ -215,7 +215,7 @@ function remove(tag: string): void {
     min-height: var(--kit-control-height);
     border: var(--kit-control-border-width) solid var(--kit-control-border);
     border-radius: var(--kit-radius-md);
-    background: var(--kit-surface-raised);
+    background: var(--kit-field-fill);
     color: var(--kit-text);
   }
 

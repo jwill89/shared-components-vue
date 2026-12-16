@@ -1,8 +1,9 @@
 /*
  * What KitDisclosure and KitAccordion share: the button that opens a part, as wide as the part
  * and never shorter than a touch target, its chevron turned while the part is open, and the
- * part's own content under it. A hover takes a 6% wash of the text color, as a plain button's
- * does, which contrast.ts measures on every surface. A button inside a heading takes the
+ * part's own content under it. Its words are in the highlight, as a panel's title is. A hover
+ * takes a 6% wash of the text color, as a plain button's does, which contrast.ts measures the
+ * highlight on, on every surface. A button inside a heading takes the
  * heading's size; the heading's own margins are dropped, so the button sits where the heading
  * would.
  */
@@ -25,7 +26,7 @@
     border: 0;
     border-radius: var(--kit-radius-md);
     background: transparent;
-    color: var(--kit-text);
+    color: var(--kit-highlight);
     font: inherit;
     font-weight: var(--kit-font-weight-strong);
     line-height: var(--kit-line-height-heading);

@@ -4,12 +4,15 @@
 // words, so its state never rests on color or position alone; a screen reader hears the state
 // from the switch itself, so the words are hidden from it.
 import { SwitchRoot, SwitchThumb } from 'reka-ui'
+import { splitAttrs } from './attrs'
 
 withDefaults(
   defineProps<{
     id?: string
     /** The ids of the text that describes the switch: its error and hint, from KitFormField. */
     describedBy?: string
+    /** The ids of what names it, where no label's `for` reaches it: a heading, a column's. */
+    labelledBy?: string
     invalid?: boolean
     disabled?: boolean
     /** The words beside the thumb when it is on. */
@@ -20,6 +23,7 @@ withDefaults(
   {
     id: undefined,
     describedBy: undefined,
+    labelledBy: undefined,
     invalid: false,
     disabled: false,
     onLabel: 'On',
@@ -27,17 +31,23 @@ withDefaults(
   },
 )
 
+// The switch takes the attributes an app gives (an `aria-label`); the row, its class and style.
+defineOptions({ inheritAttrs: false })
+const { outer, inner } = splitAttrs()
+
 const model = defineModel<boolean>({ required: true })
 </script>
 
 <template>
-  <span class="kit-switch">
+  <span class="kit-switch" v-bind="outer">
     <SwitchRoot
       :id="id"
+      v-bind="inner"
       v-model="model"
       class="kit-switch__track"
       :class="{ 'is-invalid': invalid }"
       :disabled="disabled"
+      :aria-labelledby="labelledBy"
       :aria-describedby="describedBy"
       :aria-invalid="invalid || undefined"
     >
@@ -60,8 +70,13 @@ const model = defineModel<boolean>({ required: true })
     position: relative;
     box-sizing: border-box;
     flex: none;
+
+    /* A button (Reka draws it as one), held to its size under an app's base rule for buttons,
+       such as a touch target's `min-height`. */
     width: 3.25rem;
+    min-width: 0;
     height: 1.75rem;
+    min-height: 0;
     padding: 0;
     border: var(--kit-control-border-width) solid var(--kit-control-border);
     border-radius: var(--kit-radius-full);

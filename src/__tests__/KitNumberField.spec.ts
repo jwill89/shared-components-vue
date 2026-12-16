@@ -43,6 +43,34 @@ function numberField(props: Record<string, unknown>, slots: Record<string, () =>
 }
 
 describe('KitNumberField', () => {
+  it('is named from outside a field, by an aria-label or labelledBy on the control itself', async () => {
+    const wrapper = kept(
+      mount(
+        {
+          render: () =>
+            h('div', [
+              h('h3', { id: 'shelf-heading' }, 'Shelf'),
+              h(KitNumberField, {
+                modelValue: 3,
+                labelledBy: 'shelf-heading',
+                class: 'shelf-control',
+              }),
+              h(KitNumberField, { modelValue: 3, 'aria-label': 'Spines', 'data-test': 'spines' }),
+            ]),
+        },
+        { attachTo: document.body },
+      ),
+    )
+    const [byHeading, byLabel] = wrapper.findAll('input')
+    expect(byHeading?.attributes('aria-labelledby')).toBe('shelf-heading')
+    expect(byLabel?.attributes('aria-label')).toBe('Spines')
+    expect(byLabel?.attributes('data-test')).toBe('spines')
+    // Its class and style place the whole: they stay on its wrapper.
+    expect(byHeading?.classes()).not.toContain('shelf-control')
+    expect(wrapper.find('.shelf-control').exists()).toBe(true)
+    expect(await axeFindings(wrapper)).toEqual([])
+  })
+
   it('puts its id on the number box, and names its step buttons', () => {
     const wrapper = numberField({ modelValue: 3, id: 'copies' })
     const input = wrapper.get('input')

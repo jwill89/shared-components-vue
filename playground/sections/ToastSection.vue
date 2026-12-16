@@ -7,7 +7,7 @@ const toast = useToast()
 
 <template>
   <KitPagePanel id="toasts" class="playground-section" title="Toasts">
-    <h3>KitToastHost and useToast()</h3>
+    <h3 class="playground-heading">KitToastHost and useToast()</h3>
     <p class="playground-note">
       Each tone, at the screen's top edge. Hover or focus one to hold it; F8 moves focus to them.
     </p>

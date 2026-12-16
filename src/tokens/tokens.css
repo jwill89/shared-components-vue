@@ -44,6 +44,11 @@
     --kit-radius-sm: 0.25rem;
     --kit-radius-md: 0.5rem;
     --kit-radius-full: 999rem;
+
+    /* Chrome drawn as a pill: a badge, a chip, a tab's count, a progress bar's or a slider's
+       track. Apart from the full radius, which keeps the circles (a switch, a thumb, a radio's
+       dot, the spinner, an avatar), so an app with square chrome keeps its round circles. */
+    --kit-radius-pill: var(--kit-radius-full);
     --kit-focus-ring-width: 3px;
     --kit-focus-ring-offset: 2px;
 

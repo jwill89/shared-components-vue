@@ -38,6 +38,9 @@ type Scheme = 'device' | 'light' | 'dark'
 
 const scheme = ref<Scheme>('device')
 
+// The page header's layout, to see the title stacked under its trail or centered in a bar.
+const headerLayout = ref<'stacked' | 'bar'>('stacked')
+
 // The viewer's own button, as an app's would report a picture.
 const toast = useToast()
 function report(alt: string): void {
@@ -78,6 +81,7 @@ const shownScheme = computed(() => `${scheme.value}-${String(deviceDark.value)}`
     <main id="main-content" class="playground">
       <!-- The page's own header and panels are the kit's, as an app's are. -->
       <KitPageHeader
+        :layout="headerLayout"
         title="Playground"
         description="Every component in each of its states, and every color pair the kit names, measured in the playground’s colors in the scheme on screen."
         :crumbs="[
@@ -88,6 +92,9 @@ const shownScheme = computed(() => `${scheme.value}-${String(deviceDark.value)}`
         ]"
       >
         <template #crumb-icon><PlaygroundIcon name="book" /></template>
+        <template #start>
+          <KitButton variant="quiet" href="#pairs">Jump to the pairs</KitButton>
+        </template>
         <template #help>
           <KitHelpTip topic="the playground">
             <dl>
@@ -105,6 +112,13 @@ const shownScheme = computed(() => `${scheme.value}-${String(deviceDark.value)}`
               <option value="device">Device</option>
               <option value="light">Light</option>
               <option value="dark">Dark</option>
+            </select>
+          </label>
+          <label class="playground__scheme">
+            Header layout
+            <select v-model="headerLayout" class="playground__select">
+              <option value="stacked">Stacked</option>
+              <option value="bar">Bar</option>
             </select>
           </label>
         </template>

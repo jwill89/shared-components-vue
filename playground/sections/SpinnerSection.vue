@@ -5,7 +5,7 @@ import { KitPagePanel, KitSpinner } from '@jwill89/shared-components-vue'
 
 <template>
   <KitPagePanel id="spinner" class="playground-section" title="Spinner">
-    <h3>KitSpinner</h3>
+    <h3 class="playground-heading">KitSpinner</h3>
     <p class="playground-note">It takes the size and color of the text around it.</p>
     <div class="playground-row">
       <span class="playground-inline"><KitSpinner /> Saving the shelf…</span>

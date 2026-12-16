@@ -52,7 +52,7 @@ describe('KitPageHeader', () => {
     expect(links.map((link) => link.text())).toEqual(['Shelves', 'Living room'])
     expect(links[1]?.attributes('data-to')).toBe('{"name":"shelf","params":{"id":3}}')
     expect(trail.text()).not.toContain('Dune')
-    for (const separator of trail.findAll('.kit-page-header__separator')) {
+    for (const separator of trail.findAll('.kit-breadcrumbs__separator')) {
       expect(separator.attributes('aria-hidden')).toBe('true')
     }
     expect(await axeFindings(wrapper)).toEqual([])
@@ -79,11 +79,11 @@ describe('KitPageHeader', () => {
       }),
     )
     const links = wrapper.findAll('nav a')
-    const icon = links[0]?.get('.kit-page-header__crumb-icon')
+    const icon = links[0]?.get('.kit-breadcrumbs__icon')
     expect(icon?.attributes('aria-hidden')).toBe('true')
     expect(icon?.find('svg[data-icon="shelves"]').exists()).toBe(true)
     expect(links[0]?.text()).toBe('Shelves')
-    expect(links[1]?.find('.kit-page-header__crumb-icon').exists()).toBe(false)
+    expect(links[1]?.find('.kit-breadcrumbs__icon').exists()).toBe(false)
     expect(await axeFindings(wrapper)).toEqual([])
   })
 
@@ -127,6 +127,46 @@ describe('KitPageHeader', () => {
       }),
     )
     expect(wrapper.get('.kit-page-header__description .status').text()).toBe('Lent to Sam')
+  })
+
+  it('as a bar, centers its h1 between what stands at its start and its actions', async () => {
+    const wrapper = kept(
+      mount(KitPageHeader, {
+        props: { title: 'Living room', layout: 'bar' },
+        slots: {
+          start: () => h(KitButton, { variant: 'quiet' }, () => 'Back'),
+          actions: () => h(KitButton, { variant: 'primary' }, () => 'Add a book'),
+        },
+        attachTo: document.body,
+      }),
+    )
+    expect(wrapper.classes()).toContain('kit-page-header--bar')
+    const row = wrapper.get('.kit-page-header__row').element.children
+    expect([...row].map((part) => part.className)).toEqual([
+      'kit-page-header__start',
+      'kit-page-header__words',
+      'kit-page-header__actions',
+    ])
+    expect(wrapper.get('.kit-page-header__start button').text()).toBe('Back')
+    expect(wrapper.get('h1').text()).toBe('Living room')
+    expect(await axeFindings(wrapper)).toEqual([])
+  })
+
+  it('draws its start only in a bar, and no empty box for an empty one', () => {
+    const stacked = kept(
+      mount(KitPageHeader, {
+        props: { title: 'Living room' },
+        slots: { start: () => h(KitButton, () => 'Back') },
+      }),
+    )
+    expect(stacked.find('.kit-page-header__start').exists()).toBe(false)
+    const empty = kept(
+      mount(KitPageHeader, {
+        props: { title: 'Living room', layout: 'bar' },
+        slots: { start: () => [] },
+      }),
+    )
+    expect(empty.find('.kit-page-header__start').exists()).toBe(false)
   })
 })
 

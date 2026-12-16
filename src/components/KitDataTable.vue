@@ -1265,6 +1265,7 @@ function role(name: string): string | undefined {
 
   .kit-data-table__sort-icon {
     display: inline-flex;
+    color: var(--kit-highlight);
   }
 
   .kit-data-table__choose {
@@ -1384,11 +1385,13 @@ function role(name: string): string | undefined {
   }
 
   .kit-data-table__opener {
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: var(--kit-control-height);
     height: var(--kit-control-height);
+    padding: 0;
     border: 0;
     border-radius: var(--kit-radius-sm);
     background: transparent;

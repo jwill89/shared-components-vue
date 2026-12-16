@@ -96,7 +96,7 @@ const shelfColor = ref('#1abc9c')
 
 <template>
   <KitPagePanel id="embeds" class="playground-section" title="Discord embeds">
-    <h3>KitDiscordEmbedEditor and KitDiscordMessagePreview</h3>
+    <h3 class="playground-heading">KitDiscordEmbedEditor and KitDiscordMessagePreview</h3>
     <p class="playground-note">
       One embed in the shape Discord’s API takes, drawn as Discord will draw the message.
     </p>
@@ -132,7 +132,7 @@ const shelfColor = ref('#1abc9c')
       </div>
     </div>
 
-    <h3>KitColorField</h3>
+    <h3 class="playground-heading">KitColorField</h3>
     <p class="playground-note">
       A color with its swatch and hex, picked from an area, a hue or a preset.
     </p>

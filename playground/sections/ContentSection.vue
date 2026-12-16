@@ -30,7 +30,7 @@ const countText = (value: number, max: number): string =>
 
 <template>
   <KitPagePanel id="content" class="playground-section" title="Content">
-    <h3>KitBadge</h3>
+    <h3 class="playground-heading">KitBadge</h3>
     <p class="content-row">
       <KitBadge>Owner</KitBadge>
       <KitBadge tone="success">Returned</KitBadge>
@@ -45,7 +45,7 @@ const countText = (value: number, max: number): string =>
       </KitBadge>
     </p>
 
-    <h3>KitDescriptionList</h3>
+    <h3 class="playground-heading">KitDescriptionList</h3>
     <KitDescriptionList>
       <KitDescriptionItem term="Author">Ursula K. Le Guin</KitDescriptionItem>
       <KitDescriptionItem term="Call number">813.54 LEG</KitDescriptionItem>
@@ -59,7 +59,7 @@ const countText = (value: number, max: number): string =>
       </KitDescriptionItem>
     </KitDescriptionList>
 
-    <h3>KitDisclosure</h3>
+    <h3 class="playground-heading">KitDisclosure</h3>
     <KitDisclosure summary="Where the collection came from" :heading-level="4">
       <p>
         Most of it from a house clearance in 1998; the atlases from a school that closed, and the
@@ -70,7 +70,7 @@ const countText = (value: number, max: number): string =>
       <p>Nothing here.</p>
     </KitDisclosure>
 
-    <h3>KitAccordion</h3>
+    <h3 class="playground-heading">KitAccordion</h3>
     <div class="content-stack">
       <KitAccordion v-model="opened" :items="releases" multiple toggle-all :heading-level="4">
         <template #default="{ item }">
@@ -94,7 +94,7 @@ const countText = (value: number, max: number): string =>
       </KitAccordion>
     </div>
 
-    <h3>KitProgress</h3>
+    <h3 class="playground-heading">KitProgress</h3>
     <div class="content-stack">
       <KitProgress label="Looking up covers" :value="looked" :max="lookups" :value-text="countText">
         {{ looked }} done, {{ lookups - looked }} to go.

@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { nextTick } from 'vue'
-import { flushPromises } from '@vue/test-utils'
+import { h, nextTick } from 'vue'
+import { flushPromises, mount } from '@vue/test-utils'
 import KitColorField from '../components/KitColorField.vue'
 import { DISCORD_COLORS } from '../discord/embed'
 import { soon } from '../../shared/test/web/wait.js'
-import { axeFindings, field, unmountKept } from './helpers'
+import { axeFindings, field, kept, unmountKept } from './helpers'
 
 afterEach(unmountKept)
 
@@ -27,6 +27,38 @@ async function open(root: Element): Promise<HTMLElement> {
 }
 
 describe('KitColorField', () => {
+  it('is named from outside a field, by an aria-label or labelledBy on the control itself', async () => {
+    const wrapper = kept(
+      mount(
+        {
+          render: () =>
+            h('div', [
+              h('h3', { id: 'shelf-heading' }, 'Shelf'),
+              h(KitColorField, {
+                modelValue: '#5865f2',
+                labelledBy: 'shelf-heading',
+                class: 'shelf-control',
+              }),
+              h(KitColorField, {
+                modelValue: '#5865f2',
+                'aria-label': 'Spines',
+                'data-test': 'spines',
+              }),
+            ]),
+        },
+        { attachTo: document.body },
+      ),
+    )
+    const [byHeading, byLabel] = wrapper.findAll('.kit-color-field__trigger')
+    expect(byHeading?.attributes('aria-labelledby')).toBe('shelf-heading')
+    expect(byLabel?.attributes('aria-label')).toBe('Spines')
+    expect(byLabel?.attributes('data-test')).toBe('spines')
+    // Its class and style place the whole: they stay on its wrapper.
+    expect(byHeading?.classes()).not.toContain('shelf-control')
+    expect(wrapper.find('.shelf-control').exists()).toBe(true)
+    expect(await axeFindings(wrapper)).toEqual([])
+  })
+
   it('shows the color by its swatch and hex, named by its label, with nothing axe finds', async () => {
     const { wrapper } = color('#5865F2')
     await nextTick()

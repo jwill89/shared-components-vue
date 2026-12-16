@@ -320,3 +320,24 @@ test('an editor the page keeps on its Markdown shows its text when asked, task b
   await expect(notes.getByRole('button', { name: 'Bold' })).toBeVisible()
   await expect(notes.getByRole('button', { name: 'Markdown', exact: true })).toHaveCount(0)
 })
+
+test('a heading in the text keeps its own look under an app’s rules for the page’s headings', async ({
+  page,
+}) => {
+  await page.goto('/#editor')
+  const heading = editorBox(page, 'Announcement').locator('h1')
+  await expect(heading).toHaveText('Book club')
+  const look = () =>
+    heading.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return [style.textTransform, style.letterSpacing, style.color]
+    })
+  const before = await look()
+  // Senpan's: its page titles in capitals, spaced wide, in a color of their own.
+  await page.addStyleTag({
+    content:
+      '@layer base { h1, h2, h3 { text-transform: uppercase; letter-spacing: 0.1em; color: rgb(200, 0, 0) } }',
+  })
+  expect(await look()).toEqual(before)
+  expect(before[0]).toBe('none')
+})

@@ -815,6 +815,7 @@ const announcement = computed(() => {
   }
 
   .kit-discord-embed-editor__note {
+    margin: 0;
     color: var(--kit-text-muted);
     font-size: var(--kit-text-size-sm);
   }

@@ -82,7 +82,7 @@ async function emptyBin(): Promise<void> {
 
 <template>
   <KitPagePanel id="dialogs" class="playground-section" title="Dialogs">
-    <h3>KitDialog</h3>
+    <h3 class="playground-heading">KitDialog</h3>
     <p class="playground-note">
       A panel, a form that says what is missing and waits while it saves, a wide one, and one that
       asks a question from inside it.
@@ -133,7 +133,7 @@ async function emptyBin(): Promise<void> {
       </KitDialog>
     </div>
 
-    <h3>KitConfirmDialog</h3>
+    <h3 class="playground-heading">KitConfirmDialog</h3>
     <p class="playground-note">Asked through confirm(), and used itself while its action runs.</p>
     <div class="playground-row">
       <KitButton variant="danger" @click="deleteShelf">Delete the shelf</KitButton>

@@ -298,7 +298,15 @@ function backspaced(): void {
         <ComboboxPortal>
           <ComboboxContent class="kit-option-list" position="popper" align="start" :side-offset="4">
             <ComboboxViewport class="kit-option-list__viewport">
-              <div v-if="loading" class="kit-option-list__empty" role="status">
+              <!-- A list holds only options, so its waiting line is one that can't be chosen,
+                   as Reka's empty line is. -->
+              <div
+                v-if="loading"
+                class="kit-option-list__empty"
+                role="option"
+                aria-selected="false"
+                aria-disabled="true"
+              >
                 {{ loadingText }}
               </div>
               <ComboboxEmpty v-else class="kit-option-list__empty">{{ emptyText }}</ComboboxEmpty>
@@ -393,7 +401,7 @@ function backspaced(): void {
     border-end-end-radius: 0;
     border-start-start-radius: var(--kit-radius-md);
     border-end-start-radius: var(--kit-radius-md);
-    background: var(--kit-surface-raised);
+    background: var(--kit-field-fill);
     color: var(--kit-text);
   }
 

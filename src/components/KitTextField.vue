@@ -12,7 +12,8 @@
 // A password box (`type="password"`) given `revealable` has a toggle at its end, Show password,
 // which shows what is typed while it is on, for someone to check it, and hides it again when
 // turned off. Its icon is the kit's eye unless the `reveal-icon` slot gives the app's own.
-import { computed, ref, useAttrs, useId } from 'vue'
+import { computed, ref, useId } from 'vue'
+import { splitAttrs } from './attrs'
 import KitGlyph from './KitGlyph.vue'
 import KitIconButton from './KitIconButton.vue'
 import { filled } from './slots'
@@ -55,12 +56,7 @@ const slots = defineSlots<{
 
 // The box takes the attributes an app gives; the edge round it takes its class and style.
 defineOptions({ inheritAttrs: false })
-const attrs = useAttrs()
-const edgeAttrs = computed(() => ({ class: attrs.class, style: attrs.style }))
-const boxAttrs = computed(() => {
-  const { class: _class, style: _style, ...rest } = attrs
-  return rest
-})
+const { outer: edgeAttrs, inner: boxAttrs } = splitAttrs()
 
 const placeId = useId()
 const beforeId = `${placeId}-before`
@@ -137,7 +133,7 @@ function describedByAll(): string | undefined {
     min-height: var(--kit-control-height);
     border: var(--kit-control-border-width) solid var(--kit-control-border);
     border-radius: var(--kit-radius-md);
-    background: var(--kit-surface-raised);
+    background: var(--kit-field-fill);
     color: var(--kit-text);
   }
 

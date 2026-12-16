@@ -196,3 +196,66 @@ test('a see-through color says how opaque it is', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('#controls').getByText('#5865f2, 80% opaque')).toBeVisible()
 })
+
+test('a trail drawn alone is pressed over 44 px each way, its words in line with what is under it', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const trail = page.getByRole('navigation', { name: 'Where the picture was opened from' })
+  const links = trail.getByRole('link')
+  await expect(links).toHaveText(['Shelves', 'Search: oak'])
+  for (const link of await links.all()) {
+    const box = await link.boundingBox()
+    expect(box?.height).toBeGreaterThanOrEqual(44)
+    expect(box?.width).toBeGreaterThanOrEqual(44)
+  }
+})
+
+test('a page header drawn as a bar centers its h1, and stacks what stands at its ends over it on a phone', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByLabel('Header layout').selectOption('bar')
+  const header = page.locator('.kit-page-header').first()
+  const row = header.locator('.kit-page-header__row')
+  // The title is centered with the help tip beside it, as one.
+  const title = header.locator('.kit-page-header__heading')
+  await expect(title.getByRole('heading', { level: 1, name: 'Playground' })).toBeVisible()
+  const start = header.getByRole('link', { name: 'Jump to the pairs' })
+  const scheme = header.getByLabel('Color scheme')
+
+  const box = async (locator: typeof row) => {
+    const found = await locator.boundingBox()
+    expect(found).not.toBeNull()
+    return found ?? { x: 0, y: 0, width: 0, height: 0 }
+  }
+  const middle = (b: { x: number; width: number }) => b.x + b.width / 2
+
+  // Wide: start, title and actions on one line, the title at the row's middle.
+  let rowBox = await box(row)
+  let titleBox = await box(title)
+  expect(Math.abs(middle(titleBox) - middle(rowBox))).toBeLessThanOrEqual(1)
+  expect((await box(start)).x).toBeLessThan(titleBox.x)
+  expect((await box(scheme)).x).toBeGreaterThan(titleBox.x + titleBox.width)
+
+  // The rule under it is the highlight.
+  const rule = await row.evaluate((el) => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--kit-highlight)'
+    el.append(probe)
+    const highlight = getComputedStyle(probe).color
+    probe.remove()
+    return { drawn: getComputedStyle(el, '::after').borderTopColor, highlight }
+  })
+  expect(rule.drawn).toBe(rule.highlight)
+
+  // A phone: start and actions over the title, still centered, nothing spilling past the page.
+  await page.setViewportSize({ width: 360, height: 800 })
+  rowBox = await box(row)
+  titleBox = await box(title)
+  expect(Math.abs(middle(titleBox) - middle(rowBox))).toBeLessThanOrEqual(1)
+  expect((await box(start)).y + (await box(start)).height).toBeLessThanOrEqual(titleBox.y)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  )
+})

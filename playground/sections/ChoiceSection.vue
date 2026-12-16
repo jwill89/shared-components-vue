@@ -37,7 +37,7 @@ const view = ref<'grid' | 'list' | 'spines'>('grid')
 
 <template>
   <KitPagePanel id="choices" class="playground-section" title="Choices">
-    <h3>KitSelect</h3>
+    <h3 class="playground-heading">KitSelect</h3>
     <div class="choice-grid">
       <KitFormField v-slot="field" label="Shelf" hint="Where the book goes.">
         <KitSelect v-model="shelf" v-bind="field" :options="shelves" placeholder="Choose a shelf" />
@@ -47,7 +47,7 @@ const view = ref<'grid' | 'list' | 'spines'>('grid')
       </KitFormField>
     </div>
 
-    <h3>KitCombobox</h3>
+    <h3 class="playground-heading">KitCombobox</h3>
     <div class="choice-grid">
       <KitFormField v-slot="field" label="Genre">
         <KitCombobox v-model="genre" v-bind="field" :options="genres" clearable />
@@ -57,7 +57,7 @@ const view = ref<'grid' | 'list' | 'spines'>('grid')
       </KitFormField>
     </div>
 
-    <h3>KitSwitch</h3>
+    <h3 class="playground-heading">KitSwitch</h3>
     <div class="choice-grid">
       <KitFormField v-slot="field" label="Show covers">
         <KitSwitch v-model="covers" v-bind="field" />
@@ -67,7 +67,7 @@ const view = ref<'grid' | 'list' | 'spines'>('grid')
       </KitFormField>
     </div>
 
-    <h3>KitSegmentedControl</h3>
+    <h3 class="playground-heading">KitSegmentedControl</h3>
     <KitFormField v-slot="field" label="View" group hint="How the books are laid out.">
       <KitSegmentedControl
         v-model="view"

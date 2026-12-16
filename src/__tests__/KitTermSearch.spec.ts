@@ -258,11 +258,19 @@ describe('KitTermSearch', () => {
   })
 
   it('says it is searching while the page’s search runs', async () => {
-    const { input } = search([], { loading: true })
+    const { input, page, state } = search([], { loading: true })
     await type(input, 'an')
+    page.options = []
+    await flushPromises()
+    // A list holds only options, so the line is one that can't be chosen, and Enter passes it.
     expect(
-      document.querySelector('.kit-option-list__empty[role="status"]')?.textContent.trim(),
+      document
+        .querySelector('.kit-option-list__empty[role="option"][aria-disabled="true"]')
+        ?.textContent.trim(),
     ).toBe('Searching…')
+    expect(await axeFindings(document.body)).toEqual([])
+    await press(input, 'Enter')
+    expect(state.value).toEqual([])
   })
 
   it('is named by its label where no form field names it', async () => {

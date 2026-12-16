@@ -134,7 +134,7 @@ function committed(values: number[]): void {
     height: 0.5rem;
     overflow: hidden;
     border: var(--kit-control-border-width) solid var(--kit-control-border);
-    border-radius: var(--kit-radius-full);
+    border-radius: var(--kit-radius-pill);
     background: var(--kit-surface-sunken);
   }
 

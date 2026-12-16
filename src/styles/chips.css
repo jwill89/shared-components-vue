@@ -21,7 +21,7 @@
     max-width: 100%;
     padding-inline-start: var(--kit-space-sm);
     border: var(--kit-control-border-width) solid var(--kit-control-border);
-    border-radius: var(--kit-radius-full);
+    border-radius: var(--kit-radius-pill);
     background: var(--kit-surface-sunken);
     color: var(--kit-text);
   }

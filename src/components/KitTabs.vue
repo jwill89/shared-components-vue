@@ -130,7 +130,7 @@ function choose(key: string | number): void {
   /* A count after a tab's words, on the sunken surface, in the muted color it holds 7:1 on. */
   .kit-tabs__count {
     padding: 0 var(--kit-space-xs);
-    border-radius: var(--kit-radius-full);
+    border-radius: var(--kit-radius-pill);
     background: var(--kit-surface-sunken);
     color: var(--kit-text-muted);
     font-size: var(--kit-text-size-sm);

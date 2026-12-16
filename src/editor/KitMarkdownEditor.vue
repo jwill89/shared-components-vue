@@ -1142,7 +1142,7 @@ function role(item: KitDiscordSuggestion): string | undefined {
     min-width: 0;
     border: var(--kit-control-border-width) solid var(--kit-control-border);
     border-radius: var(--kit-radius-md);
-    background: var(--kit-surface-raised);
+    background: var(--kit-field-fill);
   }
 
   .is-invalid .kit-markdown-editor__box {
@@ -1345,9 +1345,14 @@ function role(item: KitDiscordSuggestion): string | undefined {
   .kit-markdown-editor__text h4,
   .kit-markdown-editor__text h5,
   .kit-markdown-editor__text h6 {
+    /* A heading in the text is the text's, not one of the page's: an app's base rules for its
+       own headings (capitals, wide letters, a color) don't reach it. */
+    color: inherit;
     font-family: var(--kit-font-heading);
     font-weight: var(--kit-font-weight-strong);
     line-height: var(--kit-line-height-heading);
+    letter-spacing: normal;
+    text-transform: none;
   }
 
   .kit-markdown-editor__text h1 {
@@ -1471,7 +1476,7 @@ function role(item: KitDiscordSuggestion): string | undefined {
     pointer-events: none;
   }
 
-  /* TipTap's base rules, which the kit carries so no <style> is added to the page. */
+  /* TipTap's base rules, which the kit carries so no \3c style> is added to the page. */
   .kit-markdown-editor__text [contenteditable='false'] {
     white-space: normal;
   }

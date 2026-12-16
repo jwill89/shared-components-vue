@@ -98,7 +98,7 @@ const visitorPageSize = ref<number | undefined>(5)
 
 <template>
   <KitPagePanel id="layout" class="playground-section" title="Pages and overlays">
-    <h3>KitPagePanel with a line, an icon and help</h3>
+    <h3 class="playground-heading">KitPagePanel with a line, an icon and help</h3>
     <KitPagePanel title="Opening hours" eyebrow="This week" :level="3">
       <template #icon><PlaygroundIcon name="arrow" /></template>
       <template #help>
@@ -114,7 +114,7 @@ const visitorPageSize = ref<number | undefined>(5)
       <p>Ten until six, Monday to Saturday.</p>
     </KitPagePanel>
 
-    <h3>KitTabs with counts</h3>
+    <h3 class="playground-heading">KitTabs with counts</h3>
     <KitTabs
       v-model="tab"
       label="Journal"
@@ -127,7 +127,7 @@ const visitorPageSize = ref<number | undefined>(5)
       <template #drafts><p>No drafts.</p></template>
     </KitTabs>
 
-    <h3>KitNavList</h3>
+    <h3 class="playground-heading">KitNavList</h3>
     <div class="layout-row">
       <KitNavList
         label="Settings"
@@ -139,7 +139,7 @@ const visitorPageSize = ref<number | undefined>(5)
       <KitNavList label="This record" :items="pages" horizontal class="layout-wide" />
     </div>
 
-    <h3>A menu whose items are links</h3>
+    <h3 class="playground-heading">A menu whose items are links</h3>
     <KitMenu label="Record links">
       <KitMenuItem to="#layout">Go to the record</KitMenuItem>
       <KitMenuItem href="https://github.com/jwill89/shared-components-vue"
@@ -147,7 +147,9 @@ const visitorPageSize = ref<number | undefined>(5)
       >
     </KitMenu>
 
-    <h3>Dialogs narrow, widest and persistent, and a question with more answers</h3>
+    <h3 class="playground-heading">
+      Dialogs narrow, widest and persistent, and a question with more answers
+    </h3>
     <div class="layout-buttons">
       <KitButton @click="narrow = true">A narrow dialog</KitButton>
       <KitButton @click="widest = true">The widest dialog</KitButton>
@@ -171,7 +173,7 @@ const visitorPageSize = ref<number | undefined>(5)
       </template>
     </KitDialog>
 
-    <h3>KitDataTable with a choice of page size</h3>
+    <h3 class="playground-heading">KitDataTable with a choice of page size</h3>
     <KitDataTable
       v-model:page="visitorPage"
       v-model:page-size="visitorPageSize"

@@ -7,6 +7,12 @@ import type { Component, Ref } from 'vue'
 /** Where a link within the app leads: a RouterLink's `to`, or an address. */
 export type KitLinkTarget = string | object
 
+/** A page above this one: its name, and where it is, as a RouterLink's `to` or an address. */
+export interface KitCrumb {
+  label: string
+  to: KitLinkTarget
+}
+
 /** What the kit reads of the app's Vue Router: the page on screen, and where a link leads. */
 export interface KitAppRouter {
   readonly currentRoute: Readonly<Ref<{ readonly path: string }>>

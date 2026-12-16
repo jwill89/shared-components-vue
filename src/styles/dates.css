@@ -12,7 +12,7 @@
     padding-inline-start: var(--kit-space-xs);
     border: var(--kit-control-border-width) solid var(--kit-control-border);
     border-radius: var(--kit-radius-md);
-    background: var(--kit-surface-raised);
+    background: var(--kit-field-fill);
     color: var(--kit-text);
     font-variant-numeric: tabular-nums;
   }
@@ -180,7 +180,7 @@
   }
 
   .kit-calendar__weekday {
-    padding-bottom: var(--kit-space-2xs);
+    padding: 0 0 var(--kit-space-2xs);
     color: var(--kit-text-muted);
     font-size: var(--kit-text-size-sm);
     font-weight: var(--kit-font-weight-strong);

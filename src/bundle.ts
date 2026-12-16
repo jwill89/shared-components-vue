@@ -10,5 +10,6 @@ import './styles/chips.css'
 import './styles/choices.css'
 import './styles/disclosure.css'
 import './styles/dates.css'
+import './styles/icons.css'
 
 export * from './index'

@@ -162,8 +162,16 @@ describe('KitCombobox', () => {
     await input.trigger('click')
     await flushPromises()
     expect(
-      document.querySelector('.kit-option-list__empty[role="status"]')?.textContent.trim(),
+      document
+        .querySelector('.kit-option-list__empty[role="option"][aria-disabled="true"]')
+        ?.textContent.trim(),
     ).toBe('Searching…')
+    // While nothing has come back yet, the list holds the waiting line alone.
+    app.options = []
+    await flushPromises()
+    expect(await axeFindings(document.body)).toEqual([])
+    app.options = genres.slice(0, 1)
+    await flushPromises()
     await input.setValue('his')
     expect(searches.at(-1)).toBe('his')
     // The app hands back its results, which the list shows as they are, unfiltered.

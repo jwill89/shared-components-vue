@@ -13,12 +13,15 @@ import {
   NumberFieldInput,
   NumberFieldRoot,
 } from 'reka-ui'
+import { splitAttrs } from './attrs'
 
 withDefaults(
   defineProps<{
     id?: string
     /** The ids of the text that describes the box: its error and hint, from KitFormField. */
     describedBy?: string
+    /** The ids of what names it, where no label's `for` reaches it: a heading, a column's. */
+    labelledBy?: string
     invalid?: boolean
     min?: number
     max?: number
@@ -30,6 +33,7 @@ withDefaults(
   {
     id: undefined,
     describedBy: undefined,
+    labelledBy: undefined,
     invalid: false,
     min: undefined,
     max: undefined,
@@ -38,6 +42,10 @@ withDefaults(
     formatOptions: undefined,
   },
 )
+
+// The number box takes the attributes an app gives (an `aria-label`); the row, its class and style.
+defineOptions({ inheritAttrs: false })
+const { outer, inner } = splitAttrs()
 
 const model = defineModel<number | undefined>()
 
@@ -50,6 +58,7 @@ defineSlots<{
 <template>
   <NumberFieldRoot
     :id="id"
+    v-bind="outer"
     v-model="model"
     class="kit-number-field"
     :class="{ 'is-invalid': invalid }"
@@ -63,7 +72,9 @@ defineSlots<{
       <slot name="decrease"><span aria-hidden="true">−</span></slot>
     </NumberFieldDecrement>
     <NumberFieldInput
+      v-bind="inner"
       class="kit-number-field__input"
+      :aria-labelledby="labelledBy"
       :aria-describedby="describedBy"
       :aria-invalid="invalid || undefined"
     />
@@ -84,7 +95,7 @@ defineSlots<{
     min-height: var(--kit-control-height);
     border: var(--kit-control-border-width) solid var(--kit-control-border);
     border-radius: var(--kit-radius-md);
-    background: var(--kit-surface-raised);
+    background: var(--kit-field-fill);
     color: var(--kit-text);
   }
 
@@ -132,6 +143,7 @@ defineSlots<{
     justify-content: center;
     width: var(--kit-control-height);
     margin-block: calc(-1 * var(--kit-control-border-width));
+    padding: 0;
     border: var(--kit-control-border-width) solid transparent;
     border-inline-width: 0;
     background: var(--kit-surface-sunken);

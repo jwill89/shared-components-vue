@@ -40,7 +40,7 @@ const token = ref('')
 
 <template>
   <KitPagePanel id="fields" class="playground-section" title="Fields">
-    <h3>KitFormField with KitTextField</h3>
+    <h3 class="playground-heading">KitFormField with KitTextField</h3>
     <div class="field-grid">
       <KitFormField v-slot="field" label="Title">
         <KitTextField v-model="title" v-bind="field" />
@@ -71,7 +71,7 @@ const token = ref('')
       </KitFormField>
     </div>
 
-    <h3>KitPagePanel as a group of fields</h3>
+    <h3 class="playground-heading">KitPagePanel as a group of fields</h3>
     <KitPagePanel
       title="Where it was printed"
       description="As the title page gives it."
@@ -88,7 +88,7 @@ const token = ref('')
       </div>
     </KitPagePanel>
 
-    <h3>KitTextarea</h3>
+    <h3 class="playground-heading">KitTextarea</h3>
     <div class="field-grid">
       <KitFormField v-slot="field" label="Notes">
         <KitTextarea v-model="notes" v-bind="field" placeholder="Anything to remember" />
@@ -98,7 +98,7 @@ const token = ref('')
       </KitFormField>
     </div>
 
-    <h3>KitNumberField</h3>
+    <h3 class="playground-heading">KitNumberField</h3>
     <div class="field-grid">
       <KitFormField v-slot="field" label="Copies" required>
         <KitNumberField v-model="copies" v-bind="field" :min="1" :max="20" />
@@ -116,7 +116,7 @@ const token = ref('')
       </KitFormField>
     </div>
 
-    <h3>KitTagInput</h3>
+    <h3 class="playground-heading">KitTagInput</h3>
     <div class="field-grid">
       <KitFormField v-slot="field" label="Tags" hint="Up to five; Enter or a comma adds one.">
         <KitTagInput
@@ -137,7 +137,7 @@ const token = ref('')
       </KitFormField>
     </div>
 
-    <h3>KitDatePicker</h3>
+    <h3 class="playground-heading">KitDatePicker</h3>
     <p class="playground-note">
       Typed in its parts or picked from the calendar; the due date is held after the lending date.
     </p>
@@ -150,7 +150,7 @@ const token = ref('')
       </KitFormField>
     </div>
 
-    <h3>KitTurnstileWidget</h3>
+    <h3 class="playground-heading">KitTurnstileWidget</h3>
     <p class="playground-note">
       Cloudflare’s own check, with its published test key that always passes. It loads Cloudflare’s
       script, so it waits for a press.

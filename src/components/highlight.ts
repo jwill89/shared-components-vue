@@ -56,7 +56,8 @@ export function useHighlight(
 
   /**
    * Enter in the box with the list open and no option highlighted in it, which Reka would let
-   * pass, picks the list's first option as Reka picks a highlighted one, by clicking it.
+   * pass, picks the list's first option as Reka picks a highlighted one, by clicking it. An option
+   * that can't be chosen is passed over, the list's waiting and empty lines among them.
    */
   function enterFirst(event: KeyboardEvent): void {
     if (!open.value || root.value?.highlightedElement?.isConnected) {
@@ -65,7 +66,7 @@ export function useHighlight(
     const box = event.currentTarget as HTMLElement
     const first = document
       .getElementById(box.getAttribute('aria-controls') ?? '')
-      ?.querySelector<HTMLElement>('[role="option"]:not([data-disabled])')
+      ?.querySelector<HTMLElement>('[role="option"]:not([aria-disabled="true"])')
     if (first) {
       event.preventDefault()
       first.click()

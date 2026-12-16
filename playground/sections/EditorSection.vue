@@ -105,7 +105,7 @@ function suggest(kind: KitDiscordSuggestion['kind'], query: string): KitDiscordS
 
 <template>
   <KitPagePanel id="editor" class="playground-section" title="Markdown">
-    <h3>KitMarkdownEditor, CommonMark</h3>
+    <h3 class="playground-heading">KitMarkdownEditor, CommonMark</h3>
     <p class="playground-note">
       For an app’s own pages. Markdown typed straight in takes its form as it is typed.
     </p>
@@ -124,7 +124,7 @@ function suggest(kind: KitDiscordSuggestion['kind'], query: string): KitDiscordS
       </figure>
     </div>
 
-    <h3>KitMarkdownEditor, Discord, and KitDiscordPreview</h3>
+    <h3 class="playground-heading">KitMarkdownEditor, Discord, and KitDiscordPreview</h3>
     <p class="playground-note">
       For what a bot posts. <kbd>@</kbd>, <kbd>#</kbd>, <kbd>:</kbd> and <kbd>/</kbd> suggest a
       member or role, a channel, an emoji and a command; the preview draws it as Discord will.
@@ -150,7 +150,7 @@ function suggest(kind: KitDiscordSuggestion['kind'], query: string): KitDiscordS
       <KitDiscordPreview :text="announcement" :names="names" />
     </figure>
 
-    <h3>A title and a footer</h3>
+    <h3 class="playground-heading">A title and a footer</h3>
     <p class="playground-note">
       A title takes marks only, on one line; a footer takes no Markdown at all.
     </p>
@@ -178,7 +178,7 @@ function suggest(kind: KitDiscordSuggestion['kind'], query: string): KitDiscordS
       Title as Discord shows it: <KitDiscordPreview :text="title" inline />
     </p>
 
-    <h3>Its Markdown</h3>
+    <h3 class="playground-heading">Its Markdown</h3>
     <p class="playground-note">
       The toolbar’s last tool shows the text as the Markdown it stores, to read or edit as it is,
       and shows it formatted again. This one starts on its Markdown, and the page keeps which it
@@ -197,7 +197,7 @@ function suggest(kind: KitDiscordSuggestion['kind'], query: string): KitDiscordS
       </figure>
     </div>
 
-    <h3>An app’s own extension</h3>
+    <h3 class="playground-heading">An app’s own extension</h3>
     <p class="playground-note">
       Its tools stand apart: Leave the list shows only in a list, and Insert a snippet opens a menu.
     </p>

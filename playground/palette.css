@@ -15,10 +15,29 @@
   --kit-on-accent: light-dark(#fff, #0b1a33);
   --kit-focus-ring: light-dark(#1a449a, #9fc4ff);
   --kit-danger: light-dark(#9b1c1c, #ffb4ab);
-  --kit-on-danger: light-dark(#fff, #3b0907);
+
+  /* A danger button stays a deep red under light words in the dark scheme, apart from danger's
+     light words there, as Senpan's and Kindred's do; its hover lightens toward the page's text. */
+  --kit-danger-fill: light-dark(#9b1c1c, #8c1d18);
+  --kit-danger-fill-hover: light-dark(#871b1c, #a3231c);
+  --kit-on-danger: light-dark(#fff, #fff);
+
+  /* A success button is a deep green under light words in either scheme, and a warning button
+     an amber under dark words; the green's hover deepens and the amber's lightens, each away
+     from its words. */
+  --kit-success-fill: #17572a;
+  --kit-success-fill-hover: #124622;
+  --kit-on-success: #fff;
+  --kit-warning-fill: #f0c24f;
+  --kit-warning-fill-hover: #f2cb69;
+  --kit-on-warning: #1f1a06;
   --kit-success: light-dark(#17572a, #8fdc9f);
   --kit-warning: light-dark(#6b4700, #f3c969);
   --kit-info: light-dark(#474d57, #b4bac5);
   --kit-control-border: light-dark(#6b7280, #8a919c);
+
+  /* A field's own fill, here the raised surface's; the highlight, here the accent. */
+  --kit-field-fill: light-dark(#fff, #1d2026);
+  --kit-highlight: light-dark(#1a449a, #9fc4ff);
   --kit-hairline: light-dark(#d5d8de, #353a43);
 }

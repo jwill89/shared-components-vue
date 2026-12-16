@@ -94,6 +94,13 @@ function place(from: number, to: number): void {
 
 type Control = 'handle' | 'up' | 'down'
 
+/** A row's own control, never one of a list nested in what the row shows. */
+function own(row: Element | undefined, which: string): HTMLElement | null | undefined {
+  return row?.querySelector<HTMLElement>(
+    `:scope > ${which}, :scope > .kit-reorder-list__moves > ${which}`,
+  )
+}
+
 /** A move by a button or a key, the focus following what was pressed to the row's new place. */
 async function step(from: number, to: number, control: Control): Promise<void> {
   if (props.disabled || to < 0 || to >= rows.value.length || to === from) {
@@ -102,8 +109,9 @@ async function step(from: number, to: number, control: Control): Promise<void> {
   place(from, to)
   await nextTick()
   const row = list.value?.children[to]
-  const again = row?.querySelector<HTMLElement>(`[data-move="${control}"]:not(:disabled)`)
-  ;(again ?? row?.querySelector<HTMLElement>('[data-move="handle"]'))?.focus()
+  ;(
+    own(row, `[data-move="${control}"]:not(:disabled)`) ?? own(row, '[data-move="handle"]')
+  )?.focus()
 }
 
 function onHandleKey(event: KeyboardEvent, index: number): void {

@@ -24,7 +24,8 @@ import { appRouterLink, linkBinding } from './links'
 import type { KitLinkTarget } from './links'
 import { filled } from './slots'
 
-export type KitButtonVariant = 'primary' | 'secondary' | 'danger' | 'quiet' | 'plain'
+export type KitButtonVariant =
+  'primary' | 'secondary' | 'danger' | 'success' | 'warning' | 'quiet' | 'plain'
 
 /** A button's size: the default, a touch target's height, or drawn smaller or larger. */
 export type KitButtonSize = 'small' | 'default' | 'large'
@@ -109,7 +110,8 @@ const routerLink = appRouterLink()
 /*
  * Each variant sets the fill, ink, edge and hover the rules below draw with. A hover moves the
  * fill 15% toward the page's text color, which takes it away from the button's own words in
- * either scheme; a quiet button takes a 6% wash of the accent and an underline, a plain one the
+ * either scheme, but for a danger, success or warning button, whose fill and hover are colors the
+ * app sets; a quiet button takes a 6% wash of the accent and an underline, a plain one the
  * same of the text color. contrast.ts (BUTTON_HOVER) holds the same numbers and contrast.spec.ts
  * measures every hover at 7:1, so the two change together.
  */
@@ -165,10 +167,27 @@ const routerLink = appRouterLink()
     --kit-button-edge: var(--kit-accent);
   }
 
+  /* A tone's fill and hover are the app's own colors, apart from the tone's words (contrast.ts):
+     danger for what can't be undone, success to confirm, warning for what calls for care. */
   .kit-button--danger {
-    --kit-button-fill: var(--kit-danger);
+    --kit-button-fill: var(--kit-danger-fill);
     --kit-button-ink: var(--kit-on-danger);
-    --kit-button-edge: var(--kit-danger);
+    --kit-button-edge: var(--kit-danger-fill);
+    --kit-button-hover: var(--kit-danger-fill-hover);
+  }
+
+  .kit-button--success {
+    --kit-button-fill: var(--kit-success-fill);
+    --kit-button-ink: var(--kit-on-success);
+    --kit-button-edge: var(--kit-success-fill);
+    --kit-button-hover: var(--kit-success-fill-hover);
+  }
+
+  .kit-button--warning {
+    --kit-button-fill: var(--kit-warning-fill);
+    --kit-button-ink: var(--kit-on-warning);
+    --kit-button-edge: var(--kit-warning-fill);
+    --kit-button-hover: var(--kit-warning-fill-hover);
   }
 
   .kit-button--quiet {

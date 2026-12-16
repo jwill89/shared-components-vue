@@ -34,6 +34,7 @@ import {
 import KitGlyph from './KitGlyph.vue'
 import KitIconButton from './KitIconButton.vue'
 import KitPopover from './KitPopover.vue'
+import { splitAttrs } from './attrs'
 import type { KitColorPreset } from './options'
 
 const props = withDefaults(
@@ -41,6 +42,8 @@ const props = withDefaults(
     id?: string
     /** The ids of the text that describes the field: its error and hint, from KitFormField. */
     describedBy?: string
+    /** The ids of what names it, where no label's `for` reaches it: a heading, a column's. */
+    labelledBy?: string
     invalid?: boolean
     /** Colors offered in the picker, such as a platform's own. */
     presets?: readonly KitColorPreset[]
@@ -57,6 +60,7 @@ const props = withDefaults(
   {
     id: undefined,
     describedBy: undefined,
+    labelledBy: undefined,
     invalid: false,
     presets: () => [],
     presetsLabel: 'Suggested colors',
@@ -66,6 +70,10 @@ const props = withDefaults(
     alpha: false,
   },
 )
+
+// The button takes the attributes an app gives (an `aria-label`); the field, its class and style.
+defineOptions({ inheritAttrs: false })
+const { outer, inner } = splitAttrs()
 
 const model = defineModel<string>({ required: true })
 
@@ -148,15 +156,17 @@ function clear(): void {
 </script>
 
 <template>
-  <span class="kit-color-field">
+  <span class="kit-color-field" v-bind="outer">
     <!-- The button takes the field's id, so the label's `for` and the open picker's name both
          reach it. -->
     <KitPopover :id="id" align="start">
       <template #trigger>
         <button
           ref="trigger"
+          v-bind="inner"
           type="button"
           class="kit-color-field__trigger"
+          :aria-labelledby="labelledBy"
           :aria-describedby="describedBy"
           :aria-invalid="invalid || undefined"
           :disabled="disabled"
@@ -260,7 +270,7 @@ function clear(): void {
     padding: var(--kit-space-2xs) var(--kit-space-sm) var(--kit-space-2xs) var(--kit-space-2xs);
     border: var(--kit-control-border-width) solid var(--kit-control-border);
     border-radius: var(--kit-radius-md);
-    background: var(--kit-surface-raised);
+    background: var(--kit-field-fill);
     color: var(--kit-text);
     font: inherit;
     text-align: start;
@@ -343,7 +353,7 @@ function clear(): void {
     position: relative;
     flex: 1;
     height: 0.75rem;
-    border-radius: var(--kit-radius-full);
+    border-radius: var(--kit-radius-pill);
   }
 
   /* A thumb is white edged in black, which shows on any color the area or the hues draw. */
@@ -428,7 +438,7 @@ function clear(): void {
     padding: var(--kit-space-xs) var(--kit-space-sm);
     border: var(--kit-control-border-width) solid var(--kit-control-border);
     border-radius: var(--kit-radius-md);
-    background: var(--kit-surface-raised);
+    background: var(--kit-field-fill);
     color: var(--kit-text);
     font: inherit;
     font-variant-numeric: tabular-nums;

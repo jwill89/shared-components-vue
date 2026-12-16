@@ -230,7 +230,7 @@ function jump(): void {
     padding: var(--kit-space-xs);
     border: var(--kit-control-border-width) solid var(--kit-control-border);
     border-radius: var(--kit-radius-md);
-    background: var(--kit-surface-raised);
+    background: var(--kit-field-fill);
     color: var(--kit-text);
     font: inherit;
     text-align: center;

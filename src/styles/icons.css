@@ -1,0 +1,11 @@
+/*
+ * An icon placed straight into one of the kit's parts, the kit's own glyphs and an app's Font
+ * Awesome icons alike, keeps no margin: each part spaces its icon from its words by its own gap,
+ * and an app's base rule that spaces an icon in its own buttons (`button svg { margin-right }`)
+ * would push the kit's off center, or out of a square button.
+ */
+@layer kit {
+  :where([class^='kit-'], [class*=' kit-']) > svg {
+    margin: 0;
+  }
+}

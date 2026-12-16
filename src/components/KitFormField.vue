@@ -85,9 +85,10 @@ function binding(): KitFieldBinding {
     </component>
     <slot v-bind="binding()" />
     <p v-if="error" :id="errorId" class="kit-form-field__error">{{ error }}</p>
-    <p v-if="hasHint()" :id="hintId" class="kit-form-field__hint">
+    <!-- A block, so a hint written in Markdown can hold a list or paragraphs of its own. -->
+    <div v-if="hasHint()" :id="hintId" class="kit-form-field__hint">
       <slot name="hint">{{ hint }}</slot>
-    </p>
+    </div>
   </div>
 </template>
 

@@ -5,7 +5,8 @@
 // KitConfirmHost; each then tells the page, which makes the call to its server and changes the
 // list. Adding is the page's: it may ask for the password first, then calls `usePasskeys()`.
 // While loading, after a failed load, and with none yet, it says so, and in a browser that can't
-// use passkeys it says that and offers no Add. Its icons come from the slots.
+// use passkeys it says that and offers no Add. Its icons come from the slots. Where the app's
+// server can't rename a passkey, `:renamable="false"` offers no Rename.
 import { computed, ref } from 'vue'
 import { browserSupportsWebAuthn } from '@simplewebauthn/browser'
 import KitButton from './KitButton.vue'
@@ -35,6 +36,8 @@ const props = withDefaults(
     adding?: boolean
     /** The longest name a passkey may take. */
     nameMaxLength?: number
+    /** Whether a passkey can be renamed, which the app's server may not offer. */
+    renamable?: boolean
     addLabel?: string
     renameLabel?: string
     removeLabel?: string
@@ -60,6 +63,7 @@ const props = withDefaults(
     error: undefined,
     adding: false,
     nameMaxLength: 64,
+    renamable: true,
     addLabel: 'Add a passkey',
     renameLabel: 'Rename',
     removeLabel: 'Remove',
@@ -173,6 +177,7 @@ async function remove(passkey: KitPasskey): Promise<void> {
           </span>
           <span class="kit-passkey-list__actions">
             <KitButton
+              v-if="renamable"
               variant="plain"
               size="small"
               :aria-label="`${renameLabel} ${passkey.name}`"
@@ -198,6 +203,7 @@ async function remove(passkey: KitPasskey): Promise<void> {
     </template>
 
     <KitDialog
+      v-if="renamable"
       v-model:open="renameOpen"
       :title="renameTitle"
       :submit-label="saveLabel"

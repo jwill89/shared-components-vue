@@ -131,9 +131,11 @@ const descriptionId = useId()
     flex: none;
   }
 
+  /* The title is in the highlight, the color that sets a part apart, as a fold's heading is. */
   .kit-page-panel__title {
     min-width: 0;
     margin: 0;
+    color: var(--kit-highlight);
     font-family: var(--kit-font-heading);
     font-size: var(--kit-text-size-lg);
     line-height: var(--kit-line-height-heading);

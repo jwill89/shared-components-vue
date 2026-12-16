@@ -83,6 +83,22 @@ describe('KitFormField', () => {
     expect(await axeFindings(wrapper)).toEqual([])
   })
 
+  it('holds a hint of blocks, as Markdown draws one: a list is no part of a paragraph', async () => {
+    const { wrapper } = textField(
+      { label: 'Slug', id: 'slug' },
+      {
+        hint: () => [
+          h('p', 'A slug is:'),
+          h('ul', [h('li', 'lower case'), h('li', 'joined by hyphens')]),
+        ],
+      },
+    )
+    const hint = wrapper.get('#slug-hint')
+    expect(hint.element.tagName).toBe('DIV')
+    expect(hint.findAll('li')).toHaveLength(2)
+    expect(await axeFindings(wrapper)).toEqual([])
+  })
+
   it('marks a required field with an asterisk, and says so in words', async () => {
     const { wrapper } = textField({ label: 'Name', required: true })
     expect(wrapper.get('.kit-form-field__required').attributes('aria-hidden')).toBe('true')

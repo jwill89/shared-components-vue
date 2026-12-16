@@ -197,3 +197,45 @@ test('a confirm dialog stays while its action runs', async ({ page }) => {
   await expect(question).toBeHidden()
   await expect(page.getByText('The bin was emptied.')).toBeVisible()
 })
+
+test('a drawer closes as one of its links is followed, and focus goes where the page puts it', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const opener = page.getByRole('button', { name: 'Show the pages' })
+  const drawer = page.getByRole('dialog', { name: 'Pages' })
+  const follow = async (moveFocus: boolean): Promise<void> => {
+    await opener.click()
+    await expect(drawer).toBeVisible()
+    // A router's link cancels the browser's own move and makes its own; an app may then move
+    // focus to the new page's content, as its router's afterEach does.
+    await page.evaluate((moves) => {
+      const main = document.getElementById('main-content')
+      main?.setAttribute('tabindex', '-1')
+      const link = [...document.querySelectorAll('[role="dialog"] a')].find(
+        (a) => a.textContent.trim() === 'Fields',
+      )
+      link?.addEventListener(
+        'click',
+        (event) => {
+          event.preventDefault()
+          history.pushState({}, '', '#fields')
+          if (moves) {
+            setTimeout(() => main?.focus())
+          }
+        },
+        { once: true },
+      )
+    }, moveFocus)
+    await drawer.getByRole('link', { name: 'Fields' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(drawer).toBeHidden()
+  }
+
+  // Held in the open drawer, the page's move was pulled back in, and given to the opener.
+  await follow(true)
+  await expect(page.locator('#main-content')).toBeFocused()
+  // With no move of the page's, focus goes back to the opener, as after Close.
+  await follow(false)
+  await expect(opener).toBeFocused()
+})

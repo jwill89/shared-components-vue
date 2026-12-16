@@ -9,6 +9,8 @@ const variants: { variant: KitButtonVariant; label: string }[] = [
   { variant: 'primary', label: 'Primary' },
   { variant: 'secondary', label: 'Secondary' },
   { variant: 'danger', label: 'Danger' },
+  { variant: 'success', label: 'Success' },
+  { variant: 'warning', label: 'Warning' },
   { variant: 'quiet', label: 'Quiet' },
   { variant: 'plain', label: 'Plain' },
 ]
@@ -16,7 +18,7 @@ const variants: { variant: KitButtonVariant; label: string }[] = [
 
 <template>
   <KitPagePanel id="buttons" class="playground-section" title="Buttons">
-    <h3>KitButton</h3>
+    <h3 class="playground-heading">KitButton</h3>
     <p class="playground-note">At rest, with an icon, busy, and disabled.</p>
     <div class="playground-row">
       <KitButton v-for="{ variant, label } in variants" :key="variant" :variant="variant">
@@ -41,7 +43,7 @@ const variants: { variant: KitButtonVariant; label: string }[] = [
       </KitButton>
     </div>
 
-    <h3>As a link</h3>
+    <h3 class="playground-heading">As a link</h3>
     <p class="playground-note">For an action that opens another page.</p>
     <div class="playground-row">
       <KitButton href="#buttons" variant="primary">
@@ -51,7 +53,7 @@ const variants: { variant: KitButtonVariant; label: string }[] = [
       <KitButton href="#buttons">Read more</KitButton>
     </div>
 
-    <h3>KitIconButton</h3>
+    <h3 class="playground-heading">KitIconButton</h3>
     <p class="playground-note">
       Named by its label, which also shows as the browser's tooltip. At rest, busy, and disabled.
     </p>

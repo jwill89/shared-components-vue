@@ -34,7 +34,7 @@ async function retry(): Promise<void> {
 
 <template>
   <KitPagePanel id="states" class="playground-section" title="Alerts and states">
-    <h3>KitAlert</h3>
+    <h3 class="playground-heading">KitAlert</h3>
     <p class="playground-note">
       Flat in the page, unlike a toast: each tone's wash and its own icon, the words in the text
       color.
@@ -52,7 +52,7 @@ async function retry(): Promise<void> {
       </KitAlert>
     </div>
 
-    <h3>A live alert</h3>
+    <h3 class="playground-heading">A live alert</h3>
     <p class="playground-note">One that appears while the page is open is read out at once.</p>
     <div class="playground-row">
       <KitButton @click="liveShown = !liveShown">
@@ -63,7 +63,7 @@ async function retry(): Promise<void> {
       Its books are back with the unshelved ones.
     </KitAlert>
 
-    <h3>Loading, empty and failed</h3>
+    <h3 class="playground-heading">Loading, empty and failed</h3>
     <div class="state-stack">
       <KitPagePanel title="Loading" :level="3">
         <KitLoadingState label="Loading the shelves…" />

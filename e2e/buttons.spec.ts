@@ -10,6 +10,8 @@ const BUTTONS = [
   ['a primary button', 'Primary'],
   ['a secondary button', 'Secondary'],
   ['a danger button', 'Danger'],
+  ['a success button', 'Success'],
+  ['a warning button', 'Warning'],
   ['a quiet button', 'Quiet'],
   ['a plain button', 'Plain'],
   // Its hover lies over the warning alert's wash, not the page.
@@ -83,8 +85,8 @@ test('a button drawn as a link keeps its own words’ color, whatever the page s
 
 test('a button reached by the keyboard shows the focus ring', async ({ page }) => {
   await page.goto('/')
-  // From the scheme picker in the page's header, Tab reaches the first button.
-  await page.getByLabel('Color scheme').focus()
+  // From the last picker in the page's header, Tab reaches the first button.
+  await page.getByLabel('Header layout').focus()
   await page.keyboard.press('Tab')
   const button = page.getByRole('button', { name: 'Primary', exact: true }).first()
   await expect(button).toBeFocused()

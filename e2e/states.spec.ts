@@ -79,3 +79,92 @@ test('a loading state draws its ring large and its words at the size around them
   expect(sizes.words).toBe(sizes.around)
   expect(sizes.ring).toBeGreaterThan(sizes.around)
 })
+
+test('a badge keeps the body face where what holds it takes another, as a heading may', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const badge = page.locator('.kit-badge', { hasText: 'Owner' })
+  const faces = await badge.evaluate((element) => {
+    // An app's display face, on what holds the badge, as a heading's would be.
+    if (element.parentElement) {
+      element.parentElement.style.fontFamily = 'Georgia, serif'
+    }
+    return {
+      badge: getComputedStyle(element).fontFamily,
+      body: getComputedStyle(document.documentElement).getPropertyValue('--kit-font-body').trim(),
+    }
+  })
+  expect(faces.badge).toBe(faces.body)
+})
+
+test('square pills leave the circles round', async ({ page }) => {
+  await page.goto('/')
+  // An app whose chrome is square, and whose circles stay round.
+  await page.evaluate(() => document.documentElement.style.setProperty('--kit-radius-pill', '0px'))
+  const radius = (selector: string): Promise<string> =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((element) => getComputedStyle(element).borderTopLeftRadius)
+  for (const pill of ['.kit-badge', '.kit-chip', '.kit-progress__track', '.kit-slider__track']) {
+    expect(await radius(pill), pill).toBe('0px')
+  }
+  for (const circle of ['.kit-switch__track', '.kit-switch__thumb', '.kit-slider__thumb']) {
+    expect(await radius(circle), circle).not.toBe('0px')
+  }
+})
+
+test('an app’s base rules for its own buttons and their icons change none of the kit’s', async ({
+  page,
+}) => {
+  await page.goto('/')
+  // Each button's size, and where its icon sits in it.
+  const measure = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('button, [role="button"]')].map((button) => {
+        const box = button.getBoundingClientRect()
+        const icon = button.querySelector('svg')?.getBoundingClientRect()
+        return {
+          button: `${button.getAttribute('class') ?? ''} ${button.getAttribute('aria-label') ?? button.textContent.trim().slice(0, 30)}`,
+          height: Math.round(box.height),
+          width: Math.round(box.width),
+          icon: icon ? Math.round(icon.x - box.x) : null,
+        }
+      }),
+    )
+  const before = await measure()
+  // Senpan's: a touch target's height on every button, and its icons spaced from their words.
+  await page.addStyleTag({
+    content: '@layer base { button { min-height: 44px } button svg { margin-right: 0.5em } }',
+  })
+  expect(await measure()).toEqual(before)
+})
+
+test('the highlight writes every panel’s title, fold’s heading and sort arrow, and draws every progress bar', async ({
+  page,
+}) => {
+  await page.goto('/')
+  // A color of its own, so a part drawn in the text or the accent can't pass for it.
+  await page.addStyleTag({ content: ':root { --kit-highlight: rgb(0, 102, 51); }' })
+  const drawn = await page.evaluate(() =>
+    Object.fromEntries(
+      [
+        ['title', '.kit-page-panel__title', 'color'],
+        ['fold', '.kit-disclosure__trigger', 'color'],
+        ['sort', '.kit-data-table__sort-icon', 'color'],
+        ['bar', '.kit-progress__bar', 'backgroundColor'],
+      ].map(([part, selector, property]) => {
+        const all = [...document.querySelectorAll(selector ?? '')]
+        const colors = new Set(
+          all.map((el) => getComputedStyle(el)[property as 'color' | 'backgroundColor']),
+        )
+        return [part, { count: all.length, colors: [...colors] }]
+      }),
+    ),
+  )
+  for (const part of ['title', 'fold', 'sort', 'bar']) {
+    expect(drawn[part]?.count, part).toBeGreaterThan(0)
+    expect(drawn[part]?.colors, part).toEqual(['rgb(0, 102, 51)'])
+  }
+})

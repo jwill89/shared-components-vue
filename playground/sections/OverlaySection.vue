@@ -76,7 +76,7 @@ function save(): void {
 
 <template>
   <KitPagePanel id="overlays" class="playground-section" title="Tooltips, covers and pictures">
-    <h3>KitTooltip</h3>
+    <h3 class="playground-heading">KitTooltip</h3>
     <p class="playground-note">
       On hover or focus, and gone on Escape. It adds to its control’s name and never stands in for
       it.
@@ -90,7 +90,7 @@ function save(): void {
       </KitTooltip>
     </div>
 
-    <h3>KitPopover and KitHelpTip</h3>
+    <h3 class="playground-heading">KitPopover and KitHelpTip</h3>
     <p class="playground-note">
       Opened by a press, so they work on a phone; Escape or a press outside closes them.
     </p>
@@ -114,7 +114,7 @@ function save(): void {
       </span>
     </div>
 
-    <h3>KitDrawer</h3>
+    <h3 class="playground-heading">KitDrawer</h3>
     <p class="playground-note">
       A record’s history at the end of the line; the navigation at its start, as on a phone.
     </p>
@@ -132,15 +132,15 @@ function save(): void {
         <template #trigger><KitButton>Show the pages</KitButton></template>
         <nav aria-label="Playground">
           <ul class="overlay-history">
-            <li><a href="#buttons" @click="navigating = false">Buttons</a></li>
-            <li><a href="#fields" @click="navigating = false">Fields</a></li>
-            <li><a href="#overlays" @click="navigating = false">Tooltips and covers</a></li>
+            <li><a href="#buttons">Buttons</a></li>
+            <li><a href="#fields">Fields</a></li>
+            <li><a href="#overlays">Tooltips and covers</a></li>
           </ul>
         </nav>
       </KitDrawer>
     </div>
 
-    <h3>KitLoadingOverlay</h3>
+    <h3 class="playground-heading">KitLoadingOverlay</h3>
     <p class="playground-note">
       Saving covers the form for two seconds: out of reach, marked busy, and saying what is under
       way.
@@ -154,7 +154,7 @@ function save(): void {
       </div>
     </KitLoadingOverlay>
 
-    <h3>KitLightbox</h3>
+    <h3 class="playground-heading">KitLightbox</h3>
     <p class="playground-note">
       Opens at the picture pressed; the arrow keys move through them, and Escape or a press beside
       the picture closes it.
@@ -168,7 +168,7 @@ function save(): void {
     </ul>
     <KitLightbox v-model:open="viewing" v-model:index="at" :images="pictures" />
 
-    <h3>KitLightbox with a reversed card</h3>
+    <h3 class="playground-heading">KitLightbox with a reversed card</h3>
     <p class="playground-note">
       The first card is drawn upside down until Show upright is pressed; the second picture’s own
       file is missing, so its fallback shows. On a touch screen a pinch or a double tap zooms the

@@ -81,8 +81,9 @@ const said = computed(() => {
 
 <style scoped>
 /*
- * The track is sunken and edged as a field is, and the bar across it the accent, which holds
- * 7:1 on the sunken surface. A bar that can't say how far slides a third of the track's width
+ * The track is sunken and edged as a field is, and the bar across it the highlight, the mark
+ * that sets a part apart, which holds 3:1 on the sunken surface (an app with no color of its own
+ * for it sets the accent). A bar that can't say how far slides a third of the track's width
  * along it; with less motion asked for, it stands still across the whole track in stripes.
  */
 @layer kit {
@@ -124,14 +125,14 @@ const said = computed(() => {
     height: 0.75rem;
     overflow: hidden;
     border: var(--kit-control-border-width) solid var(--kit-control-border);
-    border-radius: var(--kit-radius-full);
+    border-radius: var(--kit-radius-pill);
     background: var(--kit-surface-sunken);
   }
 
   .kit-progress__bar {
     width: 100%;
     height: 100%;
-    background: var(--kit-accent);
+    background: var(--kit-highlight);
     transition: transform var(--kit-duration-quick) ease;
   }
 
@@ -164,7 +165,7 @@ const said = computed(() => {
       width: 100%;
       background: repeating-linear-gradient(
         135deg,
-        var(--kit-accent) 0 0.5rem,
+        var(--kit-highlight) 0 0.5rem,
         transparent 0.5rem 1rem
       );
       animation: none;

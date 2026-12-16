@@ -6,6 +6,13 @@
 // it is given, the end of the line by default (the right, in a left-to-right page). Its title and
 // Close sit at the top and its `footer` at the bottom, staying in view while the body between them
 // scrolls. Open it with `v-model:open`, or put the button that opens it in the `trigger` slot.
+//
+// A link followed from it closes it, so the drawer holding a phone's navigation is gone as the
+// next page comes, and focus is the page's to place: a drawer holds focus while it is open, so a
+// page that moved focus to its new content on the move found it pulled back in, and given to the
+// trigger as the drawer closed. Reka gives focus back to the trigger only where it is still in the
+// drawer or nowhere, so with no page moving it, it goes back there as after Close. A link that
+// opens elsewhere (a new tab, a download, or pressed with a modifier key) leaves it open.
 import { computed } from 'vue'
 import {
   DialogClose,
@@ -47,6 +54,22 @@ defineSlots<{
 }>()
 
 const sideClass = computed(() => `kit-drawer--${props.side}`)
+
+/** Closes the drawer as a link in it is followed to somewhere in the same tab. */
+function followed(event: MouseEvent): void {
+  const link = event.target instanceof Element ? event.target.closest('a[href]') : null
+  const elsewhere =
+    event.button !== 0 ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.altKey ||
+    link?.hasAttribute('download') ||
+    !['', '_self'].includes(link?.getAttribute('target') ?? '')
+  if (link && !elsewhere) {
+    open.value = false
+  }
+}
 </script>
 
 <template>
@@ -61,6 +84,7 @@ const sideClass = computed(() => `kit-drawer--${props.side}`)
         :class="sideClass"
         aria-modal="true"
         v-bind="description ? {} : { 'aria-describedby': undefined }"
+        @click="followed"
       >
         <header class="kit-drawer__header">
           <DialogTitle class="kit-drawer__title">{{ title }}</DialogTitle>

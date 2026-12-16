@@ -1,13 +1,41 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { h, nextTick } from 'vue'
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import KitSegmentedControl from '../components/KitSegmentedControl.vue'
 import KitSwitch from '../components/KitSwitch.vue'
-import { axeFindings, field, unmountKept } from './helpers'
+import { axeFindings, field, kept, unmountKept } from './helpers'
 
 afterEach(unmountKept)
 
 describe('KitSwitch', () => {
+  it('is named from outside a field, by an aria-label or labelledBy on the control itself', async () => {
+    const wrapper = kept(
+      mount(
+        {
+          render: () =>
+            h('div', [
+              h('h3', { id: 'shelf-heading' }, 'Shelf'),
+              h(KitSwitch, {
+                modelValue: false,
+                labelledBy: 'shelf-heading',
+                class: 'shelf-control',
+              }),
+              h(KitSwitch, { modelValue: false, 'aria-label': 'Spines', 'data-test': 'spines' }),
+            ]),
+        },
+        { attachTo: document.body },
+      ),
+    )
+    const [byHeading, byLabel] = wrapper.findAll('[role="switch"]')
+    expect(byHeading?.attributes('aria-labelledby')).toBe('shelf-heading')
+    expect(byLabel?.attributes('aria-label')).toBe('Spines')
+    expect(byLabel?.attributes('data-test')).toBe('spines')
+    // Its class and style place the whole: they stay on its wrapper.
+    expect(byHeading?.classes()).not.toContain('shelf-control')
+    expect(wrapper.find('.shelf-control').exists()).toBe(true)
+    expect(await axeFindings(wrapper)).toEqual([])
+  })
+
   it('is a switch named by its label, saying its state in words too', async () => {
     const { wrapper, state } = field(KitSwitch, false, { label: 'Show covers' })
     const control = wrapper.get('[role="switch"]')

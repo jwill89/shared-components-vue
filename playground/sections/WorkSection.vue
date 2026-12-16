@@ -138,7 +138,9 @@ function removePasskey(passkey: KitPasskey): void {
 
 <template>
   <KitPagePanel id="work" class="playground-section" title="Times, order, saving and passkeys">
-    <h3>KitTimeField, KitDatePicker with a time, and KitDateRangePicker</h3>
+    <h3 class="playground-heading">
+      KitTimeField, KitDatePicker with a time, and KitDateRangePicker
+    </h3>
     <p class="playground-note">
       A time of day stands alone; a date with a time is a moment, stored in UTC and shown in a zone;
       a run of days stores its two ends; and a start and an end with their times are two moments,
@@ -189,7 +191,7 @@ function removePasskey(passkey: KitPasskey): void {
       </figure>
     </div>
 
-    <h3>KitReorderList</h3>
+    <h3 class="playground-heading">KitReorderList</h3>
     <p class="playground-note">
       Up and Down, the arrow keys on a handle, or a drag; each move is read out.
     </p>
@@ -204,7 +206,7 @@ function removePasskey(passkey: KitPasskey): void {
       </template>
     </KitReorderList>
 
-    <h3>KitSaveBar and useLeaveGuard</h3>
+    <h3 class="playground-heading">KitSaveBar and useLeaveGuard</h3>
     <p class="playground-note">
       Change the name to see the bar; with a change made elsewhere, a save meets it. While the name
       is unsaved, leaving the page asks first.
@@ -217,7 +219,7 @@ function removePasskey(passkey: KitPasskey): void {
       <KitSaveBar :state="saveState" @save="save" @discard="discard" @reload="reload" />
     </div>
 
-    <h3>KitPasskeyList</h3>
+    <h3 class="playground-heading">KitPasskeyList</h3>
     <p class="playground-note">
       The playground plays the server, so Add asks no browser; Rename asks for the name, and Remove
       asks first.

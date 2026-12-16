@@ -48,9 +48,12 @@ defineSlots<{
     max-width: 100%;
     padding: 0 var(--kit-space-xs);
     border: var(--kit-control-border-width) solid var(--kit-badge-tone);
-    border-radius: var(--kit-radius-full);
+    border-radius: var(--kit-radius-pill);
     background: color-mix(in srgb, var(--kit-surface-raised) 94%, var(--kit-badge-tone));
     color: var(--kit-text);
+
+    /* The body face, not the heading's around it: a display face at a badge's size reads badly. */
+    font-family: var(--kit-font-body);
     font-size: var(--kit-text-size-sm);
     font-weight: var(--kit-font-weight-strong);
     line-height: var(--kit-line-height-prose);
