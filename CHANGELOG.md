@@ -35,11 +35,6 @@ Colors of its own for a danger, success or warning button, a field and a highlig
 - KitFormField's and KitCheckbox's hint is a block, so a hint written in Markdown can hold a list or paragraphs, which a paragraph can't.
 - KitReorderList's buttons and keys keep the focus on the moved row's own button where the row holds a list of its own, where it went to the first such button inside the row.
 - KitDataTable's row opener is 44 px wide, where an app with no reset drew it 56 px wide with the browser's padding on a button. KitNumberField's step buttons, KitDiscordEmbedEditor's note and the calendar's weekday headings set their own margin and padding too, so each is drawn the same under an app's reset as without one.
-
-## [0.26.1] - 2026-12-15
-
-### Fixed
-
 - KitDrawer closes as a link in it is followed to somewhere in the same tab, and focus stays where the page then puts it. Held in the drawer still open, a page's move of focus to its new content was pulled back in, and given to the drawer's trigger as it closed. A link that opens elsewhere (a new tab, a download, or pressed with a modifier key) leaves it open.
 - KitTermSearch and KitCombobox with `search` pass axe while the search runs: their "Searching…" line is an option that can't be chosen, as the empty line is, where a status inside the list failed axe's `aria-required-children`.
 
@@ -498,8 +493,7 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
 [Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.27.0...HEAD
-[0.27.0]: https://github.com/jwill89/shared-components-vue/compare/v0.26.1...v0.27.0
-[0.26.1]: https://github.com/jwill89/shared-components-vue/compare/v0.26.0...v0.26.1
+[0.27.0]: https://github.com/jwill89/shared-components-vue/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/jwill89/shared-components-vue/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/jwill89/shared-components-vue/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/jwill89/shared-components-vue/compare/v0.23.1...v0.24.0
