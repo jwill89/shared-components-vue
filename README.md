@@ -9,7 +9,7 @@ The latest release, v0.23.1, has the first wave, the second and the third, the M
 Install the package a release carries, by its URL. It is already built, so nothing builds or runs on install, and the lockfile pins its hash:
 
 ```bash
-npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.27.2/jwill89-shared-components-vue-0.27.2.tgz
+npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.28.0/jwill89-shared-components-vue-0.28.0.tgz
 ```
 
 To take a later release, install its file the same way.
@@ -305,6 +305,14 @@ import { onBeforeRouteLeave } from 'vue-router'
 const { mayLeave } = useLeaveGuard(() => dirty.value, { onBeforeRouteLeave })
 ```
 
+A save bar never hides the control with focus. While it shows, the box it scrolls in (the page, for a bar on the page) keeps room at its foot for it: its height and twice its lift from the foot, in `--kit-save-bar-room`, which the kit sets as that box's `scroll-padding-bottom`, so a control tabbed into view from off screen lands above the bar. One already on screen under it is scrolled clear as it takes focus by keyboard, as is the field being typed in when the bar shows or grows over it; a control a press focused is left where it is. The room is gone once the bar goes, and the toasts sit above it while both show.
+
+The kit sets only the foot of that box's scroll padding, and only while a bar shows, so an app's `scroll-padding-top` for a sticky header stands. An app that sets its own `scroll-padding-bottom` there, or the `scroll-padding` shorthand, adds the room to its own, outside any layer: an unlayered rule overrides the kit's, and one in `base` gives way to it while a bar shows. `--kit-save-bar-room` is `0px` while no bar shows:
+
+```css
+html { scroll-padding: 4rem 0 calc(1rem + var(--kit-save-bar-room)); }
+```
+
 `usePasskeys()` signs in with a passkey, or adds one, through two calls to the app's own server: one fetches WebAuthn's options with the server's challenge, the other sends the browser's answer, which the server checks and keeps. Each resolves to what the server answered, or to nothing when the person closed the browser's prompt, which is no failure; anything else throws, and `passkeyFailure()` says whether the browser's side failed. With `autofill`, a sign-in waits for a passkey picked from a username box that takes `autocomplete="username webauthn"`. `KitPasskeyList` lists an account's passkeys, renames each in a dialog and asks before a remove, then tells the page, which makes the call:
 
 ```ts
@@ -398,6 +406,8 @@ toast.error('That didn’t save', problem.detail)
 `useToast()` raises a toast in one of four tones, `success`, `error`, `warning` and `info`, each with a title and an optional detail, and gives back its id, which `dismiss()` takes to close it early. `onToast()` hears each toast as it is raised and gives back the call that stops it, for an app's own log or its tests, and `dismissAllToasts()` closes every one, as tests do between cases.
 
 A toast reports how a finished action went and goes; a condition the person must act on is a KitAlert on the page, which stays. Reka reads each toast to a screen reader from a live region of its own beside the toasts, an alert: an error or a warning at once, the rest when it next pauses, and a toast raised in an open dialog too. A test that finds an alert by its role alone finds that one while a toast shows. An app with a fixed bar along the top maps `--kit-toast-inset-top` to the bar's height.
+
+The toasts never hide the control with focus. They keep to the top of the screen, but while a control focused by keyboard lies under one they move to the foot, above a save bar on the page, and back to the top once a control lies under one there, or the last toast goes. A control too tall to clear at either edge, such as a table's frame that scrolls, keeps them at the edge where they hide less of it. They move at once, with nothing to animate, and take `kit-toast-stack--bottom` while at the foot.
 
 A toast may carry an action, such as Undo, and stays until it is used or dismissed; `duration` keeps any toast for as long as given, and `setToastDurations()` sets how long each tone's stay across the app:
 

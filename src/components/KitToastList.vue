@@ -65,8 +65,11 @@ function toneOf(status: string | undefined): KitToastTone {
  * measures the words and the icons on it.
  */
 @layer kit {
-  /* The stack takes no clicks itself, so its empty area never covers what is under it. */
+  /* The stack takes no clicks itself, so its empty area never covers what is under it. A toast
+     comes in from the edge the stack keeps to. */
   .kit-toast-stack {
+    --kit-toast-from: -0.5rem;
+
     position: fixed;
     top: var(--kit-toast-inset-top);
     right: 0;
@@ -82,6 +85,15 @@ function toneOf(status: string | undefined): KitToastTone {
     list-style: none;
     outline: none;
     pointer-events: none;
+  }
+
+  /* At the screen's foot, above a save bar on the page, while the control with focus lies
+     under a toast at the top (KitToastHost). It moves at once, with nothing to animate. */
+  .kit-toast-stack--bottom {
+    --kit-toast-from: 0.5rem;
+
+    top: auto;
+    bottom: var(--kit-save-bar-room);
   }
 
   .kit-toast {
@@ -171,7 +183,7 @@ function toneOf(status: string | undefined): KitToastTone {
   @keyframes kit-toast-in {
     from {
       opacity: 0;
-      transform: translateY(-0.5rem);
+      transform: translateY(var(--kit-toast-from));
     }
   }
 

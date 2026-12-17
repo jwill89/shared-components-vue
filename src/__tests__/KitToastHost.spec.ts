@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import KitToastHost from '../components/KitToastHost.vue'
@@ -11,7 +11,8 @@ import {
   useToast,
 } from '../composables/useToast'
 import { soon } from '../../shared/test/web/wait.js'
-import { axeFindings, kept, unmountKept } from './helpers'
+import { axeFindings, framesDrawn, kept, layOut, sizesReported, unmountKept } from './helpers'
+import type { KitSizeWatcher } from './helpers'
 
 afterEach(() => {
   unmountKept()
@@ -221,6 +222,130 @@ describe('KitToastHost', () => {
     useToast().success('Saved')
     setToastDurations({ success: 4000 })
     expect(add.mock.calls.map(([options]) => options.duration)).toEqual([3000, 6000])
+  })
+
+  describe('around the control with focus', () => {
+    let made: KitSizeWatcher[] = []
+    let draw: () => void = () => undefined
+    // The window is 1000 by 700. The toasts lie at its top right, or at its foot once the stack
+    // has moved there; one control sits under each place, and one under neither.
+    let places: Record<string, DOMRect> = {}
+
+    beforeEach(() => {
+      made = sizesReported()
+      draw = framesDrawn()
+      places = {
+        '.kit-toast-stack--bottom .kit-toast': new DOMRect(600, 620, 380, 60),
+        '.kit-toast': new DOMRect(600, 20, 380, 60),
+        '#top': new DOMRect(880, 30, 100, 44),
+        '#foot': new DOMRect(880, 630, 100, 44),
+        '#clear': new DOMRect(0, 300, 100, 44),
+      }
+      layOut(
+        (element) => Object.entries(places).find(([selector]) => element.matches(selector))?.[1],
+      )
+    })
+
+    /** A page with a control at the top, one at the foot and one in neither, under its toasts. */
+    async function page(): Promise<(id: string) => HTMLElement> {
+      const controls = kept(
+        mount(() => ['top', 'foot', 'clear'].map((id) => h('button', { id, type: 'button' }, id)), {
+          attachTo: document.body,
+        }),
+      )
+      kept(mount(KitToastHost, { attachTo: document.body }))
+      useToast().info('Copied the link')
+      await settle()
+      return (id) => controls.get(`#${id}`).element as HTMLElement
+    }
+
+    /** The edge the toasts keep to, once the next frame is drawn. */
+    async function edge(): Promise<string> {
+      draw()
+      await nextTick()
+      return document.querySelector('.kit-toast-stack--bottom') ? 'bottom' : 'top'
+    }
+
+    it('moves to the foot while the control with focus lies under a toast, and back once it lies under one there', async () => {
+      const control = await page()
+      expect(await edge()).toBe('top')
+      control('top').focus()
+      expect(await edge()).toBe('bottom')
+
+      control('clear').focus()
+      expect(await edge()).toBe('bottom')
+
+      control('foot').focus()
+      expect(await edge()).toBe('top')
+      expect(await axeFindings(document.body)).toEqual([])
+    })
+
+    it('moves only to hide less of a control too tall to clear at either edge', async () => {
+      const control = await page()
+      // From 30 to 630: 50 px of it under the toasts at the top, and 10 px at the foot.
+      places['#clear'] = new DOMRect(880, 30, 100, 600)
+      control('clear').focus()
+      expect(await edge()).toBe('bottom')
+      control('top').focus()
+      control('clear').focus()
+      expect(await edge()).toBe('bottom')
+
+      // From 10 to 680: 60 px at the top, and as much at the foot.
+      places['#clear'] = new DOMRect(880, 10, 100, 670)
+      control('top').focus()
+      control('clear').focus()
+      expect(await edge()).toBe('bottom')
+    })
+
+    it('stays for a control in the toasts, and one a press focused', async () => {
+      const control = await page()
+      const dismiss = document.querySelector<HTMLElement>('.kit-toast button[aria-label="Dismiss"]')
+      expect(dismiss).not.toBeNull()
+      dismiss?.focus()
+      expect(document.activeElement).toBe(dismiss)
+      expect(await edge()).toBe('top')
+
+      // A press focuses what lies under the pointer, and the browser draws it no ring.
+      const matches = Element.prototype.matches
+      vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
+        this: Element,
+        selector: string,
+      ) {
+        return selector === ':focus-visible' ? false : matches.call(this, selector)
+      })
+      control('top').focus()
+      expect(await edge()).toBe('top')
+    })
+
+    it('asks again as the page scrolls, as the window resizes, and as toasts come and go', async () => {
+      const control = await page()
+      control('clear').focus()
+      expect(await edge()).toBe('top')
+
+      // The page scrolls the control under the toasts at the top.
+      places['#clear'] = new DOMRect(880, 40, 100, 44)
+      document.dispatchEvent(new Event('scroll'))
+      expect(await edge()).toBe('bottom')
+
+      // A narrower window brings it under them at the foot.
+      places['#clear'] = new DOMRect(880, 640, 100, 44)
+      window.dispatchEvent(new Event('resize'))
+      expect(await edge()).toBe('top')
+
+      // Another toast, at the top, comes over it: the stack moves in the frame it is drawn.
+      places['#clear'] = new DOMRect(880, 50, 100, 44)
+      const stack = made.find((watcher) => watcher.watching.length > 0)
+      expect(stack?.watching).toEqual([document.querySelector('.kit-toast-stack')])
+      stack?.report()
+      expect(await edge()).toBe('bottom')
+
+      // Once the last goes, the next shows at the top again.
+      dismissAllToasts()
+      await settle()
+      expect(toasts()).toEqual([])
+      stack?.report()
+      expect(await edge()).toBe('top')
+    })
   })
 
   it('closes a toast on its Dismiss button', async () => {

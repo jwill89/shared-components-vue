@@ -4,9 +4,17 @@
 // record having changed elsewhere since the page loaded, with Reload. The page keeps the state
 // (`KitSaveState`) and how long "saved" shows, and acts on each button; each new state is read
 // out once, a conflict at once. Its icons come from the slots.
-import { computed, watch } from 'vue'
+//
+// It never hides the control with focus. While it shows, the box it scrolls in (the page, for a
+// bar on the page) keeps room at its foot for it, `--kit-save-bar-room`, which that box's
+// `scroll-padding-bottom` reads, so a control the browser brings into view lands above it; and
+// a control already on screen under it is scrolled up clear as it takes focus, as is the one
+// with focus when the bar shows or grows over it. An app that sets its own `scroll-padding-bottom`
+// on that box, or the `scroll-padding` shorthand, adds the room to it.
+import { computed, useTemplateRef, watch } from 'vue'
 import KitButton from './KitButton.vue'
 import { announce } from '../composables/useAnnouncer'
+import { useSaveBarRoom } from './cover'
 import { filled } from './slots'
 
 /** Where a form stands, as its save bar shows it. */
@@ -66,11 +74,14 @@ watch(
     }
   },
 )
+
+useSaveBarRoom(useTemplateRef<HTMLElement>('bar'))
 </script>
 
 <template>
   <div
     v-if="state !== 'clean'"
+    ref="bar"
     class="kit-save-bar"
     :class="{ 'kit-save-bar--conflict': state === 'conflict' }"
   >
@@ -95,6 +106,24 @@ watch(
 
 <style>
 @layer kit {
+  /* The room a save bar keeps at the foot of the box it scrolls in, set on that box while the
+     bar shows, the page's root for a bar on the page: none until one does. The toasts sit
+     above it at the screen's foot. */
+  :root {
+    --kit-save-bar-room: 0px;
+  }
+
+  [data-kit-save-bar-room] {
+    scroll-padding-bottom: var(--kit-save-bar-room);
+  }
+
+  /* The bar's own controls lie in that room, so the browser, finding them there as they take
+     focus, would scroll the page until the bar came unstuck from the foot; reaching that far
+     less, they stay where they are, and still come into view from off screen. */
+  .kit-save-bar * {
+    scroll-margin-bottom: calc(-1 * var(--kit-save-bar-room));
+  }
+
   /* Held at the foot of the screen, over what scrolls under it, until its form is out of view. */
   .kit-save-bar {
     box-sizing: border-box;

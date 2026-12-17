@@ -1,4 +1,5 @@
 import axe from 'axe-core'
+import { vi } from 'vitest'
 import { h, reactive } from 'vue'
 import type { Component } from 'vue'
 import { mount } from '@vue/test-utils'
@@ -74,6 +75,84 @@ export function option(text: string): HTMLElement {
     throw new Error(`No option "${text}" is open.`)
   }
   return found
+}
+
+/**
+ * Lays the page out as a spec says, which jsdom can't: each element's box is what `box` gives
+ * for it, or none, and what lies on top at a point is the last element in the page whose box
+ * holds it, the later drawn over the earlier. jsdom has no `elementFromPoint`, and axe reads a
+ * page with one as laid out, finding what isn't there, so it stands only until `unmountKept`.
+ */
+export function layOut(box: (element: Element) => DOMRect | undefined): void {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return box(this) ?? new DOMRect()
+  })
+  Object.defineProperty(document, 'elementFromPoint', {
+    configurable: true,
+    value: (x: number, y: number): Element | null =>
+      [...document.body.querySelectorAll('*')].reverse().find((element) => {
+        const at = box(element)
+        return at !== undefined && x >= at.left && x < at.right && y >= at.top && y < at.bottom
+      }) ?? null,
+  })
+  cleanups.push(() => {
+    Reflect.deleteProperty(document, 'elementFromPoint')
+  })
+}
+
+/** Each ResizeObserver made since `sizesReported()`, which reports a size only when told to. */
+export interface KitSizeWatcher {
+  report: () => void
+  watching: Element[]
+}
+
+/** Stands in a ResizeObserver that reports only when a spec says, and gives back each one made. */
+export function sizesReported(): KitSizeWatcher[] {
+  const made: KitSizeWatcher[] = []
+  vi.stubGlobal(
+    'ResizeObserver',
+    class implements KitSizeWatcher {
+      watching: Element[] = []
+      constructor(readonly report: () => void) {
+        made.push(this)
+      }
+      observe(element: Element): void {
+        this.watching.push(element)
+      }
+      unobserve(element: Element): void {
+        this.watching = this.watching.filter((watched) => watched !== element)
+      }
+      disconnect(): void {
+        this.watching = []
+      }
+    },
+  )
+  return made
+}
+
+/**
+ * Holds each animation frame asked for until the spec draws one, and gives back the call that
+ * draws it: each frame asked for by then, and not called off, runs once. A frame asked for while
+ * one runs waits for the next, as in a browser.
+ */
+export function framesDrawn(): () => void {
+  const asked = new Map<number, FrameRequestCallback>()
+  let last = 0
+  vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => {
+    last += 1
+    asked.set(last, run)
+    return last
+  })
+  vi.stubGlobal('cancelAnimationFrame', (frame: number) => {
+    asked.delete(frame)
+  })
+  return () => {
+    const due = [...asked.values()]
+    asked.clear()
+    for (const run of due) {
+      run(0)
+    }
+  }
 }
 
 /** Keeps a wrapper to unmount after the test, so one test's leftovers never reach the next. */
