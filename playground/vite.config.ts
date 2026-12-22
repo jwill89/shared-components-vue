@@ -30,4 +30,14 @@ export default defineConfig({
     outDir: fileURLToPath(new URL('../playground-dist', import.meta.url)),
     emptyOutDir: true,
   },
+  // The built playground is served as an app serves the kit: under a policy that allows only its
+  // own files, with nothing inline and no framing, so a component that needs more fails here.
+  preview: {
+    headers: {
+      'Content-Security-Policy':
+        "default-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'same-origin',
+    },
+  },
 })

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { WCAG_22_AA, axeViolations } from '@jwill89/test-a11y'
 import { contrastRatio, parseComputedColor } from '../src/tokens/contrast'
 

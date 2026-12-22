@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { WCAG_22_AA, axeViolations } from '@jwill89/test-a11y'
 
 // What jsdom can't show: the embed editor and the message preview as a browser runs them. A part

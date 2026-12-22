@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { addAppStyle, expect, test } from './fixtures'
 import { WCAG_22_AA, axeViolations } from '@jwill89/test-a11y'
 
 // What jsdom can't show: the Markdown editor as a browser runs it, loaded on first use from its
@@ -334,10 +335,10 @@ test('a heading in the text keeps its own look under an app’s rules for the pa
     })
   const before = await look()
   // Senpan's: its page titles in capitals, spaced wide, in a color of their own.
-  await page.addStyleTag({
-    content:
-      '@layer base { h1, h2, h3 { text-transform: uppercase; letter-spacing: 0.1em; color: rgb(200, 0, 0) } }',
-  })
+  await addAppStyle(
+    page,
+    '@layer base { h1, h2, h3 { text-transform: uppercase; letter-spacing: 0.1em; color: rgb(200, 0, 0) } }',
+  )
   expect(await look()).toEqual(before)
   expect(before[0]).toBe('none')
 })

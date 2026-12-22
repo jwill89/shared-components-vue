@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { addAppStyle, expect, test } from './fixtures'
 import { WCAG_22_AA, axeViolations } from '@jwill89/test-a11y'
 
 // What jsdom can't show: the second wave's components as a browser runs them, by keyboard, and
@@ -102,9 +103,10 @@ test('a menu’s link reads as its other items, over the page’s own rule for l
 }) => {
   await page.goto('/')
   // An app's base stylesheet colors and underlines its links, in the layer under the kit's.
-  await page.addStyleTag({
-    content: '@layer base { a { color: rgb(200, 0, 0); text-decoration: underline; } }',
-  })
+  await addAppStyle(
+    page,
+    '@layer base { a { color: rgb(200, 0, 0); text-decoration: underline; } }',
+  )
   await page.getByRole('button', { name: 'Record links' }).click()
   const menu = page.getByRole('menu', { name: 'Record links' })
   const looks = (element: Element) => {

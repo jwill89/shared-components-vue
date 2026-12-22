@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import type { Locator, Page } from '@playwright/test'
 
 // What keeps the control with focus in sight as a person tabs (WCAG 2.4.11 and 2.4.12): the

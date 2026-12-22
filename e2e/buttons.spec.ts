@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { contrastRatio, mixRgb, parseComputedColor } from '../src/tokens/contrast'
 
 // What jsdom can't show: the buttons' hover colors and focus ring as a browser draws them.

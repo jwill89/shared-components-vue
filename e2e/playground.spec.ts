@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { WCAG_22_AA, axeViolations } from '@jwill89/test-a11y'
 
 // The kit aims at AAA throughout, so axe's AAA rules run beside the shared AA set: a pair that

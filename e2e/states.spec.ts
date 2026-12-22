@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { addAppStyle, expect, test } from './fixtures'
 import { contrastRatio, parseComputedColor } from '../src/tokens/contrast'
 
 // What jsdom can't show: the page header, panels, alerts and states as a browser draws them.
@@ -135,9 +135,10 @@ test('an app’s base rules for its own buttons and their icons change none of t
     )
   const before = await measure()
   // Senpan's: a touch target's height on every button, and its icons spaced from their words.
-  await page.addStyleTag({
-    content: '@layer base { button { min-height: 44px } button svg { margin-right: 0.5em } }',
-  })
+  await addAppStyle(
+    page,
+    '@layer base { button { min-height: 44px } button svg { margin-right: 0.5em } }',
+  )
   expect(await measure()).toEqual(before)
 })
 
@@ -146,7 +147,7 @@ test('the highlight writes every panel’s title, fold’s heading and sort arro
 }) => {
   await page.goto('/')
   // A color of its own, so a part drawn in the text or the accent can't pass for it.
-  await page.addStyleTag({ content: ':root { --kit-highlight: rgb(0, 102, 51); }' })
+  await addAppStyle(page, ':root { --kit-highlight: rgb(0, 102, 51); }')
   const drawn = await page.evaluate(() =>
     Object.fromEntries(
       [

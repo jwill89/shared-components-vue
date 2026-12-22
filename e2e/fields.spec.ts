@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import type { Locator } from '@playwright/test'
 
 // What jsdom can't show: the fields' focus rings and their step buttons as a browser draws and
