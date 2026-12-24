@@ -9,7 +9,7 @@ The latest release, v0.23.1, has the first wave, the second and the third, the M
 Install the package a release carries, by its URL. It is already built, so nothing builds or runs on install, and the lockfile pins its hash:
 
 ```bash
-npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.28.0/jwill89-shared-components-vue-0.28.0.tgz
+npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.28.1/jwill89-shared-components-vue-0.28.1.tgz
 ```
 
 To take a later release, install its file the same way.
@@ -630,7 +630,7 @@ Kit components take icons through slots, so the app's own icon set draws them an
 
 ## Developing
 
-Requires **Node 26 or later**, [Task](https://taskfile.dev) and PowerShell 7.4 or later. The repo holds the shared tooling as a git submodule, so clone with `--recurse-submodules`, or run `git submodule update --init` once.
+Requires **Node 26 or later**, [Task](https://taskfile.dev) and PowerShell 7.6 or later. The repo holds the shared tooling as a git submodule, so clone with `--recurse-submodules`, or run `git submodule update --init` once.
 
 ```bash
 task setup    # install the dependencies, which also builds the package
