@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- TipTap is 3.35.3, still pinned to one version. In KitMarkdownEditor, Enter with text selected in a heading or a code block inside a list now starts a new line in its place, where it raised an error and did nothing.
+- TipTap is 3.35.3, still pinned to one version. In KitMarkdownEditor's CommonMark dialect, Enter with the whole of a heading in a list item selected keeps the new line in the list, where it landed below it.
 - `@tanstack/vue-table`, which KitDataTable runs on, is 9.3.3 or newer.
 
 ## [0.28.0] - 2026-12-17
