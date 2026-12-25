@@ -122,6 +122,48 @@ test('a row moves by the arrow keys on its handle, keeping the focus, and by a d
   await expect(rows.first()).toContainText('Poetry')
 })
 
+test('a card of a grid moves by the arrow keys, and by its picture under a mouse', async ({
+  page,
+}) => {
+  await page.goto('/#work')
+  const list = work(page).getByRole('list', { name: 'Covers, in the order they hang' })
+  const cards = list.getByRole('listitem')
+  const names = () =>
+    cards.evaluateAll((all) => all.map((card) => /[A-Z][a-z]+/.exec(card.textContent)?.[0] ?? ''))
+  await list.scrollIntoViewIfNeeded()
+  const across = await cards.evaluateAll(
+    (all) =>
+      all.filter((card) => card.getBoundingClientRect().top === all[0]?.getBoundingClientRect().top)
+        .length,
+  )
+  expect(across).toBeGreaterThan(1)
+  expect(across).toBeLessThan(7)
+
+  // Down a line, by key, the focus going with it, and a second key going on from there.
+  await list.getByRole('button', { name: /^Move Dune:/ }).focus()
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(async () => (await names()).indexOf('Dune')).toBe(Math.min(across, 6))
+  await page.keyboard.press('Home')
+  await expect
+    .poll(names)
+    .toEqual(['Dune', 'Emma', 'Beloved', 'Middlemarch', 'Ulysses', 'Persuasion', 'Kindred'])
+
+  // The last card, taken by its picture to the first place.
+  const picture = cards.last().getByRole('presentation')
+  await picture.scrollIntoViewIfNeeded()
+  const from = await picture.boundingBox()
+  const to = await cards.first().getByRole('presentation').boundingBox()
+  if (!from || !to) {
+    throw new Error('The cards aren’t laid out.')
+  }
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 })
+  await expect(cards.last()).toHaveClass(/kit-reorder-list__row--held/)
+  await page.mouse.up()
+  await expect.poll(async () => (await names())[0]).toBe('Kindred')
+})
+
 test('the save bar saves, then meets a change made elsewhere, and Reload takes it', async ({
   page,
 }) => {

@@ -114,6 +114,48 @@ describe('KitNumberField', () => {
     expect(share.get('input').element.value).toBe('25%')
   })
 
+  /** What the model holds, and the box shows, once `text` is typed and the box is left. */
+  async function typed(text: string, props: Record<string, unknown>) {
+    const wrapper = numberField(props)
+    const input = wrapper.get('input')
+    await input.setValue(text)
+    await input.trigger('blur')
+    return { value: wrapper.props('modelValue'), shown: input.element.value }
+  }
+
+  it('keeps the decimals typed where its format allows more than its step has', async () => {
+    const inches = { min: 0, max: 20, formatOptions: { maximumFractionDigits: 4 } }
+    expect(await typed('9.25', inches)).toEqual({ value: 9.25, shown: '9.25' })
+    // Still held to its bounds, and to the decimals it is written with.
+    expect(await typed('20.5', inches)).toEqual({ value: 20, shown: '20' })
+    expect(await typed('9.123456', inches)).toEqual({ value: 9.1235, shown: '9.1235' })
+    const edge = { step: 0.1, formatOptions: { maximumFractionDigits: 2 } }
+    expect(await typed('1.25', edge)).toEqual({ value: 1.25, shown: '1.25' })
+    const share = { step: 0.01, formatOptions: { style: 'percent', maximumFractionDigits: 1 } }
+    expect(await typed('12.5%', share)).toEqual({ value: 0.125, shown: '12.5%' })
+  })
+
+  it('leaves a number with finer decimals than its step as it is when only passed through', async () => {
+    const wrapper = numberField({ modelValue: 9.25, formatOptions: { maximumFractionDigits: 4 } })
+    await wrapper.get('input').trigger('focus')
+    await wrapper.get('input').trigger('blur')
+    expect(wrapper.props('modelValue')).toBe(9.25)
+    // The step is what the keys move it by.
+    await wrapper.get('input').trigger('keydown', { key: 'ArrowUp' })
+    expect(wrapper.props('modelValue')).toBe(10.25)
+  })
+
+  it('holds a typed number to its step otherwise', async () => {
+    expect((await typed('9.25', {})).value).toBe(9)
+    expect((await typed('7', { step: 5, formatOptions: { maximumFractionDigits: 0 } })).value).toBe(
+      5,
+    )
+    const quarters = { step: 0.25, formatOptions: { maximumFractionDigits: 2 } }
+    expect((await typed('1.3', quarters)).value).toBe(1.25)
+    const whole = { step: 0.01, formatOptions: { style: 'percent', maximumFractionDigits: 0 } }
+    expect((await typed('12.6%', whole)).value).toBe(0.13)
+  })
+
   it('says it is in error, and what describes it', () => {
     const wrapper = numberField({ modelValue: 1, describedBy: 'copies-error', invalid: true })
     expect(wrapper.classes()).toContain('is-invalid')

@@ -27,6 +27,7 @@ const blurb = ref('A world where people are neither man nor woman, '.repeat(3).t
 const copies = ref<number | undefined>(2)
 const year = ref<number | undefined>(1969)
 const rating = ref<number | undefined>(undefined)
+const spine = ref<number | undefined>(1.25)
 const tags = ref(['fiction', 'signed'])
 const moods = ref<string[]>([])
 const lockedTags = ref(['first edition'])
@@ -109,6 +110,14 @@ const token = ref('')
           v-bind="field"
           :min="0"
           :format-options="{ useGrouping: false }"
+        />
+      </KitFormField>
+      <KitFormField v-slot="field" label="Spine, in inches" hint="Any width, such as 1.25.">
+        <KitNumberField
+          v-model="spine"
+          v-bind="field"
+          :min="0"
+          :format-options="{ maximumFractionDigits: 4 }"
         />
       </KitFormField>
       <KitFormField v-slot="field" label="Rating" hint="Set once the book is read.">

@@ -135,7 +135,7 @@ What the kit's own components lack, each checked in the kit's source:
 - **KitMarkdownEditor**: an extension's tools shown only where they apply, and a tool that opens a menu, for Kindred's tables, alignment and widget menu, as its extensions promise (see The Markdown editor).
 - **KitDiscordEmbedEditor and KitDiscordMessagePreview**: a message's link buttons (Senpan's announcements, up to 5).
 
-These stay in the apps: MathBot's stat tiles, an icon, a figure and several details for each term, which want a stat tile of the kit's own rather than KitDescriptionItem, until a second app has one; MathBot's DiscordAvatar (4 files); the link cards in Senpan and Fantasy Dossier; Senpan's emoji picker (3); image cropping, each app's used once (MathBot's and Kindred's rectangles, Home Library's perspective); Kindred's photo gallery with its thumbnails; Fantasy Dossier's AVIF picture; and TarotGen.io's spread canvas with its toolbar and context menu.
+These stay in the apps: MathBot's stat tiles, an icon, a figure and several details for each term, which want a stat tile of the kit's own rather than KitDescriptionItem, until a second app has one; MathBot's DiscordAvatar (4 files); Senpan's emoji picker (3); image cropping, each app's used once (MathBot's and Kindred's rectangles, Home Library's perspective); Kindred's photo gallery with its thumbnails; Fantasy Dossier's AVIF picture; and TarotGen.io's spread canvas with its toolbar and context menu.
 
 The third wave comes in three releases, and the moves wait for it, since MathBot, the pilot, needs a piece of each:
 
@@ -300,29 +300,14 @@ None of them a breaking change; the pinch and the two image fields came in v0.17
     - KitNumberField, KitSwitch and KitColorField can't be named outside a KitFormField: an `aria-label` lands on their wrapper, and none takes `labelledBy` as the date fields do.
     - KitReorderList's keys move focus into a list nested in a row.
     - KitPasskeyList offers Rename where the app's server can't rename.
-  - **Senpan's screens need.**
-    - KitPagePanel at heading levels 2 to 6, flat as well as raised, for Senpan's 34 form sections and 25 sub-page headers.
-    - A place after a panel's or a header's title for badges.
-    - KitDialog's title with an icon and a place at its end, a full-screen width and a title hidden from sight, for the Ema designer.
-    - KitEmptyState with a message and no title.
-    - KitDataTable marking a row (a drawn winner, a finished request), and its search with an icon and its label hidden from sight.
-    - KitDisclosure and KitAccordion with buttons beside their headings.
-    - KitReorderList across lists (a pattern dragged into another category), nested (the form builder's sections, questions and options) and in a grid, with icons on Up and Down.
-    - KitNavList with a count and a status after an item, icons on its headings, and buttons at its end (sign out, a passkey).
-    - KitCheckboxGroup and KitRadioGroup with a picture beside each answer, for Senpan's patterns.
-    - A card that is a link (KitLinkCard), for the six public lists of cards that are buttons today.
-    - KitColorField that must hold a color, shows only its swatch, and draws a color in its place while empty.
-    - KitNumberField with any step (`step="any"`), a placeholder and a unit beside the number.
-    - KitFileField as a button alone.
-    - A toast that tells the page it was closed, and takes its own icon.
-    - KitMarkdownEditor's height set by the page, and tools left out.
-    - The embed editor's pictures and emoji chosen by the app's own pickers.
-    - A label with words after it ("optional").
-    - KitBadge in the accent tone.
-    - Stat tiles (KitStatTile), which MathBot asked for first.
+  - **Only what a second app needs** (decided 2026-12-24). The review listed everything Senpan's screens would want, but the kit holds what more than one app uses, and what only one needs stays in that app. Rechecked on that rule against the other apps' code:
+    - Built, in v0.29.0: a card that is a link (KitLinkCard), for Senpan's six public lists, Kindred's staff cards, TarotGen.io's dashboard and Fantasy Dossier's link cards; KitSelect's choice of none as an empty value, which Home Library and MathBot stand a value in for and Kindred's selects will need; KitReorderList in a grid, for Senpan's patterns and the Figure Collection's picture cards, which it starts from; and KitNumberField keeping typed decimals, for Home Library and MathBot, which Senpan's `step="any"` fields take with a `maximumFractionDigits`.
+    - Stays in Senpan, each beside what it has already: a panel's deeper levels, flat look and badges by its title (FormSection), buttons beside a fold's heading (FoldSection), the sidebar's counts, statuses and end buttons (AdminSidebar), a color that can't be cleared, a toast that says it was closed, the embed editor's own picture and emoji pickers, dragging a row between lists, and marking a table's row.
+    - Not needed: an empty state without a title, a badge in the accent tone, words after a label, and a number box's placeholder, which it already takes.
+    - Waiting for a second app to be found, or left in Senpan: KitDialog's title with an icon and a place at its end, a full-screen width and a title hidden from sight; KitDataTable's search with an icon and a hidden label; KitReorderList's icons on Up and Down; pictures beside a KitCheckboxGroup's or KitRadioGroup's answers; KitColorField as its swatch alone; a unit beside KitNumberField's number; KitFileField as a button alone; a toast's own icon; and KitMarkdownEditor's height and tools left out.
+    - Asked for by others than Senpan: an image cropper (MathBot, Kindred, the Figure Collection) and stat tiles (MathBot, the Gallery).
   - **Tokens for Senpan's look, each valued so no app changes.** A panel title's size, case and letter spacing; a panel's border width; a field's border width apart from a button's; and the face of a small or prose heading apart from a page's.
   - **Later, if asked.**
-    - A select's "none" as an empty value.
     - Tabs in a column.
     - A save bar that stays, with buttons of the page's.
     - A copy button's size.

@@ -203,3 +203,54 @@ test('a date is typed in its parts, and the due date can’t come before the len
     '',
   )
 })
+
+test('a link card is pressed anywhere on it, and its ring goes round the whole card', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const events = page.locator('#navigation').getByRole('list', { name: 'Events' })
+  const card = events.getByRole('article').first()
+  const link = card.getByRole('link', { name: 'Winter book swap', exact: true })
+  await card.scrollIntoViewIfNeeded()
+  const box = await card.boundingBox()
+  if (!box) {
+    throw new Error('The card isn’t laid out.')
+  }
+  // Just inside each corner, and on the details, what lies on top is the link.
+  for (const [x, y] of [
+    [4, 4],
+    [box.width - 4, 4],
+    [4, box.height - 4],
+    [box.width - 4, box.height - 4],
+    [box.width / 2, box.height - 30],
+  ] as const) {
+    const pressed = await page.evaluate(
+      ([left, top]) => document.elementFromPoint(left, top)?.closest('a')?.textContent,
+      [box.x + x, box.y + y] as const,
+    )
+    expect(pressed).toBe('Winter book swap')
+  }
+  await page.mouse.click(box.x + box.width - 6, box.y + box.height - 6)
+  await expect(page).toHaveURL(/#navigation$/)
+
+  await link.focus()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await expect(link).toBeFocused()
+  const ring = await link.evaluate((element) => {
+    const area = getComputedStyle(element, '::after')
+    return { style: area.outlineStyle, width: parseFloat(area.width) }
+  })
+  expect(ring.style).toBe('solid')
+  expect(Math.abs(ring.width - box.width)).toBeLessThan(1)
+
+  // Cards in one row are one height, whatever each holds.
+  const heights = await events
+    .getByRole('article')
+    .evaluateAll((cards) => cards.map((each) => each.getBoundingClientRect()))
+  const row = heights.filter((each) => Math.abs(each.top - (heights[0]?.top ?? 0)) < 1)
+  expect(row.length).toBeGreaterThan(1)
+  expect(
+    Math.max(...row.map((r) => r.height)) - Math.min(...row.map((r) => r.height)),
+  ).toBeLessThan(1)
+})

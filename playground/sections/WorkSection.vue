@@ -51,6 +51,17 @@ const shelves = ref<Shelf[]>([
   { id: 4, name: 'Poetry', books: 19 },
 ])
 
+// Pictures hung in a grid, each a plain cover in a color of its own.
+const covers = ref(
+  ['Dune', 'Emma', 'Beloved', 'Middlemarch', 'Ulysses', 'Persuasion', 'Kindred'].map(
+    (name, index) => {
+      const hue = String(index * 50)
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120"><rect width="100%" height="100%" fill="hsl(${hue} 45% 35%)"/><circle cx="50%" cy="50%" r="30%" fill="hsl(${hue} 60% 70%)"/></svg>`
+      return { id: index + 1, name, src: `data:image/svg+xml,${encodeURIComponent(svg)}` }
+    },
+  ),
+)
+
 // The save bar's form, against a server the playground plays: a save takes a moment, and once
 // "someone else" has changed the branch, the next save meets their change.
 const savedName = ref('Riverside')
@@ -205,6 +216,21 @@ function removePasskey(passkey: KitPasskey): void {
         {{ row.name }} <span class="work-count">· {{ row.books }} books</span>
       </template>
     </KitReorderList>
+    <p class="playground-note work-covers-note">
+      As a grid, a mouse drags a card by its picture too, and the arrow keys go every way.
+    </p>
+    <KitReorderList
+      v-model="covers"
+      layout="grid"
+      label="Covers, in the order they hang"
+      row-key="id"
+      row-label="name"
+    >
+      <template #row="{ row, index }">
+        <img class="work-cover" :src="row.src" alt="" />
+        {{ row.name }} <span class="work-count">· {{ index + 1 }}</span>
+      </template>
+    </KitReorderList>
 
     <h3 class="playground-heading">KitSaveBar and useLeaveGuard</h3>
     <p class="playground-note">
@@ -235,6 +261,16 @@ function removePasskey(passkey: KitPasskey): void {
 </template>
 
 <style scoped>
+.work-covers-note {
+  margin-top: var(--kit-space-lg);
+}
+
+.work-cover {
+  display: block;
+  width: 100%;
+  border-radius: var(--kit-radius-sm);
+}
+
 .work-pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));

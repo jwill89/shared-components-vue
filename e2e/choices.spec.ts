@@ -127,3 +127,15 @@ test('a segmented control moves by arrow keys and is named by its caption', asyn
   await expect(list).toHaveAttribute('aria-pressed', 'true')
   await expect(grid).toHaveAttribute('aria-pressed', 'false')
 })
+
+test('a select’s choice of none shows its words, and is chosen as any other', async ({ page }) => {
+  await page.goto('/')
+  const binding = page.getByRole('combobox', { name: 'Binding' })
+  await expect(binding).toHaveText('Any binding')
+  await binding.click()
+  await page.getByRole('option', { name: 'Paperback' }).click()
+  await expect(binding).toHaveText('Paperback')
+  await binding.press('Enter')
+  await page.getByRole('option', { name: 'Any binding' }).click()
+  await expect(binding).toHaveText('Any binding')
+})

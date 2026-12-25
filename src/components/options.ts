@@ -3,8 +3,8 @@
 // see into a .vue file another file imports, and would read the type as `any`.
 
 /**
- * One choice in a KitSelect, under the heading `group` when it has one. Its value can't be an
- * empty string, which the list keeps for "nothing chosen". Named with the values it takes,
+ * One choice in a KitSelect, under the heading `group` when it has one. In a KitSelect alone, its
+ * value may be an empty string, for a choice of none ("None", "Any size"). Named with the values it takes,
  * `KitSelectOption<'day' | 'week'>`, a list of them binds to a model of those values alone.
  */
 export interface KitSelectOption<V extends string | number = string | number> {

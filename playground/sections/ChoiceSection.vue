@@ -18,6 +18,14 @@ const shelves: KitSelectOption[] = [
   { value: 'attic', label: 'Attic (full)', disabled: true },
 ]
 
+// A choice of none, its value an empty string, as an app stores one.
+const bindings: KitSelectOption<'' | 'hardback' | 'paperback'>[] = [
+  { value: '', label: 'Any binding' },
+  { value: 'hardback', label: 'Hardback' },
+  { value: 'paperback', label: 'Paperback' },
+]
+const binding = ref<'' | 'hardback' | 'paperback'>('')
+
 const genres: KitComboboxOption[] = [
   { value: 'fantasy', label: 'Fantasy', group: 'Fiction' },
   { value: 'mystery', label: 'Mystery', group: 'Fiction' },
@@ -44,6 +52,9 @@ const view = ref<'grid' | 'list' | 'spines'>('grid')
       </KitFormField>
       <KitFormField v-slot="field" label="Sorted shelf" error="That shelf is being sorted.">
         <KitSelect v-model="sortShelf" v-bind="field" :options="shelves" />
+      </KitFormField>
+      <KitFormField v-slot="field" label="Binding" hint="Any of them, until one is chosen.">
+        <KitSelect v-model="binding" v-bind="field" :options="bindings" />
       </KitFormField>
     </div>
 

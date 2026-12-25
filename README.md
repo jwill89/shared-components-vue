@@ -9,7 +9,7 @@ The latest release, v0.23.1, has the first wave, the second and the third, the M
 Install the package a release carries, by its URL. It is already built, so nothing builds or runs on install, and the lockfile pins its hash:
 
 ```bash
-npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.28.1/jwill89-shared-components-vue-0.28.1.tgz
+npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.29.0/jwill89-shared-components-vue-0.29.0.tgz
 ```
 
 To take a later release, install its file the same way.
@@ -163,7 +163,7 @@ Given `time`, it takes a time of day as well, and its model is a moment: RFC 333
 
 A control's `v-model` is typed as what it hands back, so a model typed as a page's own few values takes a list of options named with them, `KitSelectOption<'day' | 'week'>[]`. `KitCombobox` and `KitSegmentedControl` hand back a list given `multiple`, and `KitCombobox` null once cleared, given `clearable`. An empty `KitNumberField` is undefined, so its model is a `number | undefined`.
 
-`KitSelect` puts options with a `group` under that heading, and takes an `aria-label` where no field's label names it. `KitCombobox` given `search` leaves the searching to the page: it emits `search` with what was typed, shows the `options` the page hands back, says `loading-text` while `loading`, and keeps each choice's words after the results move on; with `multiple`, `max` is the most that may be chosen, counted under the box. `KitSegmentedControl` given `multiple` takes several at once, its model their list, and `KitColorField` given `alpha` takes a see-through color as `#rrggbbaa`, with an opacity slider:
+`KitSelect` takes an option whose value is an empty string, for a choice of none such as "Any size": the closed select shows its words, and choosing it hands the empty string back. It puts options with a `group` under that heading, and takes an `aria-label` where no field's label names it. `KitCombobox` given `search` leaves the searching to the page: it emits `search` with what was typed, shows the `options` the page hands back, says `loading-text` while `loading`, and keeps each choice's words after the results move on; with `multiple`, `max` is the most that may be chosen, counted under the box. `KitSegmentedControl` given `multiple` takes several at once, its model their list, and `KitColorField` given `alpha` takes a see-through color as `#rrggbbaa`, with an opacity slider:
 
 ```vue
 <KitFormField v-slot="field" label="Books">
@@ -298,6 +298,14 @@ const choice = await ask({
 <KitReorderList v-model="shelves" label="Shelves, in the order they show" row-key="id" row-label="name" />
 ```
 
+`layout="grid"` draws the rows as cards side by side, for pictures and other things told apart by sight. The arrow keys then go across and up and down, the buttons are arrows named "Move Dune earlier" and "later", and a mouse drags a card by what it shows as well as by its handle, while a finger takes the handle, so one on a picture still scrolls the page. A class on the list sets an app's own `grid-template-columns`:
+
+```vue
+<KitReorderList v-model="pictures" layout="grid" label="Pictures of Fern" row-key="id" row-label="name">
+  <template #row="{ row }"><img :src="row.src" alt="" /></template>
+</KitReorderList>
+```
+
 `KitSaveBar` is the bar a form saves from, held at the foot of the screen while there is something to say: unsaved changes with Save and Discard, then saving, then saved, or a conflict with Reload, the record having changed elsewhere. The page keeps the `state` and acts on each button. `useLeaveGuard()` asks before unsaved work is left, by the browser's own prompt and, given the router's hook, through `confirm()` for a move within the app; the kit never imports Vue Router, so the app hands it over. Its `mayLeave()` asks the same before a leaving of the page's own, such as closing a drawer:
 
 ```ts
@@ -360,6 +368,19 @@ The header and a panel take a KitHelpTip beside the title in their `help` slot, 
 ```
 
 A KitHelpTip's note may be a short list of terms, as a `<dl>`.
+
+A list of things that each open a page of their own is a list of `KitLinkCard`s. Each is one link, named by its title and pressed anywhere on the card, so it holds no buttons of its own; a card that needs them is a `KitPagePanel`. `to` leads through RouterLink and `href` anywhere, `level` sets its heading's level, and the `media`, `icon`, `badge` and `footer` slots draw a picture across its top, an icon over its title, a badge after it and words at its foot:
+
+```vue
+<ul class="raffles">
+  <li v-for="raffle in raffles" :key="raffle.id">
+    <KitLinkCard :title="raffle.title" :to="{ name: 'raffle', params: { id: raffle.id } }">
+      <template #media><img :src="raffle.prize" alt="" /></template>
+      <p>{{ raffle.cost }}</p>
+    </KitLinkCard>
+  </li>
+</ul>
+```
 
 ### Badges, details and parts that open
 

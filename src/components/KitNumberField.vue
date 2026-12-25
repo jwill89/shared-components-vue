@@ -6,7 +6,10 @@
 // `increase` slots, a drawn minus and plus by default. The number is written in the locale
 // Reka UI's ConfigProvider sets, where the app mounts one, grouped by thousands unless
 // `formatOptions` says otherwise: `{ useGrouping: false }` for a year or an id,
-// `{ style: 'percent' }` or a currency for an amount.
+// `{ style: 'percent' }` or a currency for an amount. A typed number is held to the nearest step,
+// unless `formatOptions` gives it a `maximumFractionDigits` finer than the step: then it keeps
+// those decimals, and the step is only how far the buttons and keys move it.
+import { computed } from 'vue'
 import {
   NumberFieldDecrement,
   NumberFieldIncrement,
@@ -15,7 +18,7 @@ import {
 } from 'reka-ui'
 import { splitAttrs } from './attrs'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     id?: string
     /** The ids of the text that describes the box: its error and hint, from KitFormField. */
@@ -25,6 +28,7 @@ withDefaults(
     invalid?: boolean
     min?: number
     max?: number
+    /** How far the buttons and keys move it, and what a typed number is held to (see above). */
     step?: number
     disabled?: boolean
     /** How the number is written, as Intl.NumberFormat takes it. */
@@ -49,6 +53,17 @@ const { outer, inner } = splitAttrs()
 
 const model = defineModel<number | undefined>()
 
+/** Whether a typed number is held to the step: not where it may have more decimals than the step. */
+const snaps = computed(() => {
+  const digits = props.formatOptions?.maximumFractionDigits
+  if (digits === undefined) {
+    return true
+  }
+  // A percentage is written a hundredfold, so its number has two decimals more than are shown.
+  const decimals = digits + (props.formatOptions?.style === 'percent' ? 2 : 0)
+  return decimals === 0 || Number(props.step.toFixed(Math.min(decimals - 1, 100))) !== props.step
+})
+
 defineSlots<{
   decrease?: () => unknown
   increase?: () => unknown
@@ -65,6 +80,7 @@ defineSlots<{
     :min="min"
     :max="max"
     :step="step"
+    :step-snapping="snaps"
     :disabled="disabled"
     :format-options="formatOptions"
   >

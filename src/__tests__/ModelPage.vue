@@ -26,6 +26,7 @@ const spans: KitSelectOption<Span>[] = [
   { value: 'day', label: 'Day' },
   { value: 'week', label: 'Week' },
 ]
+const spanOrNone: KitSelectOption<Span | ''>[] = [{ value: '', label: 'Either' }, ...spans]
 const found: KitComboboxOption<Span>[] = spans
 const answers: KitChoiceOption<Span>[] = spans
 const parts: KitTab<Span>[] = [
@@ -34,6 +35,7 @@ const parts: KitTab<Span>[] = [
 ]
 
 const select = ref<Span>('day')
+const orNone = ref<Span | ''>('')
 const combobox = ref<Span>('day')
 const cleared = ref<Span | null>('day')
 const list = ref<Span[]>(['day'])
@@ -51,6 +53,7 @@ defineExpose({ select, combobox, cleared, list, segment, segments, radio, tab, t
 <template>
   <main>
     <KitSelect v-model="select" :options="spans" aria-label="Select" />
+    <KitSelect v-model="orNone" :options="spanOrNone" aria-label="Or none" />
     <KitCombobox id="one" v-model="combobox" :options="found" />
     <KitCombobox id="clearable" v-model="cleared" :options="found" clearable />
     <KitCombobox id="list" v-model="list" :options="found" multiple />
@@ -63,6 +66,8 @@ defineExpose({ select, combobox, cleared, list, segment, segments, radio, tab, t
     <KitFileField id="files" v-model="files" />
 
     <template v-if="mismatched">
+      <!-- @vue-expect-error With a choice of none, it hands back an empty string. -->
+      <KitSelect v-model="select" :options="spanOrNone" />
       <!-- @vue-expect-error Cleared, it hands back null. -->
       <KitCombobox v-model="combobox" :options="found" clearable />
       <!-- @vue-expect-error Given several, it hands back a list. -->

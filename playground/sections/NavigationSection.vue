@@ -1,10 +1,12 @@
 <script setup lang="ts">
 // KitTabs over three parts of a shelf, a KitMenu of a shelf's actions with a choice of order,
-// KitPagination over a long list and a short one, and KitBreadcrumbs alone, over a page whose
-// picture leads it.
+// KitPagination over a long list and a short one, KitBreadcrumbs alone, over a page whose
+// picture leads it, and a row of KitLinkCards.
 import { ref } from 'vue'
 import {
+  KitBadge,
   KitBreadcrumbs,
+  KitLinkCard,
   KitMenu,
   KitMenuItem,
   KitMenuLabel,
@@ -37,6 +39,10 @@ const openedFrom = [
   { label: 'Shelves', to: '#navigation' },
   { label: 'Search: oak', to: '#navigation' },
 ]
+
+const swapPicture = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="120"><rect width="100%" height="100%" fill="hsl(210 45% 35%)"/><circle cx="50%" cy="50%" r="40" fill="hsl(210 60% 70%)"/></svg>',
+)}`
 </script>
 
 <template>
@@ -96,5 +102,45 @@ const openedFrom = [
         <PlaygroundIcon v-if="index === 0" name="book" />
       </template>
     </KitBreadcrumbs>
+
+    <h3 class="playground-heading">KitLinkCard</h3>
+    <p class="playground-note">
+      A card that is one link, pressed anywhere on it and named by its title alone. Cards in a row
+      stand as tall as the tallest.
+    </p>
+    <ul class="navigation-cards" aria-label="Events">
+      <li>
+        <KitLinkCard
+          title="Winter book swap"
+          href="#navigation"
+          :level="4"
+          description="Bring one, take one."
+        >
+          <template #media><img :src="swapPicture" alt="" /></template>
+          <template #badge><KitBadge tone="success">Open now</KitBadge></template>
+          <p>December 28, 14:00</p>
+          <p>Forty places left</p>
+        </KitLinkCard>
+      </li>
+      <li>
+        <KitLinkCard title="Poetry evening" href="#navigation" :level="4" eyebrow="Reading">
+          <template #icon><PlaygroundIcon name="book" /></template>
+          <template #footer>See who reads</template>
+          <p>Six poets, ten minutes each, and an open floor after.</p>
+        </KitLinkCard>
+      </li>
+      <li>
+        <KitLinkCard title="Bindery tour" href="#navigation" :level="4" />
+      </li>
+    </ul>
   </KitPagePanel>
 </template>
+
+<style scoped>
+.navigation-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+  gap: var(--kit-space-md);
+  list-style: none;
+}
+</style>

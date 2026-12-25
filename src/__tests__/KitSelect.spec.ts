@@ -67,6 +67,40 @@ describe('KitSelect', () => {
     expect(trigger.find('[data-icon="caret"]').exists()).toBe(true)
     expect(trigger.attributes('disabled')).toBeDefined()
   })
+
+  it('offers a choice of none, whose value is an empty string', async () => {
+    const some = [{ value: '', label: 'Any size' }, ...sizes]
+    const { wrapper, state } = field(KitSelect, '', { label: 'Size' }, { options: some })
+    await flushPromises()
+    const trigger = wrapper.get('[role="combobox"]')
+    expect(trigger.text()).toBe('Any size')
+    // It is a choice, not a placeholder.
+    expect(trigger.attributes('data-placeholder')).toBeUndefined()
+    expect(await axeFindings(wrapper)).toEqual([])
+
+    async function pick(name: string): Promise<void> {
+      await trigger.trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      option(name).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      await flushPromises()
+    }
+    await trigger.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(option('Any size').querySelector('[data-glyph="check"]')).not.toBeNull()
+    option('Small').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await flushPromises()
+    expect(state.value).toBe('small')
+    await pick('Any size')
+    expect(state.value).toBe('')
+    expect(trigger.text()).toBe('Any size')
+  })
+
+  it('reads an empty string as nothing chosen where no option has it', async () => {
+    const { wrapper } = field(KitSelect, '', { label: 'Size' }, { options: sizes })
+    await flushPromises()
+    expect(wrapper.get('[role="combobox"]').text()).toBe('Choose one')
+  })
+
   it('puts its options under their headings, and an aria-label on its button', async () => {
     const wrapper = kept(
       mount(KitSelect, {

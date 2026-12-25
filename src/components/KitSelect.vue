@@ -4,10 +4,13 @@
 // a KitCombobox. The closed select is a button its label names; Space, Enter or the arrow keys
 // open the list, the arrows move through it, Enter or Space picks, and Escape closes it without
 // a change. The list opens over the page, so its styles are the global option-list ones.
+// An option whose value is an empty string is a choice as any other ("None", "Any size"): the
+// closed select shows its words once the model is an empty string, and choosing it hands one back.
+// With no such option, an empty string is nothing chosen, and the placeholder shows.
 // Options with a `group` sit under its heading, in the order they come. Any other attribute, such
 // as an `aria-label` where no field's label names it, goes on the button: Reka's root draws
 // nothing to carry it.
-import { computed, useModel } from 'vue'
+import { computed } from 'vue'
 import {
   SelectContent,
   SelectGroup,
@@ -50,14 +53,29 @@ const props = withDefaults(
 )
 
 // It may start with nothing chosen, but a choice always hands back an option's value.
-defineEmits<{ 'update:modelValue': [value: O['value']] }>()
+const emit = defineEmits<{ 'update:modelValue': [value: O['value']] }>()
 
 defineOptions({ inheritAttrs: false })
 
-const model = useModel<string, typeof props, 'modelValue', O['value'] | undefined, O['value']>(
-  props,
-  'modelValue',
+/**
+ * What stands for an empty string within Reka's list, which refuses an option of that value, as it
+ * reads one as nothing chosen. It never reaches the page, and no value an app stores looks like it.
+ */
+const EMPTY = '\u0000kit-empty'
+
+function inList(value: O['value']): string | number {
+  return value === '' ? EMPTY : value
+}
+
+const chosen = computed(() =>
+  props.modelValue === '' && props.options.some((option) => option.value === '')
+    ? EMPTY
+    : props.modelValue,
 )
+
+function choose(value: unknown): void {
+  emit('update:modelValue', (value === EMPTY ? '' : value) as O['value'])
+}
 
 defineSlots<{
   /** The icon that shows the select opens; a drawn chevron by default. */
@@ -70,7 +88,7 @@ const runs = computed(() => byHeading(props.options))
 </script>
 
 <template>
-  <SelectRoot v-model="model" :disabled="disabled">
+  <SelectRoot :model-value="chosen" :disabled="disabled" @update:model-value="choose">
     <SelectTrigger
       v-bind="$attrs"
       :id="id"
@@ -94,7 +112,7 @@ const runs = computed(() => byHeading(props.options))
             <SelectItem
               v-for="option in run.options"
               :key="option.value"
-              :value="option.value"
+              :value="inList(option.value)"
               :disabled="option.disabled"
               class="kit-option-list__item"
             >

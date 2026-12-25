@@ -335,4 +335,167 @@ describe('KitReorderList', () => {
     expect(wrapper.find('strong').text()).toBe('Welcome')
     expect(wrapper.find('[data-move="up"]').attributes('aria-label')).toBe('Move WELCOME up')
   })
+
+  describe('as a grid', () => {
+    const five = ['Fern', 'Moss', 'Reed', 'Sage', 'Thyme'].map((title, id) => ({ id, title }))
+
+    /** Five cards in a grid three across, 100 px square and 10 px apart, as a browser lays them. */
+    function cards(props: Record<string, unknown> = {}, slots: Record<string, unknown> = {}) {
+      const state = reactive({ rows: [...five] as Page[] })
+      const wrapper = kept(
+        mount(
+          {
+            render: () =>
+              h(
+                KitReorderList<Page>,
+                {
+                  label: 'Pictures',
+                  rowKey: 'id',
+                  rowLabel: 'title',
+                  layout: 'grid',
+                  ...props,
+                  modelValue: state.rows,
+                  'onUpdate:modelValue': (next: Page[]) => {
+                    state.rows = next
+                  },
+                },
+                slots,
+              ),
+          },
+          { attachTo: document.body },
+        ),
+      )
+      wrapper.get('ol').element.getBoundingClientRect = () => new DOMRect(0, 0, 320, 210)
+      const place = () => {
+        wrapper.findAll('ol > li').forEach((card, index) => {
+          card.element.getBoundingClientRect = () =>
+            new DOMRect((index % 3) * 110, Math.floor(index / 3) * 110, 100, 100)
+        })
+      }
+      place()
+      return { wrapper, state, place }
+    }
+
+    function mouse(target: Element, type: string, x: number, y: number, more = {}): void {
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          pointerType: 'mouse',
+          button: 0,
+          buttons: type === 'pointerup' ? 0 : 1,
+          clientX: x,
+          clientY: y,
+          ...more,
+        }),
+      )
+    }
+
+    it('names its buttons earlier and later, drawn as arrows unless given words', async () => {
+      const { wrapper } = cards()
+      expect(button('Move Fern earlier').disabled).toBe(true)
+      expect(button('Move Fern later').querySelector('[data-glyph="next"]')).not.toBeNull()
+      expect(button('Move Moss: drag, or press the arrow keys').disabled).toBe(false)
+      expect(await axeFindings(wrapper)).toEqual([])
+      wrapper.unmount()
+      cards({ upText: 'Back', downText: 'On', downLabel: (name: string) => `On, ${name}` })
+      expect(button('Move Moss earlier').textContent.trim()).toBe('Back')
+      expect(button('On, Moss').textContent.trim()).toBe('On')
+    })
+
+    it('moves a card across and up and down by the arrow keys', async () => {
+      const { state, place } = cards()
+      async function press(name: string, arrow: string): Promise<string[]> {
+        place()
+        key(button(`Move ${name}: drag, or press the arrow keys`), arrow)
+        await nextTick()
+        await nextTick()
+        return titles(state)
+      }
+      expect(await press('Fern', 'ArrowDown')).toEqual(['Moss', 'Reed', 'Sage', 'Fern', 'Thyme'])
+      expect(document.activeElement).toBe(button('Move Fern: drag, or press the arrow keys'))
+      expect(await press('Fern', 'ArrowUp')).toEqual(['Fern', 'Moss', 'Reed', 'Sage', 'Thyme'])
+      expect(await press('Fern', 'ArrowRight')).toEqual(['Moss', 'Fern', 'Reed', 'Sage', 'Thyme'])
+      expect(await press('Fern', 'ArrowLeft')).toEqual(['Fern', 'Moss', 'Reed', 'Sage', 'Thyme'])
+      // Off the top, or down from the last line, it stays; with none under it, it goes last.
+      expect(await press('Moss', 'ArrowUp')).toEqual(titles({ rows: five }))
+      expect(await press('Sage', 'ArrowDown')).toEqual(titles({ rows: five }))
+      expect(await press('Reed', 'ArrowDown')).toEqual(['Fern', 'Moss', 'Sage', 'Thyme', 'Reed'])
+    })
+
+    it('carries a card anywhere in the grid, the rest moving into the places it opens', async () => {
+      const { wrapper, state } = cards()
+      const handle = button('Move Fern: drag, or press the arrow keys')
+      mouse(handle, 'pointerdown', 20, 90)
+      mouse(handle, 'pointermove', 125, 190)
+      await nextTick()
+      expect(wrapper.findAll('li').map((card) => card.element.style.transform)).toEqual([
+        'translate(105px, 100px)',
+        'translate(-110px)',
+        'translate(-110px)',
+        'translate(220px, -110px)',
+        'translate(-110px)',
+      ])
+      // The room after a short last line is last, and it stops at the grid's edges.
+      mouse(handle, 'pointermove', 900, 900)
+      await nextTick()
+      expect(wrapper.find('li').element.style.transform).toBe('translate(220px, 110px)')
+      mouse(handle, 'pointerup', 900, 900)
+      await nextTick()
+      expect(titles(state)).toEqual(['Moss', 'Reed', 'Sage', 'Thyme', 'Fern'])
+    })
+
+    it('is picked up by what a card shows with a mouse, once it moves, and not by a finger', async () => {
+      const { wrapper, state } = cards()
+      const shown = wrapper.findAll('.kit-reorder-list__content')[0]?.element as HTMLElement
+      const held = () => wrapper.find('.kit-reorder-list__row--held').exists()
+      mouse(shown, 'pointerdown', 50, 50)
+      mouse(shown, 'pointermove', 53, 50)
+      await nextTick()
+      expect(held()).toBe(false)
+      mouse(shown, 'pointermove', 160, 50)
+      await nextTick()
+      expect(held()).toBe(true)
+      mouse(shown, 'pointerup', 160, 50)
+      await nextTick()
+      expect(titles(state)).toEqual(['Moss', 'Fern', 'Reed', 'Sage', 'Thyme'])
+
+      // A finger, another button, or a press let go off the card lifts nothing.
+      mouse(shown, 'pointerdown', 50, 50, { pointerType: 'touch' })
+      mouse(shown, 'pointermove', 160, 50, { pointerType: 'touch' })
+      mouse(shown, 'pointerdown', 50, 50, { button: 2 })
+      mouse(shown, 'pointermove', 160, 50)
+      mouse(shown, 'pointerdown', 50, 50)
+      mouse(shown, 'pointermove', 160, 50, { buttons: 0 })
+      mouse(shown, 'pointermove', 170, 50)
+      await nextTick()
+      expect(held()).toBe(false)
+    })
+
+    it('leaves a press on a control in a card to the control', async () => {
+      const { wrapper } = cards({}, { row: () => h('button', { class: 'crop' }, 'Crop') })
+      const crop = wrapper.get('.crop').element
+      mouse(crop, 'pointerdown', 50, 50)
+      mouse(crop, 'pointermove', 160, 50)
+      await nextTick()
+      expect(wrapper.find('.kit-reorder-list__row--held').exists()).toBe(false)
+    })
+
+    it('puts a card back on Escape wherever focus is, and keeps the key from the page', async () => {
+      const { wrapper, state } = cards()
+      const shown = wrapper.findAll('.kit-reorder-list__content')[0]?.element as HTMLElement
+      mouse(shown, 'pointerdown', 50, 50)
+      mouse(shown, 'pointermove', 160, 50)
+      const heard = vi.fn()
+      document.addEventListener('keydown', heard)
+      expect(key(document.body, 'Escape').defaultPrevented).toBe(true)
+      expect(heard).not.toHaveBeenCalled()
+      mouse(shown, 'pointerup', 160, 50)
+      await nextTick()
+      expect(titles(state)).toEqual(titles({ rows: five }))
+      // With nothing in hand, Escape is the page's again.
+      expect(key(document.body, 'Escape').defaultPrevented).toBe(false)
+      expect(heard).toHaveBeenCalledOnce()
+      document.removeEventListener('keydown', heard)
+    })
+  })
 })

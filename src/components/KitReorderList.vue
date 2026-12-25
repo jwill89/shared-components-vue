@@ -8,11 +8,19 @@
 // aside to open the place it would take, so where it lands is where it is seen; held near either
 // edge of the list's frame it scrolls it, and Escape puts the row back. A row's content is its
 // name, or the `row` slot's.
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+//
+// With `layout="grid"` the rows are cards side by side, for pictures and other things told apart
+// by sight: what a card shows, and its controls under it. It moves the same ways, but its arrow
+// keys go across and up and down the grid, its buttons say earlier and later, a drag carries it
+// anywhere in the grid, and a mouse picks it up by what it shows as well as by its handle. A finger
+// takes the handle, so one on a picture still scrolls the page.
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import KitButton from './KitButton.vue'
 import KitGlyph from './KitGlyph.vue'
 import { announce } from '../composables/useAnnouncer'
 import { fieldOf, textOf } from './dataTable'
+import { cardsAcross, nearestPlace, placeWhile } from './grid'
+import type { Place } from './grid'
 
 const props = withDefaults(
   defineProps<{
@@ -22,10 +30,12 @@ const props = withDefaults(
     rowKey: string | ((row: T) => string | number)
     /** A row's name, for its buttons and for what is read as it moves: its field, or what gives it. */
     rowLabel: string | ((row: T) => string)
+    /** Rows one under another, or cards side by side. */
+    layout?: 'list' | 'grid'
     disabled?: boolean
-    /** What a row's Up button says. */
+    /** What a row's Up button says: "Up", or an arrow back in a grid. */
     upText?: string
-    /** What a row's Down button says. */
+    /** What a row's Down button says: "Down", or an arrow on in a grid. */
     downText?: string
     /** A row's Up button's whole name, given the row's. */
     upLabel?: (label: string) => string
@@ -37,12 +47,13 @@ const props = withDefaults(
     placeText?: (label: string, place: number, count: number) => string
   }>(),
   {
+    layout: 'list',
     disabled: false,
-    upText: 'Up',
-    downText: 'Down',
-    upLabel: (label: string) => `Move ${label} up`,
-    downLabel: (label: string) => `Move ${label} down`,
-    handleLabel: (label: string) => `Move ${label}: drag, or press the up and down arrow keys`,
+    upText: undefined,
+    downText: undefined,
+    upLabel: undefined,
+    downLabel: undefined,
+    handleLabel: undefined,
     placeText: (label: string, place: number, count: number) =>
       `${label}, ${String(place)} of ${String(count)}`,
   },
@@ -61,6 +72,22 @@ defineSlots<{
   /** The handle's icon; a grip by default. */
   'handle-icon'?: () => unknown
 }>()
+
+const grid = computed(() => props.layout === 'grid')
+
+/** What a row's controls are named, in the page's words or the kit's for the layout. */
+const names = computed(() => ({
+  up:
+    props.upLabel ??
+    ((label: string) => (grid.value ? `Move ${label} earlier` : `Move ${label} up`)),
+  down:
+    props.downLabel ??
+    ((label: string) => (grid.value ? `Move ${label} later` : `Move ${label} down`)),
+  handle:
+    props.handleLabel ??
+    ((label: string) =>
+      `Move ${label}: drag, or press the ${grid.value ? '' : 'up and down '}arrow keys`),
+}))
 
 function keyOf(row: T): string | number {
   if (typeof props.rowKey === 'function') {
@@ -114,17 +141,30 @@ async function step(from: number, to: number, control: Control): Promise<void> {
   )?.focus()
 }
 
-function onHandleKey(event: KeyboardEvent, index: number): void {
-  if (event.key === 'Escape' && drag.value) {
-    event.preventDefault()
-    drag.value = undefined
-    return
+/**
+ * Where each arrow key takes a card of the grid. Down from the line above a short last one, where
+ * no card is under it, takes it last.
+ */
+function acrossGrid(index: number): Record<string, number> {
+  const places = placesOf()
+  const across = cardsAcross(places)
+  const below = index + across
+  const end = places.length - 1
+  const lastLine = Math.floor(index / across) === Math.floor(end / across)
+  return {
+    ArrowLeft: index - 1,
+    ArrowRight: index + 1,
+    ArrowUp: index - across,
+    ArrowDown: below > end && !lastLine ? end : below,
   }
+}
+
+function onHandleKey(event: KeyboardEvent, index: number): void {
+  const end = rows.value.length - 1
   const to = {
-    ArrowUp: index - 1,
-    ArrowDown: index + 1,
+    ...(grid.value ? acrossGrid(index) : { ArrowUp: index - 1, ArrowDown: index + 1 }),
     Home: 0,
-    End: rows.value.length - 1,
+    End: end,
   }[event.key]
   if (to === undefined) {
     return
@@ -135,19 +175,18 @@ function onHandleKey(event: KeyboardEvent, index: number): void {
 
 /**
  * The row in hand: where it started and where it would land, how far it has been carried, and
- * what was measured as it was picked up, in the page as it then stood: its top and bottom, the
- * room it may move in, every row's middle, and how far the frame had scrolled.
+ * what was measured as it was picked up, in the page as it then stood: where the pointer was,
+ * where every row and the list stood, and how far the frame had scrolled.
  */
 interface Drag {
   from: number
   to: number
-  offset: number
+  across: number
+  down: number
+  startX: number
   startY: number
-  top: number
-  bottom: number
-  least: number
-  most: number
-  middles: number[]
+  places: Place[]
+  room: Place
   frame: Element
   scrolled: number
 }
@@ -164,36 +203,91 @@ function frameOf(element: Element): Element {
   return document.scrollingElement ?? document.documentElement
 }
 
-function grab(event: PointerEvent, index: number): void {
-  const rowsDrawn = list.value ? [...list.value.children] : []
-  const held = rowsDrawn[index]?.getBoundingClientRect()
-  if (
-    !held ||
-    !list.value ||
-    props.disabled ||
-    (event.pointerType === 'mouse' && event.button !== 0)
-  ) {
+/** Where every row stands now. */
+function placesOf(): Place[] {
+  return list.value ? [...list.value.children].map((row) => row.getBoundingClientRect()) : []
+}
+
+/** Picks the row at `index` up, the pointer having pressed it at `start`. */
+function pickUp(event: PointerEvent, index: number, start: { x: number; y: number }): void {
+  if (!list.value) {
     return
   }
   ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
-  const room = list.value.getBoundingClientRect()
   const frame = frameOf(list.value)
   drag.value = {
     from: index,
     to: index,
-    offset: 0,
-    startY: event.clientY,
-    top: held.top,
-    bottom: held.bottom,
-    least: room.top - held.top,
-    most: room.bottom - held.bottom,
-    middles: rowsDrawn.map((row) => {
-      const box = row.getBoundingClientRect()
-      return box.top + box.height / 2
-    }),
+    across: 0,
+    down: 0,
+    startX: start.x,
+    startY: start.y,
+    places: placesOf(),
+    room: list.value.getBoundingClientRect(),
     frame,
     scrolled: frame.scrollTop,
   }
+  window.addEventListener('keydown', onEscape, true)
+}
+
+/** Lets go of the row in hand, wherever it is, and says where it was. */
+function letGo(): Drag | undefined {
+  const held = drag.value
+  drag.value = undefined
+  pressed = undefined
+  window.removeEventListener('keydown', onEscape, true)
+  return held
+}
+onBeforeUnmount(letGo)
+
+/** Escape puts the row back, wherever focus is, and does nothing else: a dialog stays open. */
+function onEscape(event: KeyboardEvent): void {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    letGo()
+  }
+}
+
+function grab(event: PointerEvent, index: number): void {
+  if (props.disabled || (event.pointerType === 'mouse' && event.button !== 0)) {
+    return
+  }
+  pickUp(event, index, { x: event.clientX, y: event.clientY })
+}
+
+/** How far a mouse goes before a press on a card is a drag, so a click never lifts one, in px. */
+const SLACK = 5
+/** What a card may hold that a press is for. */
+const CONTROLS = 'a, button, input, select, textarea, label, summary, [contenteditable], [tabindex]'
+
+/** A mouse's press on what a card shows, which picks it up once it moves. */
+let pressed: { index: number; x: number; y: number } | undefined
+
+function press(event: PointerEvent, index: number): void {
+  const target = event.target as Element
+  const control = target.closest(CONTROLS)
+  pressed =
+    grid.value &&
+    !props.disabled &&
+    event.pointerType === 'mouse' &&
+    event.button === 0 &&
+    !(control && list.value?.contains(control)) &&
+    target.closest('.kit-reorder-list') === list.value
+      ? { index, x: event.clientX, y: event.clientY }
+      : undefined
+}
+
+function pull(event: PointerEvent): void {
+  if (pressed && !drag.value) {
+    if ((event.buttons & 1) === 0) {
+      // Let go somewhere else, off the card.
+      pressed = undefined
+    } else if (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) >= SLACK) {
+      pickUp(event, pressed.index, pressed)
+    }
+  }
+  carry(event)
 }
 
 /** How near either edge of its frame a row in hand scrolls it, in px. */
@@ -201,23 +295,45 @@ const EDGE = 48
 /** How far a frame scrolls for each move near its edge, in px. */
 const NUDGE = 16
 
+function within(value: number, least: number, most: number): number {
+  return Math.min(Math.max(value, least), most)
+}
+
 function carry(event: PointerEvent): void {
   const held = drag.value
-  if (!held) {
+  const own = held?.places[held.from]
+  if (!held || !own) {
     return
   }
-  // Carried as far as the pointer has moved, and the frame scrolled, within the list. Going up,
-  // it lands before each row whose middle its top has passed; going down, after each row whose
+  // Carried as far as the pointer has moved, and the frame scrolled, within the list. In a grid
+  // it lands in the place its middle is nearest. In a list, going up, it lands before each row whose middle its top has passed; going down, after each row whose
   // middle its bottom has passed, so held against either end of the list it lands there.
   const scrolled = held.frame.scrollTop - held.scrolled
-  held.offset = Math.min(Math.max(event.clientY - held.startY + scrolled, held.least), held.most)
-  const heldTop = held.top + held.offset
-  const heldBottom = held.bottom + held.offset
-  const passedAbove = held.middles.slice(0, held.from).filter((middle) => heldTop < middle).length
-  const passedBelow = held.middles
-    .slice(held.from + 1)
-    .filter((middle) => heldBottom > middle).length
-  held.to = held.from - passedAbove + passedBelow
+  const { room } = held
+  held.down = within(
+    event.clientY - held.startY + scrolled,
+    room.top - own.top,
+    room.top + room.height - own.top - own.height,
+  )
+  if (grid.value) {
+    held.across = within(
+      event.clientX - held.startX,
+      room.left - own.left,
+      room.left + room.width - own.left - own.width,
+    )
+    held.to = nearestPlace(
+      held.places,
+      own.left + own.width / 2 + held.across,
+      own.top + own.height / 2 + held.down,
+    )
+  } else {
+    const heldTop = own.top + held.down
+    const heldBottom = heldTop + own.height
+    const middles = held.places.map((row) => row.top + row.height / 2)
+    const passedAbove = middles.slice(0, held.from).filter((middle) => heldTop < middle).length
+    const passedBelow = middles.slice(held.from + 1).filter((middle) => heldBottom > middle).length
+    held.to = held.from - passedAbove + passedBelow
+  }
   const frame = held.frame
   const page = frame === document.scrollingElement || frame === document.documentElement
   const top = page ? 0 : frame.getBoundingClientRect().top
@@ -230,8 +346,7 @@ function carry(event: PointerEvent): void {
 }
 
 function drop(): void {
-  const held = drag.value
-  drag.value = undefined
+  const held = letGo()
   if (held) {
     place(held.from, held.to)
   }
@@ -239,20 +354,31 @@ function drop(): void {
 
 /**
  * Where a row is drawn while one is in hand: the held row where it has been carried, and each row
- * between where it was and where it would land moved aside by its height, to make the room.
+ * between where it was and where it would land moved aside to make the room: by the held row's
+ * height in a list, and into the next place or the one before in a grid.
  */
 function shiftOf(index: number): Record<string, string> | undefined {
   const held = drag.value
   if (!held) {
     return undefined
   }
+  if (grid.value) {
+    const own = held.places[index]
+    const over = held.places[placeWhile(index, held.from, held.to)]
+    const [across, down] =
+      index === held.from || !own || !over
+        ? [held.across, held.down]
+        : [over.left - own.left, over.top - own.top]
+    return { transform: `translate(${String(across)}px, ${String(down)}px)` }
+  }
+  const height = held.places[held.from]?.height ?? 0
   let by = 0
   if (index === held.from) {
-    by = held.offset
+    by = held.down
   } else if (held.from < index && index <= held.to) {
-    by = -(held.bottom - held.top)
+    by = -height
   } else if (held.to <= index && index < held.from) {
-    by = held.bottom - held.top
+    by = height
   }
   return { transform: `translateY(${String(by)}px)` }
 }
@@ -264,7 +390,7 @@ const last = computed(() => rows.value.length - 1)
   <ol
     ref="list"
     class="kit-reorder-list"
-    :class="{ 'kit-reorder-list--moving': drag }"
+    :class="{ 'kit-reorder-list--moving': drag, 'kit-reorder-list--grid': grid }"
     :aria-label="label"
   >
     <li
@@ -274,21 +400,33 @@ const last = computed(() => rows.value.length - 1)
       :class="{ 'kit-reorder-list__row--held': drag?.from === index }"
       :style="shiftOf(index)"
     >
+      <!-- A card shows what it is over its controls, and is read and tabbed through in that order. -->
+      <span
+        v-if="grid"
+        class="kit-reorder-list__content"
+        @pointerdown="press($event, index)"
+        @pointermove="pull"
+        @pointerup="drop"
+        @pointercancel="letGo"
+        @dragstart.prevent
+      >
+        <slot name="row" :row="row" :index="index">{{ nameOf(row) }}</slot>
+      </span>
       <button
         type="button"
         class="kit-reorder-list__handle"
         data-move="handle"
-        :aria-label="handleLabel(nameOf(row))"
+        :aria-label="names.handle(nameOf(row))"
         :disabled="disabled"
         @pointerdown="grab($event, index)"
         @pointermove="carry"
         @pointerup="drop"
-        @pointercancel="drag = undefined"
+        @pointercancel="letGo"
         @keydown="onHandleKey($event, index)"
       >
         <slot name="handle-icon"><KitGlyph name="grip" /></slot>
       </button>
-      <span class="kit-reorder-list__content">
+      <span v-if="!grid" class="kit-reorder-list__content">
         <slot name="row" :row="row" :index="index">{{ nameOf(row) }}</slot>
       </span>
       <span class="kit-reorder-list__moves">
@@ -296,21 +434,23 @@ const last = computed(() => rows.value.length - 1)
           variant="plain"
           size="small"
           data-move="up"
-          :aria-label="upLabel(nameOf(row))"
+          :aria-label="names.up(nameOf(row))"
           :disabled="disabled || index === 0"
           @click="step(index, index - 1, 'up')"
         >
-          {{ upText }}
+          <KitGlyph v-if="grid && !upText" name="previous" />
+          <template v-else>{{ upText ?? 'Up' }}</template>
         </KitButton>
         <KitButton
           variant="plain"
           size="small"
           data-move="down"
-          :aria-label="downLabel(nameOf(row))"
+          :aria-label="names.down(nameOf(row))"
           :disabled="disabled || index === last"
           @click="step(index, index + 1, 'down')"
         >
-          {{ downText }}
+          <KitGlyph v-if="grid && !downText" name="next" />
+          <template v-else>{{ downText ?? 'Down' }}</template>
         </KitButton>
       </span>
     </li>
@@ -349,6 +489,32 @@ const last = computed(() => rows.value.length - 1)
     display: flex;
     gap: var(--kit-space-xs);
     margin-inline-start: auto;
+  }
+
+  /* Cards side by side, as many as fit, each at least as wide as its three controls. An app sets
+     its own columns with a class on the list. */
+  .kit-reorder-list--grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr));
+    gap: var(--kit-space-md);
+    border-bottom: 0;
+  }
+
+  .kit-reorder-list--grid > .kit-reorder-list__row {
+    display: grid;
+    grid-template: 1fr auto / auto 1fr;
+    min-width: 0;
+    border-top: 0;
+  }
+
+  .kit-reorder-list--grid > .kit-reorder-list__row > .kit-reorder-list__content {
+    grid-column: 1 / -1;
+    cursor: grab;
+    user-select: none;
+  }
+
+  .kit-reorder-list--grid > .kit-reorder-list__row > .kit-reorder-list__moves {
+    gap: 0;
   }
 
   /* The handle takes the touch for itself: a finger on it drags the row and doesn't scroll. */

@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-24
+
+### Added
+
+- KitLinkCard, a card that is one link: a picture or an icon, a title, a line about it and the page's own details, with a badge after the title and words at its foot. The link is named by the title alone and pressed anywhere on the card, and leads through RouterLink with `to` or anywhere with `href`.
+- KitSelect takes an option whose value is an empty string, for a choice of none ("None", "Any size"), so an app needs no stand-in value for one. Where no option has it, an empty string is still nothing chosen.
+- KitReorderList's `layout="grid"`, for pictures and other cards put in order side by side: the arrow keys go across and up and down, the buttons say earlier and later, and a mouse drags a card by what it shows as well as by its handle.
+
+### Changed
+
+- Escape puts back a row being dragged in KitReorderList wherever focus is, and the page doesn't hear that Escape.
+
+### Fixed
+
+- KitNumberField keeps the decimals typed in it where its `formatOptions` give a `maximumFractionDigits` finer than its `step`, where it rounded them to the step: 9.25 typed in a field of up to four decimals was kept as 9, and 1.25 in one stepping by 0.1 as 1.2. The step is then only how far the buttons and keys move the number. Every other field still holds a typed number to its step, so one with no `maximumFractionDigits` of its own keeps whole numbers.
+
 ## [0.28.1] - 2026-12-23
 
 ### Changed
@@ -521,7 +537,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.28.1...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.29.0...HEAD
+[0.29.0]: https://github.com/jwill89/shared-components-vue/compare/v0.28.1...v0.29.0
 [0.28.1]: https://github.com/jwill89/shared-components-vue/compare/v0.28.0...v0.28.1
 [0.28.0]: https://github.com/jwill89/shared-components-vue/compare/v0.27.2...v0.28.0
 [0.27.2]: https://github.com/jwill89/shared-components-vue/compare/v0.27.1...v0.27.2
