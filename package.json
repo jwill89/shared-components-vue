@@ -54,7 +54,7 @@
   "dependencies": {
     "@internationalized/date": "^3.12.4",
     "@simplewebauthn/browser": "^14.2.0",
-    "@tanstack/vue-table": "^9.3.4",
+    "@tanstack/vue-table": "^9.3.5",
     "@tiptap/core": "3.35.3",
     "@tiptap/extensions": "3.35.3",
     "@tiptap/markdown": "3.35.3",
