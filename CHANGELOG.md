@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-25
+
+### Fixed
+
+- KitReorderList keeps scrolling while a row is held still at an edge of its frame, where it scrolled only as the pointer moved, so a finger can carry a row down a long list. A row picked up near an edge no longer scrolls until it is carried toward it.
+- Rows that come or go while one is being dragged in KitReorderList wait until it is let go, and the move is made among the rows as they then are. A card that came was drawn over the grid beside the one in hand, and a row that went could move another in its place.
+- KitReorderList reads a moved row by the name it had before the move, where a page names its rows by their place, such as "the cover".
+
 ## [0.29.0] - 2026-12-24
 
 ### Added
@@ -537,7 +545,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.29.0...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.29.1...HEAD
+[0.29.1]: https://github.com/jwill89/shared-components-vue/compare/v0.29.0...v0.29.1
 [0.29.0]: https://github.com/jwill89/shared-components-vue/compare/v0.28.1...v0.29.0
 [0.28.1]: https://github.com/jwill89/shared-components-vue/compare/v0.28.0...v0.28.1
 [0.28.0]: https://github.com/jwill89/shared-components-vue/compare/v0.27.2...v0.28.0

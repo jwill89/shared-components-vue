@@ -5,8 +5,9 @@
 // was pressed moves with its row and keeps the focus, so a second press goes on from the first,
 // and each move is read out: the row's name, and its place among them ("Emma, 2 of 5"). A row
 // being dragged is lifted and follows the pointer within the list, and the rows it passes slide
-// aside to open the place it would take, so where it lands is where it is seen; held near either
-// edge of the list's frame it scrolls it, and Escape puts the row back. A row's content is its
+// aside to open the place it would take, so where it lands is where it is seen; carried to either
+// edge of the list's frame and held there it keeps scrolling it, and Escape puts the row back. Rows
+// that change while one is in hand wait until it is let go. A row's content is its
 // name, or the `row` slot's.
 //
 // With `layout="grid"` the rows are cards side by side, for pictures and other things told apart
@@ -14,12 +15,12 @@
 // keys go across and up and down the grid, its buttons say earlier and later, a drag carries it
 // anywhere in the grid, and a mouse picks it up by what it shows as well as by its handle. A finger
 // takes the handle, so one on a picture still scrolls the page.
-import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef } from 'vue'
 import KitButton from './KitButton.vue'
 import KitGlyph from './KitGlyph.vue'
 import { announce } from '../composables/useAnnouncer'
 import { fieldOf, textOf } from './dataTable'
-import { cardsAcross, nearestPlace, placeWhile } from './grid'
+import { cardsAcross, inOrder, nearestPlace, placeWhile } from './grid'
 import type { Place } from './grid'
 
 const props = withDefaults(
@@ -105,18 +106,34 @@ function nameOf(row: T): string {
 
 const list = useTemplateRef<HTMLOListElement>('list')
 
-/** Moves the row at `from` to `to`, the rest closing up around it, and says where it went. */
-function place(from: number, to: number): void {
-  const count = rows.value.length
-  const row = rows.value[from]
-  if (!row || from === to) {
+/** The rows as they stood when one was picked up, drawn until it is let go. */
+const lifted = shallowRef<T[]>()
+const shown = computed(() => lifted.value ?? rows.value)
+
+/**
+ * Moves the row at `from` to `to` among `drawn`, the rest closing up around it, and says where it
+ * went. Rows that came or went since they were drawn keep to what they are now.
+ */
+function place(drawn: readonly T[], from: number, to: number): void {
+  const moved = drawn[from]
+  if (!moved || from === to) {
     return
   }
-  const next = [...rows.value]
-  next.splice(to, 0, ...next.splice(from, 1))
+  const keys = drawn.map(keyOf)
+  const key = keyOf(moved)
+  keys.splice(to, 0, ...keys.splice(from, 1))
+  const was = rows.value.findIndex((row) => keyOf(row) === key)
+  const row = rows.value[was]
+  if (!row) {
+    return
+  }
+  const next = inOrder(rows.value, keys, keyOf)
+  const now = next.indexOf(row)
+  // Named before it moves: a page may name a row by its place ("the cover").
+  const name = nameOf(row)
   rows.value = next
-  emit('move', row, from, to)
-  announce(props.placeText(nameOf(row), to + 1, count), 'polite')
+  emit('move', row, was, now)
+  announce(props.placeText(name, now + 1, next.length), 'polite')
 }
 
 type Control = 'handle' | 'up' | 'down'
@@ -130,10 +147,10 @@ function own(row: Element | undefined, which: string): HTMLElement | null | unde
 
 /** A move by a button or a key, the focus following what was pressed to the row's new place. */
 async function step(from: number, to: number, control: Control): Promise<void> {
-  if (props.disabled || to < 0 || to >= rows.value.length || to === from) {
+  if (props.disabled || drag.value || to < 0 || to >= rows.value.length || to === from) {
     return
   }
-  place(from, to)
+  place(rows.value, from, to)
   await nextTick()
   const row = list.value?.children[to]
   ;(
@@ -175,14 +192,16 @@ function onHandleKey(event: KeyboardEvent, index: number): void {
 
 /**
  * The row in hand: where it started and where it would land, how far it has been carried, and
- * what was measured as it was picked up, in the page as it then stood: where the pointer was,
- * where every row and the list stood, and how far the frame had scrolled.
+ * where the pointer is, and what was measured as it was picked up, in the page as it then stood:
+ * where the pointer was, where every row and the list stood, and how far the frame had scrolled.
  */
 interface Drag {
   from: number
   to: number
   across: number
   down: number
+  x: number
+  y: number
   startX: number
   startY: number
   places: Place[]
@@ -215,11 +234,14 @@ function pickUp(event: PointerEvent, index: number, start: { x: number; y: numbe
   }
   ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
   const frame = frameOf(list.value)
+  lifted.value = rows.value
   drag.value = {
     from: index,
     to: index,
     across: 0,
     down: 0,
+    x: event.clientX,
+    y: event.clientY,
     startX: start.x,
     startY: start.y,
     places: placesOf(),
@@ -228,13 +250,16 @@ function pickUp(event: PointerEvent, index: number, start: { x: number; y: numbe
     scrolled: frame.scrollTop,
   }
   window.addEventListener('keydown', onEscape, true)
+  scrolling = requestAnimationFrame(scrollAtEdge)
 }
 
 /** Lets go of the row in hand, wherever it is, and says where it was. */
 function letGo(): Drag | undefined {
   const held = drag.value
   drag.value = undefined
+  lifted.value = undefined
   pressed = undefined
+  cancelAnimationFrame(scrolling)
   window.removeEventListener('keydown', onEscape, true)
   return held
 }
@@ -292,14 +317,49 @@ function pull(event: PointerEvent): void {
 
 /** How near either edge of its frame a row in hand scrolls it, in px. */
 const EDGE = 48
-/** How far a frame scrolls for each move near its edge, in px. */
-const NUDGE = 16
+/** How far a frame scrolls each time the browser draws, held at its very edge, in px. */
+const FASTEST = 16
+/** The next look at whether the row in hand is held at an edge. */
+let scrolling = 0
+
+/**
+ * Scrolls the frame for as long as the row is held near an edge it was carried toward, faster the
+ * nearer. A row picked up there is left alone until it moves that way.
+ */
+function scrollAtEdge(): void {
+  const held = drag.value
+  if (!held) {
+    return
+  }
+  const { frame, y, startY } = held
+  const page = frame === document.scrollingElement || frame === document.documentElement
+  const box = page ? undefined : frame.getBoundingClientRect()
+  const above = (box?.top ?? 0) + EDGE - y
+  const below = y - ((box?.bottom ?? window.innerHeight) - EDGE)
+  const into = above > 0 && y < startY ? -above : below > 0 && y > startY ? below : 0
+  if (into !== 0) {
+    // At least a pixel, since a browser may drop a part of one.
+    const by = Math.ceil((Math.min(Math.abs(into), EDGE) / EDGE) * FASTEST)
+    frame.scrollBy({ top: Math.sign(into) * by, behavior: 'instant' })
+    follow()
+  }
+  scrolling = requestAnimationFrame(scrollAtEdge)
+}
 
 function within(value: number, least: number, most: number): number {
   return Math.min(Math.max(value, least), most)
 }
 
 function carry(event: PointerEvent): void {
+  if (drag.value) {
+    drag.value.x = event.clientX
+    drag.value.y = event.clientY
+    follow()
+  }
+}
+
+/** Draws the row in hand where the pointer is, and finds where it would land. */
+function follow(): void {
   const held = drag.value
   const own = held?.places[held.from]
   if (!held || !own) {
@@ -311,13 +371,13 @@ function carry(event: PointerEvent): void {
   const scrolled = held.frame.scrollTop - held.scrolled
   const { room } = held
   held.down = within(
-    event.clientY - held.startY + scrolled,
+    held.y - held.startY + scrolled,
     room.top - own.top,
     room.top + room.height - own.top - own.height,
   )
   if (grid.value) {
     held.across = within(
-      event.clientX - held.startX,
+      held.x - held.startX,
       room.left - own.left,
       room.left + room.width - own.left - own.width,
     )
@@ -334,21 +394,13 @@ function carry(event: PointerEvent): void {
     const passedBelow = middles.slice(held.from + 1).filter((middle) => heldBottom > middle).length
     held.to = held.from - passedAbove + passedBelow
   }
-  const frame = held.frame
-  const page = frame === document.scrollingElement || frame === document.documentElement
-  const top = page ? 0 : frame.getBoundingClientRect().top
-  const bottom = page ? window.innerHeight : frame.getBoundingClientRect().bottom
-  if (event.clientY < top + EDGE) {
-    frame.scrollBy(0, -NUDGE)
-  } else if (event.clientY > bottom - EDGE) {
-    frame.scrollBy(0, NUDGE)
-  }
 }
 
 function drop(): void {
+  const drawn = shown.value
   const held = letGo()
   if (held) {
-    place(held.from, held.to)
+    place(drawn, held.from, held.to)
   }
 }
 
@@ -383,7 +435,7 @@ function shiftOf(index: number): Record<string, string> | undefined {
   return { transform: `translateY(${String(by)}px)` }
 }
 
-const last = computed(() => rows.value.length - 1)
+const last = computed(() => shown.value.length - 1)
 </script>
 
 <template>
@@ -394,7 +446,7 @@ const last = computed(() => rows.value.length - 1)
     :aria-label="label"
   >
     <li
-      v-for="(row, index) in rows"
+      v-for="(row, index) in shown"
       :key="keyOf(row)"
       class="kit-reorder-list__row"
       :class="{ 'kit-reorder-list__row--held': drag?.from === index }"

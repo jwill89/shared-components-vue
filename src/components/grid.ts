@@ -1,5 +1,6 @@
-// A grid of rows put in order by hand: which place a card carried over the grid is nearest, and
-// where the rest are drawn while it is held there. KitReorderList draws the grid.
+// Rows put in order by hand: which place a card carried over a grid is nearest, where the rest are
+// drawn while it is held there, and what comes of rows that changed meanwhile. KitReorderList
+// draws them.
 
 /** Where a card stands, measured as the one in hand was picked up. */
 export interface Place {
@@ -42,4 +43,25 @@ export function nearestPlace(places: readonly Place[], x: number, y: number): nu
 /** How many cards stand on a grid's first line. */
 export function cardsAcross(places: readonly Place[]): number {
   return places.filter((place) => Math.round(place.top) === Math.round(places[0]?.top ?? 0)).length
+}
+
+/**
+ * The rows as they are now, in the order their keys were put in. One the order doesn't name,
+ * having come since, stays after the one it follows, and one gone since is left out.
+ */
+export function inOrder<T extends object>(
+  rows: readonly T[],
+  order: readonly (string | number)[],
+  keyOf: (row: T) => string | number,
+): T[] {
+  const named = new Map(rows.map((row) => [keyOf(row), row]))
+  const placed = order.flatMap((key) => named.get(key) ?? [])
+  const known = new Set(order)
+  rows.forEach((row, at) => {
+    if (!known.has(keyOf(row))) {
+      const before = rows[at - 1]
+      placed.splice(before === undefined ? 0 : placed.indexOf(before) + 1, 0, row)
+    }
+  })
+  return placed
 }

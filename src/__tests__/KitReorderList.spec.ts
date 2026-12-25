@@ -1,16 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { h, nextTick, reactive } from 'vue'
+import { h, nextTick, reactive, watch } from 'vue'
 import { mount } from '@vue/test-utils'
 import KitReorderList from '../components/KitReorderList.vue'
 import { announce } from '../composables/useAnnouncer'
-import { axeFindings, kept, unmountKept } from './helpers'
+import { axeFindings, framesDrawn, kept, unmountKept } from './helpers'
 
 vi.mock(import('../composables/useAnnouncer'), async (original) => ({
   ...(await original()),
   announce: vi.fn(),
 }))
 
-afterEach(unmountKept)
+afterEach(() => {
+  unmountKept()
+  vi.unstubAllGlobals()
+})
 beforeEach(() => {
   vi.mocked(announce).mockClear()
 })
@@ -271,7 +274,8 @@ describe('KitReorderList', () => {
     expect(titles(state)).toEqual(['Welcome', 'Menu', 'Rules'])
   })
 
-  it('scrolls the frame it sits in, where one scrolls, when a row is held near its edge', async () => {
+  it('scrolls the frame it sits in, where one scrolls, for as long as a row is held at its edge', async () => {
+    const draw = framesDrawn()
     const frame = document.createElement('div')
     frame.style.overflowY = 'auto'
     Object.defineProperty(frame, 'scrollHeight', { value: 400 })
@@ -295,29 +299,103 @@ describe('KitReorderList', () => {
       }),
     )
     const handle = wrapper.findAll('.kit-reorder-list__handle')[0]?.element as HTMLElement
+    // Picked up near the top edge, it scrolls nothing until it is carried toward that edge.
     pointer(handle, 'pointerdown', 220)
-    pointer(handle, 'pointermove', 210)
-    pointer(handle, 'pointermove', 290)
-    pointer(handle, 'pointerup', 290)
-    expect(scrolled).toHaveBeenNthCalledWith(1, 0, -16)
-    expect(scrolled).toHaveBeenNthCalledWith(2, 0, 16)
+    draw()
+    expect(scrolled).not.toHaveBeenCalled()
+    pointer(handle, 'pointermove', 200)
+    draw()
+    draw()
+    expect(scrolled.mock.calls).toEqual([
+      [{ top: -16, behavior: 'instant' }],
+      [{ top: -16, behavior: 'instant' }],
+    ])
+    // Slower further from the edge, and not at all once it is let go.
+    pointer(handle, 'pointermove', 276)
+    draw()
+    expect(scrolled).toHaveBeenLastCalledWith({ top: 8, behavior: 'instant' })
+    pointer(handle, 'pointerup', 276)
+    draw()
+    expect(scrolled).toHaveBeenCalledTimes(3)
     wrapper.unmount()
     frame.remove()
   })
 
-  it('scrolls the page when a row is held near its edge', async () => {
+  it('scrolls the page, the row in hand going with it', async () => {
+    const draw = framesDrawn()
     const { wrapper } = pages()
     layOut(wrapper)
-    const scrolled = vi.fn()
     const page = document.scrollingElement ?? document.documentElement
-    page.scrollBy = scrolled
+    const scrolled = vi.fn((by: ScrollToOptions) => {
+      page.scrollTop += by.top ?? 0
+    })
+    page.scrollBy = scrolled as unknown as typeof page.scrollBy
     const handle = wrapper.findAll('.kit-reorder-list__handle')[1]?.element as HTMLElement
     pointer(handle, 'pointerdown', 60)
-    pointer(handle, 'pointermove', 4)
-    pointer(handle, 'pointermove', window.innerHeight - 4)
-    pointer(handle, 'pointerup', window.innerHeight - 4)
-    expect(scrolled).toHaveBeenNthCalledWith(1, 0, -16)
-    expect(scrolled).toHaveBeenNthCalledWith(2, 0, 16)
+    page.scrollTop = 100
+    pointer(handle, 'pointermove', 55)
+    pointer(handle, 'pointermove', window.innerHeight)
+    draw()
+    expect(scrolled).toHaveBeenLastCalledWith({ top: 16, behavior: 'instant' })
+    expect(page.scrollTop).toBe(116)
+    pointer(handle, 'pointercancel', window.innerHeight)
+    page.scrollTop = 0
+  })
+
+  it('lets rows come and go while one is in hand, and moves it among those there are then', async () => {
+    const { wrapper, state, moves } = pages()
+    layOut(wrapper)
+    const handle = wrapper.findAll('.kit-reorder-list__handle')[0]?.element as HTMLElement
+    pointer(handle, 'pointerdown', 20)
+    pointer(handle, 'pointermove', 60)
+    state.rows = [
+      { id: 1, title: 'Welcome' },
+      { id: 3, title: 'Menu' },
+      { id: 4, title: 'Prizes' },
+    ]
+    await nextTick()
+    expect(
+      wrapper.findAll('li').map((row) => row.get('.kit-reorder-list__content').text()),
+    ).toEqual(['Welcome', 'Rules', 'Menu'])
+    pointer(handle, 'pointermove', 400)
+    pointer(handle, 'pointerup', 400)
+    await nextTick()
+    // Prizes, which came after Menu, stays after it, and Rules is gone.
+    expect(titles(state)).toEqual(['Menu', 'Prizes', 'Welcome'])
+    expect(moves).toEqual([[{ id: 1, title: 'Welcome' }, 0, 2]])
+    expect(announce).toHaveBeenCalledWith('Welcome, 3 of 3', 'polite')
+  })
+
+  it('moves nothing where the row in hand is gone by the time it is let go', async () => {
+    const { wrapper, state, moves } = pages()
+    layOut(wrapper)
+    const handle = wrapper.findAll('.kit-reorder-list__handle')[0]?.element as HTMLElement
+    pointer(handle, 'pointerdown', 20)
+    pointer(handle, 'pointermove', 60)
+    state.rows = state.rows.slice(1)
+    await nextTick()
+    pointer(handle, 'pointerup', 60)
+    await nextTick()
+    expect(titles(state)).toEqual(['Rules', 'Menu'])
+    expect(moves).toEqual([])
+  })
+
+  it('reads a moved row by the name it had, where the page names rows by their place', async () => {
+    let first = 1
+    const { state } = pages({
+      rowLabel: (row: Page) => (row.id === first ? 'the cover' : `picture ${String(row.id)}`),
+    })
+    watch(
+      () => state.rows,
+      (rows) => {
+        first = rows[0]?.id ?? 0
+      },
+      { flush: 'sync' },
+    )
+    button('Move the cover down').click()
+    await nextTick()
+    expect(titles(state)).toEqual(['Rules', 'Welcome', 'Menu'])
+    expect(announce).toHaveBeenCalledWith('the cover, 2 of 3', 'polite')
   })
 
   it('takes a row’s content from its slot, and its key and name from functions', () => {

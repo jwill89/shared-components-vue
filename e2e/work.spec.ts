@@ -164,6 +164,30 @@ test('a card of a grid moves by the arrow keys, and by its picture under a mouse
   await expect.poll(async () => (await names())[0]).toBe('Kindred')
 })
 
+test('a row held still at the foot of the screen keeps the page scrolling under it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 600 })
+  await page.goto('/#work')
+  const list = work(page).getByRole('list', { name: 'Covers, in the order they hang' })
+  const handle = list.getByRole('button', { name: /^Move Dune:/ })
+  await handle.scrollIntoViewIfNeeded()
+  const from = await handle.boundingBox()
+  if (!from) {
+    throw new Error('The cards aren’t laid out.')
+  }
+  await page.mouse.move(from.x + 20, from.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 180, 596, { steps: 2 })
+  // Nothing moves the mouse again: the card goes on down to the last place.
+  await expect(list.getByRole('listitem').last()).not.toHaveCSS(
+    'transform',
+    'matrix(1, 0, 0, 1, 0, 0)',
+  )
+  await page.mouse.up()
+  await expect(list.getByRole('listitem').last()).toContainText('Dune')
+})
+
 test('the save bar saves, then meets a change made elsewhere, and Reload takes it', async ({
   page,
 }) => {

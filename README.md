@@ -9,7 +9,7 @@ The latest release, v0.23.1, has the first wave, the second and the third, the M
 Install the package a release carries, by its URL. It is already built, so nothing builds or runs on install, and the lockfile pins its hash:
 
 ```bash
-npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.29.0/jwill89-shared-components-vue-0.29.0.tgz
+npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.29.1/jwill89-shared-components-vue-0.29.1.tgz
 ```
 
 To take a later release, install its file the same way.
