@@ -17,8 +17,11 @@ export type DiscordInline =
   | {
       type: 'link'
       href: string
-      /** How it was written: `[words](https://…)`, a bare address, or one in angle brackets. */
-      form: 'masked' | 'bare' | 'angle'
+      /**
+       * How it was written: `[words](https://…)`, a bare address, or either with its address in
+       * angle brackets, which Discord shows no preview of.
+       */
+      form: 'masked' | 'masked-angle' | 'bare' | 'angle'
       title?: string
       children: DiscordInline[]
     }
@@ -42,11 +45,11 @@ export type DiscordLine = DiscordInline[]
 const WORD = /[\p{L}\p{N}_]/u
 
 const ESCAPE = /^\\([^\p{L}\p{N}\s])/u
-const ANGLE_LINK = /^<(https?:\/\/[^\s<>]+)>/
-// A bare address leaves out the punctuation of the sentence it ends.
-const BARE_LINK = /^https?:\/\/[^\s<]*[^\s<.,:;"')\]!?*_~|]/
+// An address with a backslash in it is none to Discord.
+const ANGLE_LINK = /^<(https?:\/\/[^\s<>\\]+)>/
+// An address holds brackets in pairs, one pair inside another at most.
 const MASKED_LINK =
-  /^\[((?:\\[\s\S]|[^[\]\\])+)\]\(\s*<?(https?:\/\/[^\s)<>]+)>?(?:\s+"((?:\\"|[^"])*)")?\s*\)/
+  /^\[((?:\\[\s\S]|[^[\]\\])+)\]\((?:<(https?:\/\/[^\s<>\\]+)>|(https?:\/\/(?:[^\s()<\\]|\((?:[^\s()<\\]|\([^\s()<\\]*\))*\))+))(?:\s+"((?:\\"|[^"])*)")?\)/
 const CODE_FENCE_INLINE = /^```(?:[\w+\-.#]*\n)?([\s\S]+?)```/
 const CODE = /^(`+)([\s\S]*?[^`])\1(?!`)/
 const SPOILER = /^\|\|([^|][\s\S]*?)\|\|/
@@ -61,16 +64,32 @@ const PLAIN = /^[^\\<[`|*_~@h]+/
 
 // Where marks only are read, a link or a token is a run of text, so no mark reaches inside one.
 const LINK_OR_TOKEN = new RegExp(
-  [ANGLE_LINK, TOKEN, BARE_LINK, MASKED_LINK].map((rule) => rule.source).join('|'),
+  [ANGLE_LINK, TOKEN, MASKED_LINK].map((rule) => rule.source).join('|'),
   'u',
 )
 
-/** A masked link's words that look like an address, which Discord leaves as written. */
-const LOOKS_LIKE_ADDRESS = /^\s*(?:https?:\/\/|<https?:)/
+/** A masked link's words that hold an address of their own, which Discord leaves as written. */
+const HOLDS_ADDRESS = /(?<!<)https?\\?:\/\/\S/
+
+/**
+ * The address `text` starts with, as Discord reads one with nothing round it: to the next space
+ * or `<`, without the punctuation of the sentence it ends, though a bracket it opened is its own.
+ * Empty where Discord makes no link.
+ */
+export function bareAddress(text: string): string {
+  let address = /^https?:\/\/[^\s<]+/.exec(text)?.[0] ?? ''
+  for (;;) {
+    const unopened = address.endsWith(')') && address.split('(').length < address.split(')').length
+    if (!unopened && !/[.,:;"'\]]$|(?<!~)~$|(?<!\|)\|$/.test(address)) {
+      return !address.includes('\\') && URL.canParse(address) ? address : ''
+    }
+    address = address.slice(0, -1)
+  }
+}
 
 /** A group of a match: empty where the group took no part in it. */
-function group(found: RegExpExecArray, at: number): string {
-  return found[at] ?? ''
+function group(found: RegExpExecArray | null, at: number): string {
+  return found?.[at] ?? ''
 }
 
 /** A line of the text; past its end, an empty one. */
@@ -102,12 +121,16 @@ export function parseInline(src: string, marksOnly = false): DiscordLine {
   }
   while (rest) {
     let found: RegExpExecArray | null
+    const address = bareAddress(rest)
     const afterWord = WORD.test(before)
     if ((found = ESCAPE.exec(rest))) {
       pushText(out, group(found, 1))
-    } else if (marksOnly && (found = LINK_OR_TOKEN.exec(rest))) {
-      pushText(out, found[0])
-    } else if ((found = ANGLE_LINK.exec(rest))) {
+    } else if (marksOnly && (address || (found = LINK_OR_TOKEN.exec(rest)))) {
+      const whole = address || group(found, 0)
+      pushText(out, whole)
+      take(whole)
+      continue
+    } else if ((found = ANGLE_LINK.exec(rest)) && URL.canParse(group(found, 1))) {
       const href = group(found, 1)
       out.push({ type: 'link', href, form: 'angle', children: [{ type: 'text', text: href }] })
     } else if ((found = TOKEN.exec(rest))) {
@@ -115,27 +138,27 @@ export function parseInline(src: string, marksOnly = false): DiscordLine {
       if (token) {
         out.push({ type: 'token', raw: found[0], token })
       }
-    } else if ((found = BARE_LINK.exec(rest))) {
-      out.push({
-        type: 'link',
-        href: found[0],
-        form: 'bare',
-        children: [{ type: 'text', text: found[0] }],
-      })
+    } else if (address) {
+      const children: DiscordInline[] = [{ type: 'text', text: address }]
+      out.push({ type: 'link', href: address, form: 'bare', children })
+      take(address)
+      continue
     } else if ((found = MASKED_LINK.exec(rest))) {
-      if (LOOKS_LIKE_ADDRESS.test(group(found, 1))) {
+      const href = group(found, 2) || group(found, 3)
+      if (HOLDS_ADDRESS.test(group(found, 1)) || !URL.canParse(href)) {
         pushText(out, found[0])
         take(found[0])
         continue
       }
       const link: DiscordInline = {
         type: 'link',
-        href: group(found, 2),
-        form: 'masked',
-        children: parseInline(group(found, 1), marksOnly),
+        href,
+        form: found[2] ? 'masked-angle' : 'masked',
+        // Its words hold marks alone: a token or an address there shows as it is written.
+        children: parseInline(group(found, 1), true),
       }
-      if (found[3]) {
-        link.title = found[3].replace(/\\"/g, '"')
+      if (found[4]) {
+        link.title = found[4].replace(/\\"/g, '"')
       }
       out.push(link)
     } else if ((found = CODE_FENCE_INLINE.exec(rest)) || (found = CODE.exec(rest))) {

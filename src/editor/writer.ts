@@ -7,6 +7,7 @@
 // A node the kit doesn't know, from an app's own extension, is written by that extension's own
 // Markdown through `fallback`.
 import type { JSONContent } from '@tiptap/core'
+import { bareAddress } from '../discord/grammar'
 import { TOKEN } from '../discord/tokens'
 
 export type KitEditorDialect = 'commonmark' | 'discord'
@@ -123,8 +124,12 @@ function markKey(mark: Mark): string {
   return `${mark.type}${JSON.stringify(mark.attrs ?? {})}`
 }
 
-function rank(type: string): number {
-  const at = MARK_ORDER.indexOf(type)
+function rank(mark: Mark, words: string): number {
+  // A link on its own address is written as the address alone, so every other mark goes round it.
+  if (mark.type === 'link' && attr(mark, 'href') === words) {
+    return MARK_ORDER.length - 1.25
+  }
+  const at = MARK_ORDER.indexOf(mark.type)
   // An app's own mark sits just outside code.
   return at === -1 ? MARK_ORDER.length - 1.5 : at
 }
@@ -139,6 +144,11 @@ interface Span {
   core: string
   trail: string
   children: Tree[]
+}
+
+/** A bare address, written as what follows it lets Discord read it. */
+interface Address {
+  href: string
 }
 
 /** The HTML a mark renders to, which CommonMark writes where its delimiters can't be read. */
@@ -187,8 +197,16 @@ function build(nodes: readonly JSONContent[], applied: ReadonlySet<string>): Tre
       ? marks.filter((mark) => mark.type !== 'code')
       : marks
     // The one that runs furthest; of two that run as far, the outer.
+    const rankOf = (mark: Mark): number =>
+      rank(
+        mark,
+        nodes
+          .slice(i, i + runOf(mark))
+          .map(words)
+          .join(''),
+      )
     const chosen = choices.reduce((best, mark) =>
-      (runOf(mark) - runOf(best) || rank(best.type) - rank(mark.type)) > 0 ? mark : best,
+      (runOf(mark) - runOf(best) || rankOf(best) - rankOf(mark)) > 0 ? mark : best,
     )
     const run = runOf(chosen)
     out.push({
@@ -200,9 +218,12 @@ function build(nodes: readonly JSONContent[], applied: ReadonlySet<string>): Tre
   return out
 }
 
+/** The words of a tree without its marks; a token, or source kept as written, as it is written. */
 function plainText(trees: readonly Tree[]): string {
   return trees
-    .map((tree) => ('leaf' in tree ? words(tree.leaf) : plainText(tree.children)))
+    .map((tree) =>
+      'leaf' in tree ? words(tree.leaf) || attr(tree.leaf, 'raw') : plainText(tree.children),
+    )
     .join('')
 }
 
@@ -235,28 +256,40 @@ class Writer {
     return `${fence}${pad}${text}${pad}${fence}`
   }
 
-  private link(mark: Mark, children: Tree[], parent: JSONContent | undefined): string {
+  private link(mark: Mark, children: Tree[], parent: JSONContent | undefined): string | Address {
     const href = attr(mark, 'href')
     const title = mark.attrs?.title ? String(mark.attrs.title) : ''
     const text = plainText(children)
-    const plain = children.every((child) => 'leaf' in child && child.leaf.type === 'text')
+    // Discord reads no mark on part of an address, so one there is left out.
+    const plain =
+      this.dialect === 'discord' ||
+      children.every((child) => 'leaf' in child && child.leaf.type === 'text')
     if (plain && !title && (text === href || `mailto:${text}` === href)) {
       if (this.dialect === 'discord' && /^https?:\/\//.test(href)) {
-        return mark.attrs?.form === 'angle' ? `<${href}>` : href
+        return mark.attrs?.form === 'angle' ? `<${href}>` : { href }
       }
       if (this.dialect === 'commonmark' && AUTOLINK_ADDRESS.test(href)) {
         return `<${text}>`
       }
     }
-    const destination = /[\s()<>]/.test(href)
-      ? `<${href.replace(/[<>]/g, encodeURIComponent)}>`
-      : href
+    // Discord shows no preview of an address in angle brackets, so one is put in them only where
+    // it was, or can't be read without: its own brackets in pairs need none.
+    const pairs = /\((?:[^\s()<>]|\([^\s()<>]*\))*\)/g
+    const signs = this.dialect === 'discord' ? href.replace(pairs, '') : href
+    const destination =
+      mark.attrs?.form === 'masked-angle' || /[\s()<>\\]/.test(signs)
+        ? `<${href.replace(/[<>\\]/g, encodeURIComponent)}>`
+        : href
     const titled = title ? ` "${title.replace(/"/g, '\\"')}"` : ''
     return `[${this.trees(children, parent)}](${destination}${titled})`
   }
 
-  /** A tree as written, or a mark's parts, whose delimiters wait on what is on either side. */
-  private piece(tree: Tree, parent: JSONContent | undefined, index: number): string | Span {
+  /** A tree as written, or the parts of what waits on the words on either side. */
+  private piece(
+    tree: Tree,
+    parent: JSONContent | undefined,
+    index: number,
+  ): string | Span | Address {
     if ('leaf' in tree) {
       return this.leaf(tree.leaf, parent, index)
     }
@@ -332,7 +365,21 @@ class Writer {
     before = '',
     after = '',
   ): string {
-    const pieces = trees.map((tree, index) => this.piece(tree, parent, index))
+    const parts = trees.map((tree, index) => this.piece(tree, parent, index))
+    // Discord reads an address on to the next space, so one it would read otherwise than it is,
+    // with what follows it, goes in angle brackets.
+    const pieces = parts.map((part, at) => {
+      if (typeof part === 'string' || 'core' in part) {
+        return part
+      }
+      const rest = parts.slice(at + 1).map((next) => {
+        if (typeof next === 'string') {
+          return next
+        }
+        return 'core' in next ? next.lead + next.delimiter + next.core + next.delimiter : next.href
+      })
+      return bareAddress(part.href + rest.join('')) === part.href ? part.href : `<${part.href}>`
+    })
     const firstOf = (piece: string | Span | undefined): string => {
       if (piece === undefined) {
         return after

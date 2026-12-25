@@ -11,7 +11,7 @@
 // and its weeks start on the locale's first day. It is drawn beside the field, as a tooltip is,
 // and its icons come from the slots. A screen reader hears the calendar as `calendarLabel` and
 // the month shown ("Calendar, June 2026"). Escape in a part closes a dialog around it (`passEscape`).
-import { computed, useId } from 'vue'
+import { computed, shallowRef, useId, watch } from 'vue'
 import type { DateValue } from '@internationalized/date'
 import {
   DatePickerCalendar,
@@ -119,8 +119,18 @@ const value = computed<DateValue | undefined>({
 })
 const minValue = computed(() => read(props.min))
 const maxValue = computed(() => read(props.max))
-// A moment's parts start from midnight in its zone, so what is typed stands in that zone.
-const placeholder = computed(() => (props.time ? midnight(zone.value) : undefined))
+/** Where a moment's parts and calendar start: at the moment, or midnight today in its zone. */
+function start(): DateValue | undefined {
+  return props.time ? (value.value ?? midnight(zone.value)) : undefined
+}
+
+// The date Reka sets the typed parts on, and the day its calendar is on, which Reka moves. An
+// empty field's parts are read in this date's zone, so it starts over when the zone changes.
+// Parts typed before the change stay as typed, and are read in the new zone with the rest.
+const placeholder = shallowRef(start())
+watch(zone, () => {
+  placeholder.value = start()
+})
 
 const zoneId = useId()
 const shownZone = computed(() =>
@@ -135,7 +145,7 @@ const described = computed(
   <DatePickerRoot
     :id="id"
     v-model="value"
-    :default-placeholder="placeholder"
+    v-model:placeholder="placeholder"
     :min-value="minValue"
     :max-value="maxValue"
     :locale="shownLocale"
@@ -184,8 +194,9 @@ const described = computed(
       :collision-padding="8"
       align="start"
     >
-      <!-- Reka passes the label on to its calendar but leaves it out of this part's types. -->
-      <DatePickerCalendar v-slot="{ weekDays, grid }" v-bind="{ calendarLabel }">
+      <!-- Reka passes the label on to its calendar but leaves it out of this part's types. A
+           calendar open as the zone changes would keep its days in the old one, so it is redrawn. -->
+      <DatePickerCalendar :key="zone" v-slot="{ weekDays, grid }" v-bind="{ calendarLabel }">
         <DatePickerHeader class="kit-calendar__header">
           <DatePickerPrev class="kit-calendar__step" :aria-label="previousLabel">
             <slot name="previous-icon"><KitGlyph name="previous" /></slot>

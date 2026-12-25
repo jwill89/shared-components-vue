@@ -188,7 +188,7 @@ export function ourInline(nodes: readonly DiscordInline[]): string[] {
           return [`c${JSON.stringify(node.text)}`]
         case 'link':
           return [
-            node.form === 'masked'
+            node.form.startsWith('masked')
               ? `a<${address(node.href)}>(${ourInline(node.children).join(' ')})`
               : `a<${address(node.href)}>`,
           ]

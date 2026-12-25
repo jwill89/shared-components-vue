@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Mark, Node, type AnyExtension, type JSONContent } from '@tiptap/core'
 import { createEngine, type Engine } from '../editor/engine'
 import type { KitEditorDialect, KitEditorProfile } from '../editor/writer'
+import { soon } from '../../shared/test/web/wait.js'
 import { documentFlat, oracleFlat } from './discordOracle'
 
 const made: Engine[] = []
@@ -84,6 +85,9 @@ const DISCORD = [
   '```js\ncode\n```',
   '<@1> <@&2> <#3> <:wave:4> <a:spin:5> <t:1700000000:R> </ping:6> @everyone <id:customize>',
   'https://x.y <https://x.y> [m](https://x.y) [t](https://x.y "a title")',
+  '[m](<https://x.y>) [m](https://x.y/a_(b)) [m](<https://x.y/a_(b>) https://x.y/a_(b).',
+  '**https://x.y** ||<https://x.y>|| **see https://x.y now**',
+  'https://x.y/a_ **https://x.y/a_** `https://x.y` **`c`**',
   '\\*not\\* \\_not\\_ snake_case \\||not\\|| \\<@1> \\@everyone \\~~not\\~~',
   '\\# not\n\\-# not\n\\> not\n\\- not\n1\\. not',
   'https\\://x.y is not a link',
@@ -283,18 +287,429 @@ describe('a profile', () => {
   })
 })
 
-/** A paste of `text`, as a browser sends one from the clipboard. */
-function paste(target: Engine, text: string): void {
+/** A paste of `text`, and of `html` where its source had formatting, as a browser sends one. */
+function paste(target: Engine, text: string, html = ''): void {
   const event = new Event('paste', { bubbles: true, cancelable: true })
+  const held: Record<string, string> = { 'text/plain': text, ...(html && { 'text/html': html }) }
   Object.defineProperty(event, 'clipboardData', {
     value: {
-      types: ['text/plain'],
+      types: Object.keys(held),
       files: [],
-      getData: (type: string) => (type === 'text/plain' ? text : ''),
+      getData: (type: string) => held[type] ?? '',
     },
   })
   target.editor.view.dom.dispatchEvent(event)
 }
+
+/** Types `words` a character at a time, as the view takes text input, so the typing rules run. */
+function type(target: Engine, words: string): void {
+  const { view } = target.editor
+  for (const ch of words) {
+    const { from, to } = view.state.selection
+    const insert = () => view.state.tr.insertText(ch, from, to)
+    if (!view.someProp('handleTextInput', (f) => f(view, from, to, ch, insert))) {
+      view.dispatch(insert())
+    }
+  }
+}
+
+/** What `words`, typed into an empty editor in the Discord dialect, are written as. */
+function typed(words: string): string {
+  const target = engine('discord')
+  type(target, words)
+  return target.write()
+}
+
+/** Typed into each dialect, each of these is written as it was typed, and shows as it reads. */
+const TYPED: Record<KitEditorDialect, string[]> = {
+  discord: [
+    '**b** *i* __u__ ~~s~~ ||sp|| `c`',
+    '***bi*** ***a* b** **a *b* c** ||**a**|| ||~~a~~||',
+    '__snake_case__ ~~a~b~~ ||a|b||',
+    '**`c`** *see `c`* ***`c`*** ||`c`|| [`c`](https://x.y) d',
+    '``a`b`` `` ` `` c',
+    '(**b**) "*q*" **b**, *i*. un**believ**able',
+    '**Hosted by <@1>** a **<@1>** b',
+    '__by <@1> and <@2>__ ||<@1> won|| ~~<@1>~~ *by <@1>*',
+    'https://x.y',
+    'Read https://x.y/a?b=1&c=2.',
+    '(https://x.y), https://x.y/a_(b) and (https://x.y/a_(b))',
+    'https://x.y/a_ https://x.y/a** https://x.y/a! https://x.y/a? https://x.y/a~~',
+    'https://x.y/((a)) and https://x.y?u=https://z.w/b&c',
+    '**https://x.y/a_** *https://x.y/a* ***https://x.y/a*** ~~https://x.y/a~~',
+    '||https://x.y/a_|| __https://x.y/a_b__ 5 https://x.y/a* b',
+    'https://x.y/_a_/__b__/c',
+    '<https://x.y>',
+    '<https://x.y>, <https://x.y/a_(b)>b',
+    '[words](https://x.y) then [**b** c](https://x.y "a title")',
+    '[quiet](<https://x.y>) [wiki](https://x.y/a_(b)) [two](https://x.y/((b)))',
+    'a <https://x.y and',
+    '<**b**> <`a`>',
+    '**https://x.y** ||<https://x.y>|| *see <https://x.y>*',
+    '# <https://x.y>',
+    '- [a](https://x.y)',
+    '<:_wave_:4> snake_case_name',
+    '>>> to the end',
+  ],
+  commonmark: [
+    '**b** *i* ~~s~~ `c`',
+    '***bi*** **a *b* c** (**b**) "*q*"',
+    '<https://x.y> <mailto:a@x.y>',
+    '[words](https://x.y) and [**b**](/page "a title")',
+    'see ![alt](https://x.y/a.png)',
+    '![alt](https://x.y/a.png)',
+  ],
+}
+
+describe('Markdown typed out', () => {
+  it('takes its form as its last sign is typed, and is written as it was', () => {
+    for (const dialect of ['discord', 'commonmark'] as const) {
+      for (const text of TYPED[dialect]) {
+        const target = engine(dialect)
+        type(target, text)
+        const written = target.write()
+        expect({ text, written }).toEqual({ text, written: text })
+        const { content } = target.editor.getJSON()
+        expect({ text, content }).toEqual({
+          text,
+          content: engine(dialect, text).editor.getJSON().content,
+        })
+        if (dialect === 'discord') {
+          expect({ text, read: oracleFlat(written) }).toEqual({
+            text,
+            read: documentFlat(target.editor.getJSON()),
+          })
+        }
+      }
+    }
+  })
+
+  it('stays words in code, inside a word, or where a sign stands alone', () => {
+    for (const text of [
+      '`a **b** _c_ ||d||`',
+      '`https://x.y` `<https://x.y>` `[a](https://x.y)`',
+      'run `https://x.y/b and more` now',
+    ]) {
+      expect({ text, written: typed(text) }).toEqual({ text, written: text })
+    }
+    expect(typed('2*3*4 and 5 * 3 * 2')).toBe('2\\*3\\*4 and 5 \\* 3 \\* 2')
+    expect(typed('[a](/page)')).toBe('\\[a](/page)')
+    // A backtick inside a word opens no code.
+    expect(typed('it`s **b** at https://x.y')).toBe('it\\`s **b** at https://x.y')
+    // Nor is a quote to the end of the message one inside another quote.
+    expect(typed('> >>> a')).toBe('> \\>>> a')
+    const code = engine('discord', '```\n\n```')
+    type(code, 'https://x.y **b**')
+    expect(code.write()).toBe('```\nhttps://x.y **b**\n```')
+  })
+
+  it('leaves what follows a mark or a link outside it', () => {
+    for (const text of [
+      '***a*** b',
+      '||**a**|| b',
+      '**a *b* c** d',
+      '[**a**](https://x.y) b',
+      '[a](https://x.y)b c',
+      '<https://x.y>b c',
+      'https://x.y b c',
+    ]) {
+      expect({ text, written: typed(text) }).toEqual({ text, written: text })
+    }
+  })
+
+  it('means what Discord reads, whatever sign stands beside an address', () => {
+    // Not a backslash: typed, it is one, where Discord's own box would take it as an escape.
+    for (const sign of '_*~|!?>-+=&#%$@^`{}[](),.;:"\'/') {
+      for (const text of [
+        `https://x.y${sign}`,
+        `https://x.y/a${sign} b`,
+        `https://x.y/a${sign}b${sign}${sign} c`,
+        `<https://x.y/a${sign}> b`,
+        `[a](https://x.y/a${sign}) b`,
+        `${sign}https://x.y/a${sign} b`,
+        `${sign}${sign}https://x.y/a${sign}${sign} b`,
+      ]) {
+        const target = engine('discord')
+        type(target, text)
+        const read = oracleFlat(target.write())
+        expect({ text, read }).toEqual({ text, read: oracleFlat(text) })
+        expect({ text, read }).toEqual({ text, read: documentFlat(target.editor.getJSON()) })
+      }
+    }
+  })
+
+  it('takes its form on a later line of the same block', () => {
+    const target = engine('commonmark', 'a')
+    target.editor.commands.setTextSelection(2)
+    target.editor.commands.setHardBreak()
+    type(target, '**b** [c](https://x.y)')
+    expect(target.write()).toBe('a\\\n**b** [c](https://x.y)')
+  })
+
+  it('takes no sign in code for one that opens a mark or a link', () => {
+    for (const text of ['`(*b` c* d', '`(*b`* c', '`[a`](https://x.y) b', '``a (`b`` **c** d']) {
+      const written = typed(text)
+      expect({ text, read: oracleFlat(written) }).toEqual({ text, read: oracleFlat(text) })
+    }
+  })
+
+  it('leaves words the dialect reads as neither a link nor a piece of the line', () => {
+    const html = engine('commonmark')
+    type(html, 'a <b> [b][c]')
+    expect(html.write()).toBe('a \\<b> \\[b]\\[c]')
+    // An app's image, a block of its own, has no place among a line's words.
+    const Image = Node.create({
+      name: 'image',
+      group: 'block',
+      atom: true,
+      renderHTML: () => ['img'],
+      markdownTokenName: 'image',
+      parseMarkdown: (_token, helpers) => helpers.createNode('image'),
+    })
+    const image = engine('commonmark', '', 'full', [Image])
+    type(image, '![a](https://x.y/a.png)')
+    expect(image.write()).toBe('!\\[a](https://x.y/a.png)')
+  })
+
+  it('leaves an app’s own mark to its own typing rules', () => {
+    const Bold = Mark.create({ name: 'bold', renderHTML: () => ['b', 0] })
+    const own = engine('commonmark', '', 'full', [Bold])
+    type(own, '**b** *i*')
+    expect(own.write()).toBe('\\*\\*b\\*\\* *i*')
+    const Italic = Mark.create({ name: 'italic', renderHTML: () => ['i', 0] })
+    const other = engine('commonmark', '', 'full', [Italic])
+    type(other, '*`c`* **b**')
+    expect(other.write()).toBe('\\*`c`\\* **b**')
+  })
+})
+
+describe('a bare address in the Discord dialect', () => {
+  /** The addresses the text links to, each with the words it is on. */
+  const links = (target: Engine): [string, unknown][] => {
+    const found: [string, unknown][] = []
+    target.editor.state.doc.descendants((node) => {
+      const link = node.marks.find((mark) => mark.type.name === 'link')
+      if (link) {
+        found.push([node.text ?? '', link.attrs.href])
+      }
+    })
+    return found
+  }
+  const at = (target: Engine, position: number): void => {
+    target.editor.commands.setTextSelection(position)
+  }
+
+  it('is a link as it is typed, and follows its words as they change', () => {
+    const target = engine('discord')
+    type(target, 'see https://x.y/a')
+    expect(links(target)).toEqual([['https://x.y/a', 'https://x.y/a']])
+    type(target, 'b.')
+    expect(links(target)).toEqual([['https://x.y/ab', 'https://x.y/ab']])
+    at(target, 13)
+    type(target, 'z')
+    expect(target.write()).toBe('see https://zx.y/ab.')
+    expect(links(target)).toEqual([['https://zx.y/ab', 'https://zx.y/ab']])
+    // A space through it leaves the link on what is still the address.
+    at(target, 17)
+    type(target, ' ')
+    expect(links(target)).toEqual([['https://zx.y', 'https://zx.y']])
+    target.editor.commands.deleteRange({ from: 5, to: 8 })
+    expect(links(target)).toEqual([])
+  })
+
+  it('follows one between angle brackets, and one the Link tool put in', () => {
+    const angle = engine('discord', '<https://x.y>')
+    at(angle, 10)
+    type(angle, 'a')
+    expect(angle.write()).toBe('<https://xa.y>')
+    const tool = engine('discord')
+    const href = 'https://x.y'
+    tool.editor.commands.insertContent({
+      type: 'text',
+      text: href,
+      marks: [{ type: 'link', attrs: { href } }],
+    })
+    at(tool, 10)
+    type(tool, 'a')
+    expect(tool.write()).toBe('https://xa.y')
+  })
+
+  it('goes in angle brackets where what follows it would be read as part of it', () => {
+    const beside = engine('discord', 'https://x.y')
+    beside.editor.commands.insertContentAt(12, [{ type: 'text', text: 'b' }], {
+      updateSelection: false,
+    })
+    expect(beside.write()).toBe('https://x.yb')
+    const document = (next: JSONContent): string => {
+      const target = engine('discord')
+      const href = 'https://x.y/a'
+      const link = { type: 'text', text: href, marks: [{ type: 'link', attrs: { href } }] }
+      target.editor
+        .chain()
+        .setMeta('preventAutolink', true)
+        .insertContent([link, next, { type: 'text', text: ' c' }])
+        .run()
+      const written = target.write()
+      expect(oracleFlat(written)).toEqual(documentFlat(target.editor.getJSON()))
+      return written
+    }
+    expect(document({ type: 'text', text: 'b' })).toBe('<https://x.y/a>b c')
+    expect(document({ type: 'text', text: 'b', marks: [{ type: 'bold' }] })).toBe(
+      '<https://x.y/a>**b** c',
+    )
+    expect(document({ type: 'text', text: '.' })).toBe('https://x.y/a. c')
+  })
+
+  it('is code alone where it is made code, as is no link on other words', () => {
+    const target = engine('discord', 'https://x.y')
+    target.editor.chain().selectAll().toggleCode().run()
+    expect(target.write()).toBe('`https://x.y`')
+    expect(links(target)).toEqual([])
+    // Of one made code in part, the rest is the address Discord reads.
+    const part = engine('discord', 'https://x.y/a')
+    part.editor.chain().setTextSelection({ from: 13, to: 14 }).toggleCode().run()
+    expect(part.write()).toBe('<https://x.y/>[`a`](https://x.y/a)')
+    const words = engine('discord', '[a](https://x.y)')
+    words.editor.chain().selectAll().toggleCode().toggleBold().run()
+    expect(words.write()).toBe('[**`a`**](https://x.y)')
+  })
+
+  it('is left as words where it was read as words, or its link taken off', () => {
+    const words = engine('discord', 'https\\://x.y is not a link')
+    at(words, words.editor.state.doc.content.size - 1)
+    type(words, '. So')
+    expect(words.write()).toBe('https\\://x.y is not a link. So')
+    const unlinked = engine('discord', 'https://x.y and')
+    unlinked.editor.chain().setTextSelection(3).extendMarkRange('link').unsetLink().run()
+    expect(unlinked.write()).toBe('https\\://x.y and')
+    const pasted = engine('discord')
+    paste(pasted, 'https\\://x.y')
+    expect(pasted.write()).toBe('https\\://x.y')
+    // Undone, one in angle brackets stands between them as it was before the last was typed.
+    const undone = engine('discord')
+    type(undone, '<https://x.y>')
+    undone.editor.commands.undoInputRule()
+    expect(undone.write()).toBe('<<https://x.y>>')
+  })
+
+  it('is a link in text pasted as plain text, and in a copy keeps how it was written', () => {
+    const plain = engine('discord')
+    plain.editor.view.pasteText('at https://x.y')
+    expect(plain.write()).toBe('at https://x.y')
+    const copied = engine('discord', '<https://x.y>').editor.getHTML()
+    const back = engine('discord')
+    paste(back, 'unread', copied.replace('<p', '<p data-pm-slice="1 1 []"'))
+    expect(back.write()).toBe('<https://x.y>')
+  })
+
+  it('waits for a word being composed, and is made once that ends', async () => {
+    const composed = (target: Engine): void => {
+      target.editor.view.dom.dispatchEvent(new Event('compositionend', { bubbles: true }))
+    }
+    // One that leaves no address changes nothing, and the editor may be gone by then.
+    const wordless = engine('discord', 'words')
+    const dispatched = vi.spyOn(wordless.editor.view, 'dispatch')
+    composed(wordless)
+    const gone = engine('discord', 'words')
+    composed(gone)
+    made.splice(made.indexOf(gone), 1)
+    gone.destroy()
+
+    const target = engine('discord')
+    const { view } = target.editor
+    const composing = vi.spyOn(view, 'composing', 'get').mockReturnValue(true)
+    view.dispatch(view.state.tr.insertText('https://x.y'))
+    expect(links(target)).toEqual([])
+    composing.mockRestore()
+    composed(target)
+    await soon(() => {
+      expect(links(target)).toEqual([['https://x.y', 'https://x.y']])
+    })
+    expect(dispatched).not.toHaveBeenCalled()
+  })
+})
+
+describe('a Discord token typed out', () => {
+  it('goes in as the token, wherever it stands in the line', () => {
+    for (const text of [
+      '<@328063982361509889>',
+      'Hosted by <@!1>, for <@&2> in <#3>',
+      '<:wave:4> <a:spin:5> <t:1700000000:R> </ping group:6> <id:customize>',
+      'mid<@1>word',
+      '- <@1>',
+    ]) {
+      expect({ text, written: typed(text) }).toEqual({ text, written: text })
+    }
+    const mention = engine('discord')
+    type(mention, 'Hi <@1>')
+    expect(mention.editor.getJSON().content[0]?.content?.[1]).toEqual({
+      type: 'discordToken',
+      attrs: { raw: '<@1>' },
+    })
+  })
+
+  it('keeps the marks it is typed in', () => {
+    const bold = engine('discord')
+    bold.editor.commands.toggleBold()
+    type(bold, 'by <@1> now')
+    expect(bold.write()).toBe('**by <@1> now**')
+  })
+
+  it('stays as typed in code, and where it is no token', () => {
+    expect(typed('`<@1>`')).toBe('`<@1>`')
+    expect(typed('say `hi <@1>` or <@2>')).toBe('say `hi <@1>` or <@2>')
+    const block = engine('discord', '```\n\n```')
+    type(block, '<@1>')
+    expect(block.write()).toBe('```\n<@1>\n```')
+    expect(typed('<@Sam> <nope> 1 < 2 > 0')).toBe('<@Sam> <nope> 1 < 2 > 0')
+  })
+
+  it('is made of words read as words once its last sign is typed again', () => {
+    const words = engine('discord', 'by \\<@1>')
+    expect(words.write()).toBe('by \\<@1>')
+    const end = words.editor.state.doc.content.size - 1
+    words.editor.commands.setTextSelection(end)
+    words.editor.commands.deleteRange({ from: end - 1, to: end })
+    type(words, '>')
+    expect(words.write()).toBe('by <@1>')
+  })
+
+  it('is put back as words by Backspace straight after, as any typing rule is', () => {
+    const target = engine('discord')
+    type(target, '<@1>')
+    expect(target.editor.commands.undoInputRule()).toBe(true)
+    expect(target.write()).toBe('\\<@1>')
+  })
+
+  it('stays words in a title, which reads no token', () => {
+    const title = engine('discord', '', 'inline')
+    type(title, 'For <@1>')
+    expect(title.write()).toBe('For <@1>')
+    expect(title.editor.getText()).toBe('For <@1>')
+  })
+})
+
+describe('a mark round a Discord token', () => {
+  it('closes round one already in the text', () => {
+    const target = engine('discord', 'by <@1>')
+    target.editor.commands.setTextSelection(1)
+    type(target, '**')
+    target.editor.commands.setTextSelection(target.editor.state.doc.content.size - 1)
+    type(target, '**')
+    expect(target.write()).toBe('**by <@1>**')
+  })
+
+  it('writes one in code as Discord shows it there, as it is written', () => {
+    const tool = engine('discord', 'hi <@1> b')
+    tool.editor.commands.selectAll()
+    tool.editor.commands.toggleCode()
+    expect(tool.write()).toBe('`hi <@1> b`')
+    const image = engine('commonmark', 'see ![alt](https://x.y/a.png)')
+    image.editor.commands.selectAll()
+    image.editor.commands.toggleCode()
+    expect(image.write()).toBe('`see ![alt](https://x.y/a.png)`')
+  })
+})
 
 describe('pasted and copied text', () => {
   it('reads pasted text as the dialect’s Markdown', () => {
@@ -375,6 +790,23 @@ describe('pasted and copied text', () => {
       '<p><strong>bold</strong> and <u>under</u> and <script>x</script></p>',
     )
     expect(pasted.write()).toBe('**bold** and __under__ and')
+  })
+
+  it('reads a token in pasted HTML, but none in its code or copied as words from an editor', () => {
+    const pasted = (html: string): string => {
+      const target = engine('discord', 'x ')
+      target.editor.commands.setTextSelection(target.editor.state.doc.content.size - 1)
+      paste(target, 'unread', html)
+      return target.write()
+    }
+    expect(pasted('<p>by <b>&lt;@1&gt;</b> and &lt;#2&gt;</p><p>&lt;@&amp;3&gt; too</p>')).toBe(
+      'x by **<@1>** and <#2>\n<@&3> too',
+    )
+    expect(pasted('<p>[a](https://x.y) &lt;https://x.y&gt; https://x.y [b](/page)</p>')).toBe(
+      'x [a](https://x.y) <https://x.y> https://x.y \\[b](/page)',
+    )
+    expect(pasted('<p>type <code>&lt;@1&gt;</code></p>')).toBe('x type `<@1>`')
+    expect(pasted('<p data-pm-slice="1 1 []">&lt;@1&gt;</p>')).toBe('x \\<@1>')
   })
 
   it('copies as the dialect’s Markdown', () => {

@@ -140,6 +140,36 @@ test('a suggestion chosen by keyboard goes in as its token, shown by name', asyn
   await expect(page.locator('.kit-discord-preview').getByText('@Sasha')).toBeVisible()
 })
 
+test('a token and a link typed out show as they read, and take the mark closed round them', async ({
+  page,
+}) => {
+  await page.goto('/#editor')
+  const box = editorBox(page, 'Announcement')
+  await box.click()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.press('Enter')
+  await typeKeys(page, 'Hosted by <@2>, **with <@1>** ')
+  await expect(stored(page, 'announcement')).toContainText('Hosted by <@2>, **with <@1>**')
+  await expect(box.getByText('@Sasha').last()).toBeVisible()
+  await expect(box.locator('strong').getByText('@Sam')).toBeVisible()
+  await expect(page.locator('.kit-discord-preview strong').getByText('@Sam')).toBeVisible()
+
+  const links =
+    '(**[rules](https://a.example/r)**), <https://b.example/b> and https://c.example/c_(d).'
+  await typeKeys(page, links)
+  await expect(stored(page, 'announcement')).toContainText(
+    links.replace('**[rules]', '[**rules**]').replace(')**)', '))'),
+  )
+  for (const [name, href] of [
+    ['rules', 'https://a.example/r'],
+    ['https://b.example/b', 'https://b.example/b'],
+    ['https://c.example/c_(d)', 'https://c.example/c_(d)'],
+  ] as const) {
+    await expect(box.locator(`a[href="${href}"]`)).toHaveText(name)
+    await expect(page.locator(`.kit-discord-preview a[href="${href}"]`)).toHaveText(name)
+  }
+})
+
 test('the link popover opens on one press from focused text, and again after a removal', async ({
   page,
 }) => {

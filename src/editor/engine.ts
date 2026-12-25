@@ -5,13 +5,14 @@
 //
 // Pasted text is read as the dialect's Markdown and put in as it reads, with nothing reading it
 // again; pasted HTML is read through the editor's own pieces; and copied text is written as the
-// dialect's Markdown, so a copy pasted into Discord keeps its marks.
+// dialect's Markdown, so a copy pasted into Discord keeps its marks. What is typed is read by
+// typing.ts.
 import {
   Editor,
   Extension,
+  Mark,
   Node,
   flattenExtensions,
-  markInputRule,
   markPasteRule,
   type AnyExtension,
   type Extensions,
@@ -32,6 +33,7 @@ import { Marked, type marked } from 'marked'
 import { parseDiscord, parseInline } from '../discord/grammar'
 import type { KitDiscordNames } from '../discord/tokens'
 import { DiscordToken, Spoiler, Subtext, blockContent, inlineContent } from './discord'
+import { AS_READ, TYPED_BY_KIT, typedMarkdown, type TypingOptions } from './typing'
 import { writeMarkdown, type KitEditorDialect, type KitEditorProfile } from './writer'
 
 export interface EngineOptions {
@@ -185,14 +187,11 @@ const ShiftEnter = Extension.create({
   },
 })
 
-// Discord's own marks as they are typed and pasted: `**` bold, `__` underline and `||` a
-// spoiler. TipTap's bold reads `__` as bold too, as CommonMark does, so in the Discord dialect
-// its own rules are off and these stand in.
-const BOLD_TYPED = /(?:^|\s)(\*\*(?!\s+\*\*)([^*]+)\*\*(?!\s+\*\*))$/
+// Discord's own marks among pasted HTML's words: `**` bold, `__` underline and `||` a spoiler.
+// TipTap's bold reads `__` as bold too, as CommonMark does, so in the Discord dialect its own
+// rule is off and these stand in.
 const BOLD_PASTED = /(?:^|\s)(\*\*(?!\s+\*\*)([^*]+)\*\*(?!\s+\*\*))/g
-const UNDERLINE_TYPED = /(?:^|\s)(__(?!\s+__)([^_]+)__(?!\s+__))$/
 const UNDERLINE_PASTED = /(?:^|\s)(__(?!\s+__)([^_]+)__(?!\s+__))/g
-const SPOILER_TYPED = /(?:^|\s)(\|\|(?!\s+\|\|)([^|]+)\|\|(?!\s+\|\|))$/
 const SPOILER_PASTED = /(?:^|\s)(\|\|(?!\s+\|\|)([^|]+)\|\|(?!\s+\|\|))/g
 
 /** Each rule with the mark it makes: bold, underline and spoiler, as the editor has them. */
@@ -207,11 +206,6 @@ function marksOf(editor: Editor, rules: readonly RegExp[]): [RegExp, MarkType][]
 
 const DiscordMarks = Extension.create({
   name: 'kitDiscordMarks',
-  addInputRules() {
-    return marksOf(this.editor, [BOLD_TYPED, UNDERLINE_TYPED, SPOILER_TYPED]).map(([find, type]) =>
-      markInputRule({ find, type }),
-    )
-  },
   addPasteRules() {
     return marksOf(this.editor, [BOLD_PASTED, UNDERLINE_PASTED, SPOILER_PASTED]).map(
       ([find, type]) => markPasteRule({ find, type }),
@@ -224,18 +218,32 @@ const WrittenForm = Extension.create({
   name: 'kitWrittenForm',
   addGlobalAttributes: () => [
     { types: ['blockquote'], attributes: { toEnd: { default: false, rendered: false } } },
-    { types: ['link'], attributes: { form: { default: null, rendered: false } } },
+    {
+      types: ['link'],
+      attributes: {
+        form: {
+          default: null,
+          // Kept in a copy, so one pasted back is written as it was.
+          parseHTML: (element) => element.getAttribute('data-form'),
+          renderHTML: ({ form }) => (form ? { 'data-form': String(form) } : {}),
+        },
+      },
+    },
   ],
 })
 
-/** Only an address typed whole, from its scheme, becomes a link as it is typed. */
-const LINK: Partial<StarterKitOptions['link'] & object> = {
+/**
+ * Only an address typed whole, from its scheme, becomes a link as it is typed. TipTap waits for a
+ * space after it, so in Discord, where one left as words is written escaped, typing.ts makes it
+ * instead. With no `autolink`, what is typed after a link stands outside it.
+ */
+const LINK = (dialect: KitEditorDialect): Partial<StarterKitOptions['link'] & object> => ({
   openOnClick: false,
-  autolink: true,
+  autolink: dialect === 'commonmark',
   linkOnPaste: true,
   defaultProtocol: 'https',
   shouldAutoLink: (url: string) => /^https?:\/\//i.test(url),
-}
+})
 
 /**
  * Headings at the levels a dialect has, drawn as headings but not made the page's own: a draft's
@@ -308,14 +316,15 @@ function starterKit(
     code: false,
     underline: false,
   }
+  const link = LINK(dialect)
   const options: Partial<StarterKitOptions> =
     profile === 'plain'
       ? { ...blocks, ...marks }
       : profile === 'inline'
         ? { ...blocks, underline: dialect === 'discord' ? {} : false }
         : dialect === 'discord'
-          ? { heading: HEADINGS([1, 2, 3]), horizontalRule: false, hardBreak: false, link: LINK }
-          : { heading: HEADINGS([1, 2, 3, 4, 5, 6]), underline: false, link: LINK }
+          ? { heading: HEADINGS([1, 2, 3]), horizontalRule: false, hardBreak: false, link }
+          : { heading: HEADINGS([1, 2, 3, 4, 5, 6]), underline: false, link }
   for (const name of replaced) {
     if (STARTER_KIT_PARTS.has(name)) {
       ;(options as Record<string, unknown>)[name] = false
@@ -323,9 +332,13 @@ function starterKit(
   }
   return StarterKit.configure(options).extend({
     addExtensions() {
-      return (this.parent?.() ?? []).map((part) =>
-        part.name === 'orderedList' && part instanceof Node ? leavingPaste(part) : part,
-      )
+      return (this.parent?.() ?? []).map((part) => {
+        if (part.name === 'orderedList' && part instanceof Node) {
+          return leavingPaste(part)
+        }
+        // Both dialects read code in bold or in a link; TipTap's own lets no other mark on it.
+        return part.name === 'code' && part instanceof Mark ? part.extend({ excludes: '' }) : part
+      })
     },
   })
 }
@@ -355,8 +368,8 @@ function openDepth(content: Fragment, $at: ResolvedPos, end: 'firstChild' | 'las
 }
 
 /**
- * Puts text the dialect has read where it was pasted, as ProseMirror would, but marked as no
- * paste event: TipTap's paste rules read each paste event's text again as Markdown of their own,
+ * Puts text the dialect has read where it was pasted, as ProseMirror would, but marked as read
+ * and as no paste event: TipTap's paste rules read each paste event's text again as Markdown of their own,
  * and take a code span's backticks, or marks the text escaped, for marks. It is the last piece a
  * paste reaches, so an app's own pieces, and a link pasted over words, still take theirs first.
  *
@@ -386,7 +399,7 @@ function PastedText(taken: () => Fragment | null): AnyExtension {
             const tr = whole
               ? view.state.tr.replaceSelectionWith(whole, false)
               : view.state.tr.replaceSelection(placed)
-            view.dispatch(tr.scrollIntoView().setMeta('paste', true))
+            view.dispatch(tr.scrollIntoView().setMeta('paste', true).setMeta(AS_READ, true))
             return true
           },
         },
@@ -395,7 +408,11 @@ function PastedText(taken: () => Fragment | null): AnyExtension {
   })
 }
 
-function extensionsFor(options: EngineOptions, views: Set<() => void>): Extensions {
+function extensionsFor(
+  options: EngineOptions,
+  views: Set<() => void>,
+  read: TypingOptions['read'],
+): Extensions {
   const { dialect, profile } = options
   const app = flattenExtensions([...options.extensions])
   const replaced = new Set(app.map((extension) => extension.name))
@@ -417,7 +434,7 @@ function extensionsFor(options: EngineOptions, views: Set<() => void>): Extensio
   } else if (profile === 'full') {
     list.push(InlineSource, BlockSource, TaskItems, TaskBox)
   }
-  list.push(WrittenForm)
+  list.push(WrittenForm, ...typedMarkdown({ dialect, replaced, read }))
   // TipTap's Markdown reads the CommonMark dialect, and reads an app's own Markdown in it.
   if (dialect === 'commonmark' && profile !== 'plain') {
     const parser = new Marked({ gfm: true, breaks: false })
@@ -499,20 +516,23 @@ export function createEngine(options: EngineOptions): Engine {
     pasted = null
     return was
   }
-  const extensions = [...extensionsFor(options, views), PastedText(taken)]
-  // In Discord, every piece's own typing and pasting rules but bold's, whose `__` is underline.
-  const rules =
-    dialect === 'discord'
-      ? flattenExtensions(extensions)
-          .map((extension) => extension.name)
-          .filter((name) => name !== 'bold')
-      : true
+  /** Part of a line, as the dialect reads it. TipTap reads an image alone as a block of its own. */
+  const readPart = (source: string): JSONContent[] => {
+    const line = parse(source).content?.[0]
+    return (line?.type === 'paragraph' ? line.content : line && [line]) ?? []
+  }
+  const extensions = [...extensionsFor(options, views, readPart), PastedText(taken)]
+  const pieces = flattenExtensions(extensions).map((extension) => extension.name)
+  // Every piece's own typing rules, but for the marks typing.ts takes unless the app's stand in;
+  // and its own pasting rules, but in Discord for bold's, whose `__` is underline.
+  const typing = pieces.filter((name) => app.has(name) || !TYPED_BY_KIT.includes(name))
+  const pasting = dialect === 'discord' ? pieces.filter((name) => name !== 'bold') : true
   // Made after the reading and writing it calls on, which only run once it stands.
   const editor = new Editor({
     element: options.element,
     extensions,
-    enableInputRules: rules,
-    enablePasteRules: rules,
+    enableInputRules: typing,
+    enablePasteRules: pasting,
     // TipTap would add a <style> of its base rules, which a content security policy refuses
     // without a nonce; the kit's stylesheet carries them instead.
     injectCSS: false,
@@ -534,7 +554,8 @@ export function createEngine(options: EngineOptions): Engine {
   })
   const created = editor
   const read = (markdown: string): void => {
-    created.commands.setContent(parse(markdown), { emitUpdate: false })
+    const content = parse(markdown)
+    created.chain().setMeta(AS_READ, true).setContent(content, { emitUpdate: false }).run()
   }
   read(options.content)
   return {

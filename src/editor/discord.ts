@@ -69,6 +69,13 @@ export interface TokenOptions {
 }
 
 /**
+ * What a token counts as where TipTap's typing rules read a line: one character, for the one
+ * place it takes in the document. They find a mark's place by the length of its words, so a token
+ * counted at its written length would leave the stars typed round it as words.
+ */
+const STAND_IN = '\ufffc'
+
+/**
  * A token: a mention, a channel, a role, an emoji, a time or a command. It is one piece, which
  * the cursor steps over and Backspace takes away whole, shown by its name and written as itself.
  */
@@ -103,7 +110,11 @@ export const DiscordToken = Node.create<TokenOptions>({
     ]
   },
 
-  renderText: ({ node }) => String(node.attrs.raw),
+  // A typing rule reads the line through this too, and unlike a reader of the text gives no range.
+  renderText: (props) => ('range' in props ? String(props.node.attrs.raw) : STAND_IN),
+
+  extendNodeSchema: (extension) =>
+    extension.name === 'discordToken' ? { leafText: () => STAND_IN } : {},
 
   addNodeView() {
     return ({ node }) => {

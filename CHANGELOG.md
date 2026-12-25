@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.29.2] - 2026-12-25
+
+### Changed
+
+- In KitMarkdownEditor's Discord dialect, what is typed right after a link stands outside it.
+- Code in KitMarkdownEditor can be bold, italic or in a link, as both dialects read it. Making words code dropped every other mark on them.
+
+### Fixed
+
+- KitDatePicker with `time` reads what is typed or picked in the zone the page shows, where one whose `time-zone` changed while it was empty, or while its calendar was open, kept to the zone it was first drawn in: 7:00 PM typed for Tokyo was handed back as 9:00 PM. Parts typed before the change stay as typed, and are read in the new zone.
+- KitDatePicker with `time` opens its calendar on the month of the moment it holds, and a day picked keeps its time. A saved moment's calendar opened on today's month, and picking a day there set its time to midnight.
+- In KitMarkdownEditor's Discord dialect, a mention, channel, emoji, time or command typed out (`<@id>`, `<t:unix:R>`) goes in as itself and shows by its name, as does one in pasted HTML. It was saved escaped (`\<@id>`), which Discord shows raw. Text saved that way stays words until its last `>` is typed again.
+- An address typed in the Discord dialect is a link at once, where one with no space after it, at the end of a message or before a period, was saved escaped (`https\://x.y`) and was no link in Discord. A link follows its address as it is edited.
+- A link typed out in KitMarkdownEditor takes its form in either dialect: `<https://x.y>`, `[words](https://x.y)`, and in Discord `[words](<https://x.y>)`. An image typed out in the CommonMark dialect is kept as its source.
+- A mark typed in brackets or quotation marks (`(**now**)`), hard inside another (`***both***`), round a mention or code, or round words with one of its own signs in them (`__snake_case__`) takes its form, where its signs were saved as words. What is typed after one inside another no longer carries on in the inner one. `>>>` and a space start a quote to the end of a Discord message as it is typed.
+- Discord's Markdown is read as Discord reads it where an address ends in `_`, `*`, `!` or `?`, or holds brackets (`https://en.wikipedia.org/wiki/Go_(game)`). KitDiscordPreview cut such an address short, and KitMarkdownEditor broke it as it saved.
+- KitDiscordPreview shows a mention or an address in a link's words as it is written, as Discord does.
+- KitMarkdownEditor's Discord dialect keeps the angle brackets of `[words](<https://x.y>)`, which keep Discord from showing a preview, and the address of a link in bold or another mark (`**https://x.y**`), which it wrote as a masked link that Discord shows raw. An address with words straight after it goes in angle brackets, so Discord doesn't read them as part of it.
+- KitMarkdownEditor keeps a mention, or an image kept as its source, that is made code, where it was dropped from the text. It is written in the code as it is written alone.
+
 ## [0.29.1] - 2026-12-25
 
 ### Fixed
@@ -545,7 +565,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.29.1...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.29.2...HEAD
+[0.29.2]: https://github.com/jwill89/shared-components-vue/compare/v0.29.1...v0.29.2
 [0.29.1]: https://github.com/jwill89/shared-components-vue/compare/v0.29.0...v0.29.1
 [0.29.0]: https://github.com/jwill89/shared-components-vue/compare/v0.28.1...v0.29.0
 [0.28.1]: https://github.com/jwill89/shared-components-vue/compare/v0.28.0...v0.28.1
