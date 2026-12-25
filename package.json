@@ -54,7 +54,7 @@
   "dependencies": {
     "@internationalized/date": "^3.12.4",
     "@simplewebauthn/browser": "^14.2.0",
-    "@tanstack/vue-table": "^9.3.5",
+    "@tanstack/vue-table": "^9.3.7",
     "@tiptap/core": "3.35.3",
     "@tiptap/extensions": "3.35.3",
     "@tiptap/markdown": "3.35.3",
@@ -66,7 +66,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@discord/markdown-wasm": "0.17.1",
+    "@discord/markdown-wasm": "0.19.0",
     "@jwill89/lint-web": "file:shared/lint/web",
     "@jwill89/test-a11y": "file:shared/test/a11y",
     "@playwright/test": "^1.66.1",
