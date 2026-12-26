@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { parseDiscord } from '../discord/grammar'
+import { bareAddress, linkRulesFor, parseDiscord } from '../discord/grammar'
 import { oracle, ours } from './discordOracle'
 
 // Each text, read by the kit's grammar and by Discord's own parser, means the same.
@@ -44,6 +44,27 @@ const TEXTS: Record<string, string[]> = {
     'https://x.y/a\\_ b https://x.y/a\\ <https://x.y/a\\_b> [a](https://x.y/a\\_b)',
     'https://x.y> https://x.y^ https://x.y:b/ <https://x.y \\<https://x.y> <https://x.y:b>',
     '[<@1> **b** <:a:111> @here](https://x.y) [a <https://a.b> `c`](https://x.y)',
+    '(https://x.y/v)**now** (https://x.y)||now|| (https://x.y/v),then https://x.y/a).b https://x.y/v)-b',
+    'https://x.y/v._ https://x.y/v]* https://x.y/v](b) https://x.y/(b)).c https://x.y/v~~. https://x.y/v,|',
+    ...[
+      '*note**',
+      '*note***',
+      '**note***',
+      '***note**',
+      '***note*',
+      '_note__',
+      '__note_',
+      '__note___',
+      '___note__',
+      'a *b*** c',
+    ],
+    '*wow!** Come and see **this** one',
+    '***a* b** *a **b** c*',
+    '*a **b**',
+    '**a *b***',
+    '*https://x.y/v**now',
+    '[a](https://)b [a](https://)https://x.y/v **[a](https://)b** [<https://>b](https://x.y)',
+    '[<https://a.b>](https://x.y) [<https://a.b/c>](https://x.y) [a <https://a.b/c> d](https://x.y)',
     '[see https://a.b](https://x.y) [`https://a.b`](https://x.y) [https](https://x.y)',
     '[https://](https://x.y) [https:// a](https://x.y) [a https\\://a.b](https://x.y) [a.b](https://x.y)',
     '[a](https://x.y/((b))) [a](https://x.y/a_) [a](https://x.y/((b)c)) [a](<https://x.y:b>)',
@@ -83,6 +104,25 @@ describe('the Discord grammar', () => {
       }
     })
   }
+
+  it('reads a word an app puts an address in the place of as the address it will be', () => {
+    const links = linkRulesFor(['$URL', '-[url]'])
+    const fill = (text: string): string => text.replace(/\$URL|-\[url\]/g, 'https://x.y/v')
+    for (const text of [
+      '[a]($URL) [**b**](<$URL> "t") $URL. <$URL> $URL/a_b_ x$URL',
+      '# [a]($URL)\n- $URL\n  - [a]($URL)\n    and $URL\n> $URL\n-# $URL',
+      '[a $URL](https://x.y) [a <$URL>](https://x.y) **$URL** -[url]. a-b $5 {c}',
+      '>>> [a]($URL?b=(c))\n$URL!',
+    ]) {
+      const read = JSON.parse(fill(JSON.stringify(parseDiscord(text, links)))) as ReturnType<
+        typeof parseDiscord
+      >
+      expect({ text, read: ours(read) }).toEqual({ text, read: oracle(fill(text)) })
+    }
+    expect(bareAddress('$URL', links)).toBe('$URL')
+    expect(bareAddress('$URL')).toBe('')
+    expect(bareAddress('$URL\\_a', links)).toBe('')
+  })
 
   it('reads nothing in an empty text, and leaves out blank lines at either end', () => {
     expect(parseDiscord('')).toEqual([])

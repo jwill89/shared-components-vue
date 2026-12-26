@@ -74,6 +74,18 @@ function byLabel(wrapper: VueWrapper, words: string): DOMWrapper<Element> {
 }
 
 describe('KitDiscordEmbedEditor', () => {
+  it('takes the words that stand for an address in each part that holds a link', async () => {
+    const { wrapper } = await embedEditor(
+      { description: '[Watch]($URL)', fields: [{ name: 'Live', value: 'at $URL' }] },
+      { addresses: ['$URL'] },
+    )
+    const links = [...wrapper.element.querySelectorAll('.kit-markdown-editor__text a')]
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Watch', '$URL'],
+      ['$URL', '$URL'],
+    ])
+  })
+
   it('edits each part into Discord’s shape, leaving out what is empty, with nothing axe finds', async () => {
     const { wrapper, state } = await embedEditor({ title: 'Book club' })
     expect(await axeFindings(wrapper)).toEqual([])

@@ -118,6 +118,8 @@ const props = withDefaults(
     extensions?: readonly KitEditorExtension[]
     /** What Discord's tokens in the text name. */
     names?: KitDiscordNames
+    /** The words the app puts an address in the place of as it posts, such as `$URL`. */
+    addresses?: readonly string[]
     /** Asked for suggestions as `@`, `#`, `:` or `/` is typed, in the Discord dialect. */
     suggest?: KitDiscordSuggest
     /** The most characters its Markdown may hold, as the server checks it; no count without one. */
@@ -143,6 +145,7 @@ const props = withDefaults(
     headings: undefined,
     extensions: () => [],
     names: () => ({}),
+    addresses: () => [],
     suggest: undefined,
     limit: Infinity,
     placeholder: '',
@@ -551,10 +554,15 @@ watch(linkOpen, (open) => {
 /** What the address box shows while it is empty. */
 const LINK_PLACEHOLDER = 'https://'
 
+/** Whether an address starts with a word the app puts one in the place of. */
+function filledIn(address: string): boolean {
+  return props.addresses.some((word) => address.startsWith(word)) && !/\s/.test(address)
+}
+
 /** The address as a link takes it: a bare `example.com` gains `https://`. */
 function linkAddress(typed: string): string {
   const address = typed.trim()
-  return /^[a-z][a-z0-9+.-]*:/i.test(address) ? address : `https://${address}`
+  return filledIn(address) || /^[a-z][a-z0-9+.-]*:/i.test(address) ? address : `https://${address}`
 }
 
 function applyLink(): void {
@@ -569,7 +577,7 @@ function applyLink(): void {
   const href = linkAddress(linkHref.value)
   const allowed =
     props.dialect === 'discord' ? /^https?:\/\/\S+$/i : /^(?:https?:\/\/|mailto:)\S+$/i
-  if (!allowed.test(href)) {
+  if (!filledIn(href) && !allowed.test(href)) {
     linkError.value =
       props.dialect === 'discord' ? said.value.linkWebOnly : said.value.linkWebOrEmail
     return
@@ -741,6 +749,7 @@ onMounted(() => {
     content: model.value,
     extensions: props.extensions.map((piece) => piece.extension),
     additions: props.dialect === 'discord' && props.profile === 'full' ? [suggestions] : [],
+    addresses: () => props.addresses,
     names: () => names.value,
     placeholder: props.placeholder,
     attributes,
@@ -785,6 +794,16 @@ watch(model, (value) => {
     readValue(made)
   }
 })
+
+// The words that stand for an address say which of the text is a link, so it is read again.
+watch(
+  () => props.addresses.join('\n'),
+  () => {
+    if (engine.value) {
+      readValue(engine.value)
+    }
+  },
+)
 
 watch(
   () => props.disabled,

@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-25
+
+### Added
+
+- `addresses` on KitMarkdownEditor and KitDiscordEmbedEditor names the words an app puts an address in the place of as it posts, such as `$URL`. In the Discord dialect each is a link, alone or as another's address, where `[Watch]($URL)` was saved escaped (`\[Watch]($URL)`) and Discord showed it raw; and the Link tool takes one in either dialect, where it put `https://` before it.
+
+### Fixed
+
+- KitDiscordPreview and KitMarkdownEditor's Discord dialect read a link whose words hold an address, in angle brackets too (`[at <https://x.y/z>](https://x.y)`), as Discord does: as written.
+- KitDiscordPreview and KitMarkdownEditor's Discord dialect end an address where Discord does: at a bracket nothing in it opened, where punctuation or a mark follows, as in `(https://x.y),then` and `(https://x.y)**now**`, and before punctuation with a `*` or `_` after it. All of what followed showed as part of the link.
+- KitDiscordPreview and KitMarkdownEditor's Discord dialect read a mark with more signs at one end than the other (`*note**`, `**note***`) as Discord does, the signs too many outside it. It showed as plain words, and a text with one lost its italics once it was edited.
+
 ## [0.29.2] - 2026-12-25
 
 ### Changed
@@ -565,7 +577,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.29.2...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.30.0...HEAD
+[0.30.0]: https://github.com/jwill89/shared-components-vue/compare/v0.29.2...v0.30.0
 [0.29.2]: https://github.com/jwill89/shared-components-vue/compare/v0.29.1...v0.29.2
 [0.29.1]: https://github.com/jwill89/shared-components-vue/compare/v0.29.0...v0.29.1
 [0.29.0]: https://github.com/jwill89/shared-components-vue/compare/v0.28.1...v0.29.0

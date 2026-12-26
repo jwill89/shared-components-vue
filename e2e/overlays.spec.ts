@@ -80,7 +80,8 @@ test('the lightbox fits the screen, moves by the arrow keys, and gives focus bac
 
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('dialog', { name: 'The atlas on its side' })).toBeVisible()
-  await expect(page.getByText('3 of 3')).toBeVisible()
+  // Matched whole, since the announcement of the picture ends in its place too.
+  await expect(page.getByText('3 of 3', { exact: true })).toBeVisible()
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('dialog', { name: 'The oak shelf by the window' })).toBeVisible()
 

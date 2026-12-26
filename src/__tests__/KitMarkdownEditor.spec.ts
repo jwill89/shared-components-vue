@@ -250,6 +250,45 @@ describe('KitMarkdownEditor in the Discord dialect', () => {
     expect(state.value).toBe('see [this](https://x.y/page)')
   })
 
+  it.each(['discord', 'commonmark'])(
+    'links to a word the app puts an address in the place of, in the %s dialect',
+    async (dialect) => {
+      const { wrapper, state, tiptap } = await editor('see this', { dialect, addresses: ['$URL'] })
+      const link = async (href: string): Promise<void> => {
+        await press(tool(wrapper.element, 'Link'))
+        const address = await soon(() => {
+          const found = document.querySelector<HTMLInputElement>('.kit-popover input')
+          expect(found).not.toBeNull()
+          return found!
+        })
+        address.value = href
+        address.dispatchEvent(new Event('input'))
+        address.form?.requestSubmit()
+        await flushPromises()
+        // The popover hands focus back in a task of its own, and a press before that is lost to it.
+        await new Promise((done) => setTimeout(done))
+      }
+      tiptap.commands.setTextSelection({ from: 5, to: 9 })
+      await link(' $URL ')
+      expect(state.value).toBe('see [this]($URL)')
+      // One no word is named for is taken as the start of a web address, as any other is.
+      await link('$OTHER')
+      expect(state.value).toBe('see [this](https://$OTHER)')
+    },
+  )
+
+  it('reads its text again as the words that stand for an address change', async () => {
+    const { wrapper } = await alone({ modelValue: '[Watch]($URL) $URL', dialect: 'discord' })
+    const links = (): string[] =>
+      [...wrapper.element.querySelectorAll('.kit-markdown-editor__text a')].map(
+        (a) => a.textContent,
+      )
+    expect(links()).toEqual([])
+    await wrapper.setProps({ addresses: ['$URL'] })
+    expect(links()).toEqual(['Watch', '$URL'])
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+
   it('puts in a time, shown as the person chooses', async () => {
     const { wrapper, state } = await editor('', { dialect: 'discord' })
     await press(tool(wrapper.element, 'Time'))

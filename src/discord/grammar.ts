@@ -45,11 +45,6 @@ export type DiscordLine = DiscordInline[]
 const WORD = /[\p{L}\p{N}_]/u
 
 const ESCAPE = /^\\([^\p{L}\p{N}\s])/u
-// An address with a backslash in it is none to Discord.
-const ANGLE_LINK = /^<(https?:\/\/[^\s<>\\]+)>/
-// An address holds brackets in pairs, one pair inside another at most.
-const MASKED_LINK =
-  /^\[((?:\\[\s\S]|[^[\]\\])+)\]\((?:<(https?:\/\/[^\s<>\\]+)>|(https?:\/\/(?:[^\s()<\\]|\((?:[^\s()<\\]|\([^\s()<\\]*\))*\))+))(?:\s+"((?:\\"|[^"])*)")?\)/
 const CODE_FENCE_INLINE = /^```(?:[\w+\-.#]*\n)?([\s\S]+?)```/
 const CODE = /^(`+)([\s\S]*?[^`])\1(?!`)/
 const SPOILER = /^\|\|([^|][\s\S]*?)\|\|/
@@ -59,32 +54,139 @@ const UNDERLINE = /^__((?:\\[\s\S]|[^\\])+?)__(?![\p{L}\p{N}_])/u
 const ITALIC_UNDERSCORE = /^_((?:__|\\[\s\S]|_(?=[\p{L}\p{N}])|[^\\_])+?)_(?![\p{L}\p{N}_])/u
 const ITALIC_STAR = /^\*(?=[^\s*])((?:\*\*|\\[\s\S]|[^\\*])+?)\*(?!\*)/
 const STRIKE = /^~~([\s\S]+?)~~/
-// A run of text that can't start a mark, a link or a token.
-const PLAIN = /^[^\\<[`|*_~@h]+/
+// Words with none of a mark's signs in them, between a run of those signs at either end.
+const STARS = /^(\*+)((?:\\[\s\S]|[^\\*])+)(\*+)/
+const UNDERSCORES = /^(_+)((?:\\[\s\S]|[^\\_])+)(_+)(?![\p{L}\p{N}_])/u
+// The next run of signs, where it can only open a mark.
+const NEXT_OPENS = /^\s(?:[^*_]*\s)?([*_]+)(?=[\p{L}\p{N}])/u
+// The signs an address leaves out where they end it, or follow a bracket nothing in it opened.
+const ADDRESS_ENDS = '.,:;"\']_*~|'
 
-// Where marks only are read, a link or a token is a run of text, so no mark reaches inside one.
-const LINK_OR_TOKEN = new RegExp(
-  [ANGLE_LINK, TOKEN, MASKED_LINK].map((rule) => rule.source).join('|'),
-  'u',
-)
+/** How links are read, with the words that stand for an address beside `https://`. */
+export interface LinkRules {
+  /** What an address starts with: its scheme, or a word that stands for one. */
+  start: RegExp
+  /** All that may be an address, from its start to the next space or `<`. */
+  address: RegExp
+  /** One in angle brackets. */
+  angle: RegExp
+  /** Words with theirs. */
+  masked: RegExp
+  /** A link or a token where marks only are read: a run of text, so no mark reaches inside one. */
+  whole: RegExp
+  /** A run of text that can't start a mark, a link or a token. */
+  plain: RegExp
+}
 
-/** A masked link's words that hold an address of their own, which Discord leaves as written. */
-const HOLDS_ADDRESS = /(?<!<)https?\\?:\/\/\S/
+function linkRules(words: readonly string[]): LinkRules {
+  const literal = (text: string): string =>
+    text.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&').replace(/-/g, '\\x2d')
+  const named = words.map((word) => `|${literal(word)}`).join('')
+  const firsts = words.map((word) => literal(word.charAt(0))).join('')
+  const start = `(?:https?:\\/\\/${named})`
+  // All of an address, in signs that are `sign`: a scheme alone is none, where a word may be all.
+  const whole = (sign: string): string => `((?:https?:\\/\\/${sign}${named})${sign}*)`
+  // An address with a backslash in it is none to Discord.
+  const angle = `<${whole('[^\\s<>\\\\]')}>`
+  // An address holds brackets in pairs, one pair inside another at most.
+  const pair = '\\((?:[^\\s()<\\\\]|\\([^\\s()<\\\\]*\\))*\\)'
+  const masked = `\\[((?:\\\\[\\s\\S]|[^[\\]\\\\])+)\\]\\((?:${angle}|${whole(`(?:[^\\s()<\\\\]|${pair})`)})(?:\\s+"((?:\\\\"|[^"])*)")?\\)`
+  return {
+    start: new RegExp(start, 'g'),
+    address: new RegExp(`^(${start})[^\\s<]*`),
+    angle: new RegExp(`^${angle}`),
+    masked: new RegExp(`^${masked}`),
+    whole: new RegExp(`^(?:${angle}|${TOKEN.source.replace(/^\^/, '')}|${masked})`, 'u'),
+    plain: new RegExp(`^[^\\\\<[\`|*_~@h${firsts}]+`),
+  }
+}
+
+const RULES = new Map<string, LinkRules>()
+
+/** The rules for text whose `words` an app puts an address in the place of, such as `$URL`. */
+export function linkRulesFor(words: readonly string[]): LinkRules {
+  const key = words.join('\n')
+  const rules = RULES.get(key) ?? linkRules(words)
+  RULES.set(key, rules)
+  return rules
+}
+
+const WEB = linkRulesFor([])
+
+/** Whether an address is one Discord takes; a word that stands for one is known only once filled. */
+function taken(href: string): boolean {
+  return !/^https?:/.test(href) || URL.canParse(href)
+}
 
 /**
  * The address `text` starts with, as Discord reads one with nothing round it: to the next space
  * or `<`, without the punctuation of the sentence it ends, though a bracket it opened is its own.
  * Empty where Discord makes no link.
  */
-export function bareAddress(text: string): string {
-  let address = /^https?:\/\/[^\s<]+/.exec(text)?.[0] ?? ''
-  for (;;) {
-    const unopened = address.endsWith(')') && address.split('(').length < address.split(')').length
-    if (!unopened && !/[.,:;"'\]]$|(?<!~)~$|(?<!\|)\|$/.test(address)) {
-      return !address.includes('\\') && URL.canParse(address) ? address : ''
+export function bareAddress(text: string, links: LinkRules = WEB): string {
+  const found = links.address.exec(text)
+  const start = group(found, 1)
+  const rest = group(found, 0).slice(start.length)
+  let open = 0
+  let end = 0
+  for (; end < rest.length; end++) {
+    const sign = rest.charAt(end)
+    const next = rest.charAt(end + 1)
+    if (sign === '(') {
+      open++
+    } else if (sign === ')' && open) {
+      open--
+    } else if (sign === ')' ? next === ')' || ADDRESS_ENDS.includes(next) : sign + next === '](') {
+      break
     }
-    address = address.slice(0, -1)
   }
+  // Back over what ends it: a sign of two (`~~`, `||`) is its own, and so is a `*` or `_` with no
+  // punctuation before it.
+  for (let at = end - 1; at >= 0 && ADDRESS_ENDS.includes(rest.charAt(at)); at--) {
+    const sign = rest.charAt(at)
+    if ((sign === '~' || sign === '|') && rest.charAt(at - 1) === sign) {
+      break
+    }
+    if (sign !== '*' && sign !== '_') {
+      end = at
+    }
+  }
+  const address = start + rest.slice(0, end)
+  return !address.includes('\\') && taken(address) ? address : ''
+}
+
+/**
+ * How many more signs open the mark `rest` starts with than close it, below zero where more close
+ * it, and `rest` up to the last that closes it. As Discord pairs them, the ones too many are words
+ * outside the mark (`*words**`). None are where a sign later on the line may pair with them.
+ */
+function signsOver(
+  rest: string,
+  afterWord: boolean,
+  links: LinkRules,
+): { over: number; mark: string } {
+  const found = STARS.exec(rest) ?? (afterWord ? null : UNDERSCORES.exec(rest))
+  const over = group(found, 1).length - group(found, 3).length
+  const words = group(found, 2)
+  // Signs hard after an address are the address's.
+  const inAddress = words.slice(words.search(/\S*$/)).search(links.start) !== -1
+  if (!found || !over || inAddress || /^\s/.test(words)) {
+    return { over: 0, mark: rest }
+  }
+  const after = rest.slice(found[0].length)
+  // Discord pairs no two runs of three signs between them where either could open or close.
+  const apart = over < 0 && group(NEXT_OPENS.exec(after), 1).length - over === 3
+  return apart || !after.includes(rest.charAt(0))
+    ? { over, mark: rest.slice(0, found[0].length + over) }
+    : { over: 0, mark: rest }
+}
+
+/** Whether a masked link's words hold an address of their own, which Discord leaves as written. */
+function holdsAddress(words: string, links: LinkRules): boolean {
+  const shown = words.replace(/\\([^\p{L}\p{N}\s])/gu, '$1')
+  return [...shown.matchAll(links.start)].some(({ index }) =>
+    bareAddress(shown.slice(index), links),
+  )
 }
 
 /** A group of a match: empty where the group took no part in it. */
@@ -110,7 +212,7 @@ function pushText(out: DiscordInline[], text: string): void {
  * The marks, links and tokens of one line. With `marksOnly`, links and tokens are left as they
  * are written, as Discord leaves them in an embed's title or a field's name.
  */
-export function parseInline(src: string, marksOnly = false): DiscordLine {
+export function parseInline(src: string, marksOnly = false, links = WEB): DiscordLine {
   const out: DiscordInline[] = []
   let rest = src
   // The character before `rest`, which `_` and `__` look at.
@@ -121,16 +223,23 @@ export function parseInline(src: string, marksOnly = false): DiscordLine {
   }
   while (rest) {
     let found: RegExpExecArray | null
-    const address = bareAddress(rest)
+    const address = bareAddress(rest, links)
     const afterWord = WORD.test(before)
+    const { over, mark } = signsOver(rest, afterWord, links)
+    if (over > 0) {
+      // `before` stays what stands ahead of them, since they are no word.
+      pushText(out, rest.slice(0, over))
+      rest = rest.slice(over)
+      continue
+    }
     if ((found = ESCAPE.exec(rest))) {
       pushText(out, group(found, 1))
-    } else if (marksOnly && (address || (found = LINK_OR_TOKEN.exec(rest)))) {
+    } else if (marksOnly && (address || (found = links.whole.exec(rest)))) {
       const whole = address || group(found, 0)
       pushText(out, whole)
       take(whole)
       continue
-    } else if ((found = ANGLE_LINK.exec(rest)) && URL.canParse(group(found, 1))) {
+    } else if ((found = links.angle.exec(rest)) && taken(group(found, 1))) {
       const href = group(found, 1)
       out.push({ type: 'link', href, form: 'angle', children: [{ type: 'text', text: href }] })
     } else if ((found = TOKEN.exec(rest))) {
@@ -143,9 +252,9 @@ export function parseInline(src: string, marksOnly = false): DiscordLine {
       out.push({ type: 'link', href: address, form: 'bare', children })
       take(address)
       continue
-    } else if ((found = MASKED_LINK.exec(rest))) {
+    } else if ((found = links.masked.exec(rest))) {
       const href = group(found, 2) || group(found, 3)
-      if (HOLDS_ADDRESS.test(group(found, 1)) || !URL.canParse(href)) {
+      if (holdsAddress(group(found, 1), links) || !taken(href)) {
         pushText(out, found[0])
         take(found[0])
         continue
@@ -155,7 +264,7 @@ export function parseInline(src: string, marksOnly = false): DiscordLine {
         href,
         form: found[2] ? 'masked-angle' : 'masked',
         // Its words hold marks alone: a token or an address there shows as it is written.
-        children: parseInline(group(found, 1), true),
+        children: parseInline(group(found, 1), true, links),
       }
       if (found[4]) {
         link.title = found[4].replace(/\\"/g, '"')
@@ -164,19 +273,19 @@ export function parseInline(src: string, marksOnly = false): DiscordLine {
     } else if ((found = CODE_FENCE_INLINE.exec(rest)) || (found = CODE.exec(rest))) {
       out.push({ type: 'code', text: group(found, found.length - 1) })
     } else if ((found = SPOILER.exec(rest))) {
-      out.push({ type: 'spoiler', children: parseInline(group(found, 1), marksOnly) })
-    } else if ((found = BOLD.exec(rest))) {
-      out.push({ type: 'bold', children: parseInline(group(found, 1), marksOnly) })
-    } else if (!afterWord && (found = ITALIC_UNDERSCORE.exec(rest))) {
-      out.push({ type: 'italic', children: parseInline(group(found, 1), marksOnly) })
-    } else if (!afterWord && (found = UNDERLINE.exec(rest))) {
-      out.push({ type: 'underline', children: parseInline(group(found, 1), marksOnly) })
-    } else if ((found = ITALIC_STAR.exec(rest))) {
-      out.push({ type: 'italic', children: parseInline(group(found, 1), marksOnly) })
+      out.push({ type: 'spoiler', children: parseInline(group(found, 1), marksOnly, links) })
+    } else if ((found = BOLD.exec(mark))) {
+      out.push({ type: 'bold', children: parseInline(group(found, 1), marksOnly, links) })
+    } else if (!afterWord && (found = ITALIC_UNDERSCORE.exec(mark))) {
+      out.push({ type: 'italic', children: parseInline(group(found, 1), marksOnly, links) })
+    } else if (!afterWord && (found = UNDERLINE.exec(mark))) {
+      out.push({ type: 'underline', children: parseInline(group(found, 1), marksOnly, links) })
+    } else if ((found = ITALIC_STAR.exec(mark))) {
+      out.push({ type: 'italic', children: parseInline(group(found, 1), marksOnly, links) })
     } else if ((found = STRIKE.exec(rest))) {
-      out.push({ type: 'strike', children: parseInline(group(found, 1), marksOnly) })
+      out.push({ type: 'strike', children: parseInline(group(found, 1), marksOnly, links) })
     } else {
-      const plain = PLAIN.exec(rest)?.[0] ?? rest.charAt(0)
+      const plain = links.plain.exec(rest)?.[0] ?? rest.charAt(0)
       pushText(out, plain)
       take(plain)
       continue
@@ -225,6 +334,7 @@ function readList(
   lines: readonly string[],
   at: number,
   first: ListLine,
+  links: LinkRules,
 ): { block: DiscordBlock; next: number } {
   const items: DiscordBlock[][] = []
   let i = at
@@ -233,17 +343,19 @@ function readList(
     if (item?.indent !== first.indent || item.ordered !== first.ordered) {
       break
     }
-    const content: DiscordBlock[] = [{ type: 'line', children: parseInline(item.text) }]
+    const content: DiscordBlock[] = [
+      { type: 'line', children: parseInline(item.text, false, links) },
+    ]
     i++
     while (i < lines.length) {
       const line = lineAt(lines, i)
       const nested = listLine(line)
       if (nested && nested.indent > first.indent) {
-        const read = readList(lines, i, nested)
+        const read = readList(lines, i, nested, links)
         content.push(read.block)
         i = read.next
       } else if (!nested && line.trim() && indentOf(line) > first.indent) {
-        content.push({ type: 'line', children: parseInline(line.trim()) })
+        content.push({ type: 'line', children: parseInline(line.trim(), false, links) })
         i++
       } else {
         break
@@ -257,7 +369,7 @@ function readList(
   }
 }
 
-function readBlocks(lines: readonly string[], inQuote: boolean): DiscordBlock[] {
+function readBlocks(lines: readonly string[], inQuote: boolean, links: LinkRules): DiscordBlock[] {
   const blocks: DiscordBlock[] = []
   let i = 0
   while (i < lines.length) {
@@ -279,7 +391,7 @@ function readBlocks(lines: readonly string[], inQuote: boolean): DiscordBlock[] 
     }
     if (!inQuote && line.startsWith('>>> ')) {
       const rest = [line.slice(4), ...lines.slice(i + 1)]
-      blocks.push({ type: 'quote', toEnd: true, children: readBlocks(rest, true) })
+      blocks.push({ type: 'quote', toEnd: true, children: readBlocks(rest, true, links) })
       break
     }
     if (!inQuote && QUOTE_LINE.test(line)) {
@@ -288,7 +400,7 @@ function readBlocks(lines: readonly string[], inQuote: boolean): DiscordBlock[] 
         quoted.push(lineAt(lines, i).replace(QUOTE_LINE, ''))
         i++
       }
-      blocks.push({ type: 'quote', toEnd: false, children: readBlocks(quoted, true) })
+      blocks.push({ type: 'quote', toEnd: false, children: readBlocks(quoted, true, links) })
       continue
     }
     const heading = HEADING.exec(line)
@@ -296,16 +408,20 @@ function readBlocks(lines: readonly string[], inQuote: boolean): DiscordBlock[] 
     const item = listLine(line)
     if (heading) {
       const level = group(heading, 1).length as 1 | 2 | 3
-      blocks.push({ type: 'heading', level, children: parseInline(group(heading, 2)) })
+      blocks.push({
+        type: 'heading',
+        level,
+        children: parseInline(group(heading, 2), false, links),
+      })
     } else if (subtext) {
-      blocks.push({ type: 'subtext', children: parseInline(group(subtext, 1)) })
+      blocks.push({ type: 'subtext', children: parseInline(group(subtext, 1), false, links) })
     } else if (item) {
-      const read = readList(lines, i, item)
+      const read = readList(lines, i, item, links)
       blocks.push(read.block)
       i = read.next
       continue
     } else {
-      blocks.push({ type: 'line', children: line ? parseInline(line) : [] })
+      blocks.push({ type: 'line', children: line ? parseInline(line, false, links) : [] })
     }
     i++
   }
@@ -316,10 +432,10 @@ function readBlocks(lines: readonly string[], inQuote: boolean): DiscordBlock[] 
  * A message's text, an embed's words or a field's value, as Discord reads it. Blank lines at
  * either end are left out, as Discord leaves them out of a message.
  */
-export function parseDiscord(text: string): DiscordBlock[] {
+export function parseDiscord(text: string, links = WEB): DiscordBlock[] {
   const lines = text
     .replace(/\r\n?/g, '\n')
     .replace(/^\n+|\n+$/g, '')
     .split('\n')
-  return lines.length === 1 && lines[0] === '' ? [] : readBlocks(lines, false)
+  return lines.length === 1 && lines[0] === '' ? [] : readBlocks(lines, false, links)
 }

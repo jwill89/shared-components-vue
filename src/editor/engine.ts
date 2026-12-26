@@ -30,7 +30,7 @@ import {
 import { Plugin } from '@tiptap/pm/state'
 import { StarterKit, type StarterKitOptions } from '@tiptap/starter-kit'
 import { Marked, type marked } from 'marked'
-import { parseDiscord, parseInline } from '../discord/grammar'
+import { linkRulesFor, parseDiscord, parseInline, type LinkRules } from '../discord/grammar'
 import type { KitDiscordNames } from '../discord/tokens'
 import { DiscordToken, Spoiler, Subtext, blockContent, inlineContent } from './discord'
 import { AS_READ, TYPED_BY_KIT, typedMarkdown, type TypingOptions } from './typing'
@@ -47,6 +47,8 @@ export interface EngineOptions {
   extensions: readonly AnyExtension[]
   /** The kit's own pieces the component adds: the Discord dialect's suggestions. */
   additions?: readonly AnyExtension[]
+  /** The words an app puts an address in the place of, as they stand. */
+  addresses: () => readonly string[]
   /** The names Discord's tokens show by, as they stand. */
   names: () => KitDiscordNames
   /** Shown while it is empty. */
@@ -411,7 +413,7 @@ function PastedText(taken: () => Fragment | null): AnyExtension {
 function extensionsFor(
   options: EngineOptions,
   views: Set<() => void>,
-  read: TypingOptions['read'],
+  typing: Pick<TypingOptions, 'read' | 'links'>,
 ): Extensions {
   const { dialect, profile } = options
   const app = flattenExtensions([...options.extensions])
@@ -434,7 +436,7 @@ function extensionsFor(
   } else if (profile === 'full') {
     list.push(InlineSource, BlockSource, TaskItems, TaskBox)
   }
-  list.push(WrittenForm, ...typedMarkdown({ dialect, replaced, read }))
+  list.push(WrittenForm, ...typedMarkdown({ dialect, replaced, ...typing }))
   // TipTap's Markdown reads the CommonMark dialect, and reads an app's own Markdown in it.
   if (dialect === 'commonmark' && profile !== 'plain') {
     const parser = new Marked({ gfm: true, breaks: false })
@@ -482,6 +484,8 @@ export function createEngine(options: EngineOptions): Engine {
     return editor.markdown
   }
 
+  const links = (): LinkRules => linkRulesFor(options.addresses())
+
   /** Markdown as the editor's document. */
   const parse = (text: string): JSONContent => {
     if (profile === 'plain') {
@@ -490,13 +494,13 @@ export function createEngine(options: EngineOptions): Engine {
     if (profile === 'inline') {
       const content =
         dialect === 'discord'
-          ? inlineContent(parseInline(text.replace(/\s*\n\s*/g, ' '), true))
+          ? inlineContent(parseInline(text.replace(/\s*\n\s*/g, ' '), true, links()))
           : flatten(markdown().parse(text))
       return { type: 'doc', content: [paragraph(content)] }
     }
     const content =
       dialect === 'discord'
-        ? blockContent(parseDiscord(text))
+        ? blockContent(parseDiscord(text, links()))
         : (markdown().parse(text).content ?? [])
     return { type: 'doc', content: content.length ? content : [paragraph([])] }
   }
@@ -505,6 +509,7 @@ export function createEngine(options: EngineOptions): Engine {
     writeMarkdown(doc, {
       dialect,
       profile,
+      links: links(),
       delegated: app,
       fallback: (node, parent, index) => markdown().renderNodeToMarkdown(node, parent, index),
     })
@@ -521,7 +526,10 @@ export function createEngine(options: EngineOptions): Engine {
     const line = parse(source).content?.[0]
     return (line?.type === 'paragraph' ? line.content : line && [line]) ?? []
   }
-  const extensions = [...extensionsFor(options, views, readPart), PastedText(taken)]
+  const extensions = [
+    ...extensionsFor(options, views, { read: readPart, links }),
+    PastedText(taken),
+  ]
   const pieces = flattenExtensions(extensions).map((extension) => extension.name)
   // Every piece's own typing rules, but for the marks typing.ts takes unless the app's stand in;
   // and its own pasting rules, but in Discord for bold's, whose `__` is underline.

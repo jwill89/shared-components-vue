@@ -7,7 +7,7 @@
 // A node the kit doesn't know, from an app's own extension, is written by that extension's own
 // Markdown through `fallback`.
 import type { JSONContent } from '@tiptap/core'
-import { bareAddress } from '../discord/grammar'
+import { bareAddress, type LinkRules } from '../discord/grammar'
 import { TOKEN } from '../discord/tokens'
 
 export type KitEditorDialect = 'commonmark' | 'discord'
@@ -16,6 +16,8 @@ export type KitEditorProfile = 'full' | 'inline' | 'plain'
 export interface WriteOptions {
   dialect: KitEditorDialect
   profile: KitEditorProfile
+  /** How the Discord dialect reads links. */
+  links: LinkRules
   /** The nodes an app's own extensions make, which `fallback` writes. */
   delegated: ReadonlySet<string>
   /** Writes a node of an app's own, by its own extension's Markdown. */
@@ -265,7 +267,7 @@ class Writer {
       this.dialect === 'discord' ||
       children.every((child) => 'leaf' in child && child.leaf.type === 'text')
     if (plain && !title && (text === href || `mailto:${text}` === href)) {
-      if (this.dialect === 'discord' && /^https?:\/\//.test(href)) {
+      if (this.dialect === 'discord' && this.options.links.address.test(href)) {
         return mark.attrs?.form === 'angle' ? `<${href}>` : { href }
       }
       if (this.dialect === 'commonmark' && AUTOLINK_ADDRESS.test(href)) {
@@ -378,7 +380,8 @@ class Writer {
         }
         return 'core' in next ? next.lead + next.delimiter + next.core + next.delimiter : next.href
       })
-      return bareAddress(part.href + rest.join('')) === part.href ? part.href : `<${part.href}>`
+      const { href } = part
+      return bareAddress(href + rest.join(''), this.options.links) === href ? href : `<${href}>`
     })
     const firstOf = (piece: string | Span | undefined): string => {
       if (piece === undefined) {

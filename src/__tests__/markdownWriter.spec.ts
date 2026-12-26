@@ -17,6 +17,7 @@ function engine(
   content = '',
   profile: KitEditorProfile = 'full',
   extensions: AnyExtension[] = [],
+  addresses: readonly string[] = [],
 ): Engine {
   const element = document.createElement('div')
   document.body.append(element)
@@ -26,6 +27,7 @@ function engine(
     profile,
     content,
     extensions,
+    addresses: () => addresses,
     names: () => ({}),
     placeholder: '',
     attributes: () => ({}),
@@ -335,6 +337,8 @@ const TYPED: Record<KitEditorDialect, string[]> = {
     'Read https://x.y/a?b=1&c=2.',
     '(https://x.y), https://x.y/a_(b) and (https://x.y/a_(b))',
     'https://x.y/a_ https://x.y/a** https://x.y/a! https://x.y/a? https://x.y/a~~',
+    '(https://x.y/v)**now** (https://x.y/v)||now||, (see https://x.y/v)*now*',
+    '(https://x.y/v),then (https://x.y).Then (**https://x.y/v**)__b__',
     'https://x.y/((a)) and https://x.y?u=https://z.w/b&c',
     '**https://x.y/a_** *https://x.y/a* ***https://x.y/a*** ~~https://x.y/a~~',
     '||https://x.y/a_|| __https://x.y/a_b__ 5 https://x.y/a* b',
@@ -415,6 +419,25 @@ describe('Markdown typed out', () => {
     ]) {
       expect({ text, written: typed(text) }).toEqual({ text, written: text })
     }
+  })
+
+  it('keeps a mark with more signs at one end than the other, those too many outside it', () => {
+    for (const [text, written] of [
+      ['*note**', '*note*\\*'],
+      ['**note*** and', '**note**\\* and'],
+      ['***note**', '\\***note**'],
+      ['_note__', '*note*\\_'],
+      ['*wow!** Come and see **this**', '*wow!*\\* Come and see **this**'],
+    ] as const) {
+      expect({ text, written: engine('discord', text).write() }).toEqual({ text, written })
+      expect(oracleFlat(written)).toEqual(oracleFlat(text))
+    }
+  })
+
+  it('leaves a bracket to the address it is typed in', () => {
+    const text = 'https://x.y/v[w](https://x.y)'
+    const written = typed(text)
+    expect(oracleFlat(written)).toEqual(oracleFlat(text))
   })
 
   it('means what Discord reads, whatever sign stands beside an address', () => {
@@ -626,6 +649,62 @@ describe('a bare address in the Discord dialect', () => {
       expect(links(target)).toEqual([['https://x.y', 'https://x.y']])
     })
     expect(dispatched).not.toHaveBeenCalled()
+  })
+})
+
+describe('a word the app puts an address in the place of', () => {
+  const ADDRESSES = ['$URL', '$VIDEO_URL', '{link}']
+  const filled = (text: string): string =>
+    text.replace(/\$URL|\$VIDEO_URL|\{link\}/g, 'https://x.y/v')
+  const TEXTS = [
+    '[Watch]($URL)',
+    '[$TITLE](<$URL>) now',
+    '[Watch]($VIDEO_URL "a title") and [**b** `c`]({link})',
+    '**$STREAMER** is live: $URL',
+    '$URL. ($URL) $URL, "$URL" {link}: <$URL>',
+    '**$URL** ||<$URL>|| *see $URL*',
+    '$URL?t=10 $URL/a_ [at]($URL?t=10) $URL/*a* b',
+    '- [Watch]($URL)',
+    '`$URL` `[a]($URL)`',
+  ]
+  const open = (content = ''): Engine => engine('discord', content, 'full', [], ADDRESSES)
+
+  it('is an address, typed or read, and is written as it was', () => {
+    for (const text of TEXTS) {
+      const target = open()
+      type(target, text)
+      const typed = target.write()
+      expect({ text, typed, read: open(text).write() }).toEqual({ text, typed: text, read: text })
+      const shown = JSON.parse(filled(JSON.stringify(target.editor.getJSON()))) as JSONContent
+      expect({ text, shown: documentFlat(shown) }).toEqual({
+        text,
+        shown: oracleFlat(filled(text)),
+      })
+    }
+  })
+
+  it('is words where none is named, and no link’s address where its words hold one', () => {
+    expect(typed('[Watch]($URL) $URL')).toBe('\\[Watch]($URL) $URL')
+    // Discord shows a link whose words hold an address as it is written.
+    const target = open()
+    type(target, '[$URL]($URL)')
+    expect(target.write()).toBe('[$URL]($URL)')
+  })
+
+  it('goes in angle brackets where what follows it would be read as part of it', () => {
+    const target = open('$URL')
+    target.editor
+      .chain()
+      .setMeta('preventAutolink', true)
+      .insertContentAt(5, { type: 'text', text: 'b', marks: [{ type: 'bold' }] })
+      .run()
+    expect(target.write()).toBe('<$URL>**b**')
+  })
+
+  it('is a link’s address in the CommonMark dialect too', () => {
+    const target = engine('commonmark', '', 'full', [], ADDRESSES)
+    type(target, '[Watch]($URL) $URL')
+    expect(target.write()).toBe('[Watch]($URL) $URL')
   })
 })
 

@@ -17,10 +17,10 @@ import {
   type Range,
 } from '@tiptap/core'
 import { isHistoryTransaction } from '@tiptap/pm/history'
-import type { Mark, MarkType, Node } from '@tiptap/pm/model'
+import { Mark, type MarkType, type Node } from '@tiptap/pm/model'
 import { Plugin, type EditorState, type Transaction } from '@tiptap/pm/state'
 import { AddMarkStep, ReplaceStep } from '@tiptap/pm/transform'
-import { bareAddress } from '../discord/grammar'
+import { bareAddress, type LinkRules } from '../discord/grammar'
 import type { KitEditorDialect } from './writer'
 
 export interface TypingOptions {
@@ -29,6 +29,8 @@ export interface TypingOptions {
   replaced: ReadonlySet<string>
   /** Part of a line as the dialect reads it. */
   read: (source: string) => JSONContent[]
+  /** How links are read, as it stands. */
+  links: () => LinkRules
 }
 
 /** Text put in as the dialect read it, whose addresses left as words stay words. */
@@ -72,13 +74,26 @@ const TYPED_MARKS: Readonly<Record<KitEditorDialect, readonly [RegExp, string][]
 export const TYPED_BY_KIT: readonly string[] = ['bold', 'italic', 'strike', 'code']
 
 const CODE_OPEN = /(?<![\p{L}\p{N}`])(?:``(?!`)|`(?![\s`]))[^`]*$/u
-/** An address, or a token or address in angle brackets not yet closed, whose signs are its own. */
-const WHOLE_OPEN = /(?:https?:\/\/|<(?:[@#:/]|[a-z][a-z\d+.-]*:))\S*$/i
+/** A token or an address in angle brackets not yet closed. */
+const ANGLE_OPEN = /<(?:[@#:/]|[a-z][a-z\d+.-]*:)/i
 
-/** Whether a backtick in `before` opens code no other has closed, whose words are as typed. */
-function inCode(before: string): boolean {
-  const open = CODE_OPEN.exec(before)
-  return open !== null && !WHOLE_OPEN.test(before.slice(0, open.index))
+/** Whether `at` in `line` is in an address, or in what ANGLE_OPEN finds, whose signs are its own. */
+function inWhole(line: string, at: number, links: LinkRules): boolean {
+  const from = line.slice(0, at).search(/\S*$/)
+  const last = line.slice(from, at)
+  return (
+    ANGLE_OPEN.test(last) ||
+    [...last.matchAll(links.start)].some(({ index }) => {
+      const address = bareAddress(line.slice(from + index), links)
+      return !address || from + index + address.length > at
+    })
+  )
+}
+
+/** Whether a backtick ahead of `at` opens code no other has closed, whose words are as typed. */
+function inCode(line: string, at: number, links: LinkRules): boolean {
+  const open = CODE_OPEN.exec(line.slice(0, at))
+  return open !== null && !inWhole(line, open.index, links)
 }
 
 /** What stands for code, or for a piece in a line, whose signs are its own. */
@@ -96,10 +111,9 @@ function signsOf(line: Node): string {
 }
 
 /** Where a mark closes at the end of `line`. */
-function closedMark(rule: RegExp, line: string): InputRuleMatch | null {
+function closedMark(rule: RegExp, line: string, links: LinkRules): InputRuleMatch | null {
   const found = rule.exec(line)
-  const before = line.slice(0, found?.index)
-  return found?.[1] && !inCode(before) && !WHOLE_OPEN.test(before)
+  return found?.[1] && !inCode(line, found.index, links) && !inWhole(line, found.index, links)
     ? { index: found.index, text: found[0], replaceWith: found[1] }
     : null
 }
@@ -157,24 +171,45 @@ interface Run {
   from: number
   text: string
   form: 'bare' | 'angle'
+  /** Where in it the marks change, so that a mark's signs are written there. */
+  changes: number[]
+}
+
+/** The bare address `run` has at `index`, as Discord reads it among the signs its marks take. */
+function addressIn(run: Run, index: number, links: LinkRules): string {
+  const words = run.text.slice(index)
+  let signed = ''
+  let taken = 0
+  const signs = run.changes.flatMap((change) => {
+    const at = change - index
+    if (at <= 0) {
+      return []
+    }
+    signed += words.slice(taken, at)
+    taken = at
+    signed += '*'
+    return [signed.length]
+  })
+  const { length } = bareAddress(signed + words.slice(taken), links)
+  return words.slice(0, length - signs.filter((sign) => sign <= length).length)
 }
 
 /**
  * The address `line` ends with, less the signs that close a mark round it, or are the first of
  * the two that do, so the mark's own rule finds them outside the link.
  */
-function withoutClosing(line: string, address: string): string {
+function withoutClosing(line: string, address: string, links: LinkRules): string {
   const closes = TYPED_MARKS.discord.some(
-    ([rule]) => closedMark(rule, line) ?? closedMark(rule, line + line.slice(-1)),
+    ([rule]) => closedMark(rule, line, links) ?? closedMark(rule, line + line.slice(-1), links),
   )
-  return closes ? withoutClosing(line.slice(0, -1), address.slice(0, -1)) : address
+  return closes ? withoutClosing(line.slice(0, -1), address.slice(0, -1), links) : address
 }
 
 /**
  * Makes a link of each address in the words `range` touches, as Discord reads one. A link on its
  * own address follows it as it is changed; one on words is left alone.
  */
-function linkAddresses(tr: Transaction, range: Range, link: MarkType): void {
+function linkAddresses(tr: Transaction, range: Range, link: MarkType, links: LinkRules): void {
   tr.doc.nodesBetween(range.from, range.to, (block, pos) => {
     if (!block.isTextblock || block.type.spec.code) {
       return !block.isTextblock
@@ -187,6 +222,7 @@ function linkAddresses(tr: Transaction, range: Range, link: MarkType): void {
     const to = line.length - after.length + after.search(/\s|$/)
     const runs: Run[] = []
     let joins = false
+    let marks: readonly Mark[] = []
     block.nodesBetween(from, to, (node, at) => {
       const made = link.isInSet(node.marks)?.attrs
       // One pasted in, or put in by the Link tool, says nothing of how it is written.
@@ -201,31 +237,36 @@ function linkAddresses(tr: Transaction, range: Range, link: MarkType): void {
       }
       const text = line.slice(Math.max(from, at), Math.min(to, at + node.nodeSize))
       const last = runs.at(-1)
+      const own = link.removeFromSet(node.marks)
       if (joins && last?.form === form) {
+        if (!Mark.sameSet(marks, own)) {
+          last.changes.push(last.text.length)
+        }
         last.text += text
       } else {
-        runs.push({ from: Math.max(from, at), text, form })
+        runs.push({ from: Math.max(from, at), text, form, changes: [] })
       }
       joins = true
+      marks = own
     })
     for (const run of runs) {
       const end = run.from + run.text.length
       let done = run.from
-      for (const { index } of run.text.matchAll(/https?:\/\//g)) {
+      for (const { index } of run.text.matchAll(links.start)) {
         const at = run.from + index
         const words = line.slice(at, end)
         // One closed in angle brackets waits for the rule that reads it whole.
         const waits = line.charAt(at - 1) === '<' && /^[^\s<>]+>/.exec(words)?.[0]
         const whole =
-          run.form === 'angle' ? words.slice(0, words.search(/\s|$/)) : bareAddress(words)
-        const address = inCode(line.slice(0, at)) ? '' : whole
+          run.form === 'angle' ? words.slice(0, words.search(/\s|$/)) : addressIn(run, index, links)
+        const address = inCode(line, at, links) ? '' : whole
         if (at < done || !(waits || address)) {
           continue
         }
         tr.removeMark(start + done, start + at, link)
         done = at + (waits || address).length
         if (!waits) {
-          const href = withoutClosing(line.slice(0, done), address)
+          const href = withoutClosing(line.slice(0, done), address, links)
           done = at + href.length
           tr.addMark(start + at, start + done, link.create({ href, form: run.form }))
         }
@@ -249,52 +290,53 @@ function byHand(tr: Transaction): boolean {
 }
 
 /** Discord's bare addresses, each a link as it is typed. A word still being composed waits. */
-const BareAddresses = Extension.create({
-  name: 'kitBareAddresses',
-  addProseMirrorPlugins() {
-    const { editor } = this
-    const { link } = editor.schema.marks
-    if (!link) {
-      return []
-    }
-    return [
-      new Plugin({
-        appendTransaction: (transactions, old, { tr }) => {
-          if (editor.view.composing || !transactions.some(byHand)) {
-            return null
-          }
-          const changes = getChangedRanges(combineTransactionSteps(old.doc, [...transactions]))
-          changes.forEach(({ newRange }) => {
-            linkAddresses(tr, newRange, link)
-          })
-          return tr.steps.length ? tr : null
-        },
-        props: {
-          handleDOMEvents: {
-            compositionend: (composed) => {
-              setTimeout(() => {
-                if (!composed.isDestroyed) {
-                  const { tr, selection } = composed.state
-                  linkAddresses(tr, selection, link)
-                  if (tr.steps.length) {
-                    composed.dispatch(tr)
+const bareAddresses = (links: () => LinkRules) =>
+  Extension.create({
+    name: 'kitBareAddresses',
+    addProseMirrorPlugins() {
+      const { editor } = this
+      const { link } = editor.schema.marks
+      if (!link) {
+        return []
+      }
+      return [
+        new Plugin({
+          appendTransaction: (transactions, old, { tr }) => {
+            if (editor.view.composing || !transactions.some(byHand)) {
+              return null
+            }
+            const changes = getChangedRanges(combineTransactionSteps(old.doc, [...transactions]))
+            changes.forEach(({ newRange }) => {
+              linkAddresses(tr, newRange, link, links())
+            })
+            return tr.steps.length ? tr : null
+          },
+          props: {
+            handleDOMEvents: {
+              compositionend: (composed) => {
+                setTimeout(() => {
+                  if (!composed.isDestroyed) {
+                    const { tr, selection } = composed.state
+                    linkAddresses(tr, selection, link, links())
+                    if (tr.steps.length) {
+                      composed.dispatch(tr)
+                    }
                   }
-                }
-              })
-              return false
+                })
+                return false
+              },
             },
           },
-        },
-      }),
-    ]
-  },
-})
+        }),
+      ]
+    },
+  })
 
 /**
  * A mark made as its closing sign is typed. What is typed next carries the marks that sign had:
  * TipTap ends only the mark just closed, and the words after `***both***` would go on in italic.
  */
-function typedMark(rule: RegExp, type: MarkType): InputRule {
+function typedMark(rule: RegExp, type: MarkType, links: () => LinkRules): InputRule {
   const made = markInputRule({ find: rule, type })
   return new InputRule({
     find: rule,
@@ -303,7 +345,9 @@ function typedMark(rule: RegExp, type: MarkType): InputRule {
       const { from, to } = props.range
       const { parent, parentOffset } = doc.resolve(from)
       const line = signsOf(parent).slice(0, parentOffset + to - from)
-      if (closedMark(rule, line + props.match[0].slice(to - from))?.index !== parentOffset) {
+      if (
+        closedMark(rule, line + props.match[0].slice(to - from), links())?.index !== parentOffset
+      ) {
         return null
       }
       const outside = doc.resolve(to).marks()
@@ -318,7 +362,11 @@ function typedMark(rule: RegExp, type: MarkType): InputRule {
  * Italic closed hard after code (`*see \`this\`*`), where TipTap runs no typing rule. The marks of
  * two signs need none of this: the second comes after the first.
  */
-function italicRoundCode(dialect: KitEditorDialect, italic: MarkType): Plugin {
+function italicRoundCode(
+  dialect: KitEditorDialect,
+  italic: MarkType,
+  links: () => LinkRules,
+): Plugin {
   const rules = TYPED_MARKS[dialect].filter(([, name]) => name === italic.name)
   const coded = (marks: readonly Mark[] = []): boolean => marks.some((mark) => mark.type.spec.code)
   return new Plugin({
@@ -330,7 +378,7 @@ function italicRoundCode(dialect: KitEditorDialect, italic: MarkType): Plugin {
           return false
         }
         const line = signsOf($from.parent).slice(0, $from.parentOffset) + text
-        const found = rules.map(([rule]) => closedMark(rule, line)).find(Boolean)
+        const found = rules.map(([rule]) => closedMark(rule, line, links())).find(Boolean)
         if (!found) {
           return false
         }
@@ -349,14 +397,14 @@ function italicRoundCode(dialect: KitEditorDialect, italic: MarkType): Plugin {
 }
 
 /** The dialect's Markdown as it is typed, for the pieces the editor has. */
-export function typedMarkdown({ dialect, replaced, read }: TypingOptions): AnyExtension[] {
+export function typedMarkdown({ dialect, replaced, read, links }: TypingOptions): AnyExtension[] {
   const Typed = Extension.create({
     name: 'kitTypedMarkdown',
     addInputRules() {
       const { marks, nodes } = this.editor.schema
       const rules = TYPED_MARKS[dialect].flatMap(([rule, name]) => {
         const type = marks[name]
-        return type && !replaced.has(name) ? [typedMark(rule, type)] : []
+        return type && !replaced.has(name) ? [typedMark(rule, type, links)] : []
       })
       if (marks.link) {
         rules.push(
@@ -365,9 +413,11 @@ export function typedMarkdown({ dialect, replaced, read }: TypingOptions): AnyEx
             handler: ({ state, range, match }) => {
               const { parent, parentOffset } = state.doc.resolve(range.from)
               const line = signsOf(parent)
-              const signs =
-                line.charAt(parentOffset) !== BLANK && !inCode(line.slice(0, parentOffset))
-              return signs && putIn(state, range, match[0], read) ? undefined : null
+              const own =
+                line.charAt(parentOffset) === BLANK ||
+                inCode(line, parentOffset, links()) ||
+                (dialect === 'discord' && inWhole(line, parentOffset, links()))
+              return !own && putIn(state, range, match[0], read) ? undefined : null
             },
           }),
         )
@@ -392,7 +442,7 @@ export function typedMarkdown({ dialect, replaced, read }: TypingOptions): AnyEx
     },
     addProseMirrorPlugins() {
       const { italic } = this.editor.schema.marks
-      return italic && !replaced.has('italic') ? [italicRoundCode(dialect, italic)] : []
+      return italic && !replaced.has('italic') ? [italicRoundCode(dialect, italic, links)] : []
     },
     addPasteRules() {
       if (!this.editor.schema.marks.link) {
@@ -420,5 +470,5 @@ export function typedMarkdown({ dialect, replaced, read }: TypingOptions): AnyEx
       ]
     },
   })
-  return dialect === 'discord' ? [Typed, BareAddresses] : [Typed]
+  return dialect === 'discord' ? [Typed, bareAddresses(links)] : [Typed]
 }

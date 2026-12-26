@@ -73,6 +73,8 @@ const props = withDefaults(
     errors?: Readonly<Record<string, string>>
     /** What the mentions in the words name. */
     names?: KitDiscordNames
+    /** The words the app puts an address in the place of as it posts, such as `$URL`. */
+    addresses?: readonly string[]
     /** Asked for suggestions as `@`, `#`, `:` or `/` is typed in the words. */
     suggest?: KitDiscordSuggest
     /** What the color shows while the embed has none of its own. */
@@ -92,6 +94,7 @@ const props = withDefaults(
     omit: () => [],
     errors: () => ({}),
     names: () => ({}),
+    addresses: () => [],
     suggest: undefined,
     noColorText: 'Discord’s own',
     words: () => ({}),
@@ -365,6 +368,7 @@ const announcement = computed(() => {
         :model-value="model.description ?? ''"
         dialect="discord"
         :names="names"
+        :addresses="addresses"
         :suggest="suggest"
         :limit="LIMITS.description"
         @update:model-value="change({ description: $event })"
@@ -535,6 +539,7 @@ const announcement = computed(() => {
               :model-value="item.value"
               dialect="discord"
               :names="names"
+              :addresses="addresses"
               :suggest="suggest"
               :limit="LIMITS.fieldValue"
               @update:model-value="changeField(at, { value: $event })"
