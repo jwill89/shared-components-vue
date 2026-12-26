@@ -9,7 +9,7 @@ The kit has the buttons, the spinner, the form field and its text, number, tag, 
 Install the package a release carries, by its URL. It is already built, so nothing builds or runs on install, and the lockfile pins its hash:
 
 ```bash
-npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.30.1/jwill89-shared-components-vue-0.30.1.tgz
+npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.31.0/jwill89-shared-components-vue-0.31.0.tgz
 ```
 
 To take a later release, install its file the same way.
@@ -292,13 +292,15 @@ const choice = await ask({
 
 ### Order, saving and passkeys
 
-`KitReorderList` is a list a person puts in order, its model the rows as they stand. Each row moves by its Up and Down buttons, by the arrow keys on its handle (Home and End to either end), or by a drag of the handle, which carries the row with the pointer while the rows it passes move aside to make its room; the focus goes with the row, each move is read out ("Poetry, 1 of 4"), and `move` says which row went where. `row-label` names a row for its buttons and what is read, and the `row` slot draws it:
+`KitReorderList` is a list a person puts in order, its model the rows as they stand. Each row starts with its handle, and moves by the arrow keys on it (Home and End to either end), or by a drag of it, which carries the row with the pointer while the rows it passes move aside to make its room; the focus goes with the row, each move is read out ("Poetry, 1 of 4"), and `move` says which row went where. `row-label` names a row for its buttons and what is read, and the `row` slot draws it:
 
 ```vue
 <KitReorderList v-model="shelves" label="Shelves, in the order they show" row-key="id" row-label="name" />
 ```
 
-`layout="grid"` draws the rows as cards side by side, for pictures and other things told apart by sight. The arrow keys then go across and up and down, the buttons are arrows named "Move Dune earlier" and "later", and a mouse drags a card by what it shows as well as by its handle, while a finger takes the handle, so one on a picture still scrolls the page. A class on the list sets an app's own `grid-template-columns`:
+A switch at the list's top right, "Arrow buttons" (`switch-text`), shows two arrow buttons by each row's handle, one over the other, for whoever would rather press than drag. It starts off; `v-model:arrows` keeps the choice, in the app's own storage if it is to last. A page with several lists gives each `hide-switch` and the same `arrows`, and draws one KitSwitch for them all. The `hint` slot puts words on the switch's line, such as how a row moves.
+
+`layout="grid"` draws the rows as cards side by side, for pictures and other things told apart by sight. The arrow keys then go across and up and down, the arrows point back and on, named "Move Dune earlier" and "later", and a mouse drags a card by what it shows as well as by its handle, while a finger takes the handle, so one on a picture still scrolls the page. A class on the list sets an app's own `grid-template-columns`:
 
 ```vue
 <KitReorderList v-model="pictures" layout="grid" label="Pictures of Fern" row-key="id" row-label="name">
@@ -356,7 +358,7 @@ The header and a panel take a KitHelpTip beside the title in their `help` slot, 
 
 ```vue
 <KitPageHeader title="Raffles" layout="bar">
-  <template #start><KitButton variant="quiet" :to="{ name: 'admin' }">Back</KitButton></template>
+  <template #start><KitButton :to="{ name: 'admin' }">Back</KitButton></template>
   <template #actions><KitButton variant="success" @click="draw">Draw a winner</KitButton></template>
 </KitPageHeader>
 ```
@@ -481,7 +483,7 @@ With Vue Router it finds the page on screen itself: the link leading to it, or e
   :rows="books" :columns="columns" row-key="id" label="Books" :page-size="25" searchable
   :loading="loading" :error="problem?.detail" @retry="load"
 >
-  <template #cell-actions="{ row }"><KitButton variant="quiet" @click="open(row)">Open <span class="visually-hidden">{{ row.title }}</span></KitButton></template>
+  <template #cell-actions="{ row }"><KitButton @click="open(row)">Open <span class="visually-hidden">{{ row.title }}</span></KitButton></template>
 </KitDataTable>
 ```
 
@@ -548,7 +550,7 @@ A pinch zooms the image itself, up to four times its fitted size, about the poin
 <!-- cards: each reversed card with `turned: !upright` -->
 <KitLightbox v-model:open="viewing" v-model:index="at" :images="cards">
   <template #actions>
-    <KitButton variant="plain" :pressed="upright" @click="upright = !upright">Show upright</KitButton>
+    <KitButton :pressed="upright" @click="upright = !upright">Show upright</KitButton>
   </template>
 </KitLightbox>
 ```
@@ -637,6 +639,8 @@ The kit writes a file's size, a count and a day in the page's language (its `<ht
 ### Icons
 
 Kit components take icons through slots, so the app's own icon set draws them and the kit carries no icon library, Font Awesome's or any other. Whatever renders an icon goes in the slot: Font Awesome's `<font-awesome-icon>`, another library's component, or an inline `<svg>`. The kit hides it from screen readers, since the button's words or label already name it.
+
+Every button has an edge or a fill unless it asks for neither: `variant="quiet"` and `variant="plain"` draw words or an icon alone, for a mark inside something with an edge of its own, such as the cross that clears a field. A button that does something in a row or on a page keeps its edge, so it looks like one.
 
 ```vue
 <KitButton variant="primary" @click="addBook">

@@ -19,7 +19,11 @@ describe('KitIconButton', () => {
     expect(button.attributes('aria-label')).toBe('Remove #general')
     expect(button.attributes('title')).toBe('Remove #general')
     expect(button.attributes('type')).toBe('button')
-    expect(button.classes()).toEqual(['kit-button', 'kit-button--quiet', 'kit-button--icon-only'])
+    expect(button.classes()).toEqual([
+      'kit-button',
+      'kit-button--secondary',
+      'kit-button--icon-only',
+    ])
     expect(wrapper.get('.kit-button__icon').attributes('aria-hidden')).toBe('true')
     expect(wrapper.get('.kit-button__icon svg').attributes('data-icon')).toBe('xmark')
     expect(await axeFindings(wrapper)).toEqual([])

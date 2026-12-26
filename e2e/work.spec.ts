@@ -122,6 +122,20 @@ test('a row moves by the arrow keys on its handle, keeping the focus, and by a d
   await expect(rows.first()).toContainText('Poetry')
 })
 
+test('a list’s switch shows its arrows, which move a row, in reach of a pointer alone', async ({
+  page,
+}) => {
+  await page.goto('/#work')
+  const list = work(page).getByRole('list', { name: 'Shelves, in the order they show' })
+  const down = list.getByRole('button', { name: 'Move New arrivals down' })
+  await expect(down).toHaveCount(0)
+  await work(page).getByRole('switch', { name: 'Arrow buttons' }).first().click()
+  await down.click()
+  await expect(list.getByRole('listitem').nth(1)).toContainText('New arrivals')
+  await expect(down).toBeFocused()
+  expect(await axeViolations(page, { tags: AAA })).toEqual([])
+})
+
 test('a card of a grid moves by the arrow keys, and by its picture under a mouse', async ({
   page,
 }) => {
@@ -252,10 +266,23 @@ test('the third wave’s pieces never send the page sideways on a phone', async 
   await page.setViewportSize({ width: 375, height: 800 })
   await page.goto('/#work')
   await expect(work(page).getByRole('group', { name: 'Signing ends', exact: true })).toBeVisible()
-  // A row's words stay whole on one line, its Up and Down wrapping under them instead.
-  const words = work(page).locator('.kit-reorder-list__content').first()
-  const line = await words.evaluate((element) => parseFloat(getComputedStyle(element).lineHeight))
-  expect((await words.boundingBox())?.height).toBeLessThanOrEqual(line * 1.1)
+  // With its arrows shown, one over the other, a row's words still stand beside them.
+  await work(page).getByRole('switch', { name: 'Arrow buttons' }).first().click()
+  const row = work(page).locator('.kit-reorder-list__row').first()
+  const boxOf = async (part: Locator) => {
+    const box = await part.boundingBox()
+    if (!box) {
+      throw new Error('The row isn’t laid out.')
+    }
+    return box
+  }
+  const words = await boxOf(row.locator('.kit-reorder-list__content'))
+  const up = await boxOf(row.getByRole('button', { name: 'Move New arrivals up' }))
+  const down = await boxOf(row.getByRole('button', { name: 'Move New arrivals down' }))
+  expect(down.x).toBe(up.x)
+  expect(down.y).toBeGreaterThanOrEqual(up.y + up.height)
+  expect(words.x).toBeGreaterThanOrEqual(up.x + up.width)
+  expect(words.width).toBeGreaterThanOrEqual(144)
   const widths = await page.evaluate(() => ({
     page: document.documentElement.scrollWidth,
     view: document.documentElement.clientWidth,

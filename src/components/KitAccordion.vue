@@ -96,8 +96,8 @@ function closeAll(): void {
 <template>
   <div class="kit-accordion">
     <div v-if="multiple && toggleAll" class="kit-accordion__toolbar">
-      <KitButton variant="plain" @click="openAll">{{ openAllLabel }}</KitButton>
-      <KitButton variant="plain" @click="closeAll">{{ closeAllLabel }}</KitButton>
+      <KitButton @click="openAll">{{ openAllLabel }}</KitButton>
+      <KitButton @click="closeAll">{{ closeAllLabel }}</KitButton>
     </div>
     <AccordionRoot
       :type="multiple ? 'multiple' : 'single'"

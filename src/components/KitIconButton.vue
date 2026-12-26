@@ -3,6 +3,8 @@
 // `label`, which names it to a screen reader and shows as the browser's own tooltip, so no one
 // has to guess what it does. While `loading` the spinner takes the icon's place. Given `pressed`,
 // it is a toggle, as KitButton is: its label stays the same, and its icon is given `pressed`.
+// It has an edge unless a variant says otherwise, as KitButton does: an icon alone, with neither an
+// edge nor a fill, doesn't look like something to press.
 import KitButton from './KitButton.vue'
 import type { KitButtonSize, KitButtonVariant } from './KitButton.vue'
 
@@ -20,7 +22,7 @@ withDefaults(
     pressed?: boolean
   }>(),
   {
-    variant: 'quiet',
+    variant: 'secondary',
     size: 'default',
     type: 'button',
     loading: false,

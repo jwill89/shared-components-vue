@@ -203,15 +203,15 @@ function removePasskey(passkey: KitPasskey): void {
     </div>
 
     <h3 class="playground-heading">KitReorderList</h3>
-    <p class="playground-note">
-      Up and Down, the arrow keys on a handle, or a drag; each move is read out.
-    </p>
     <KitReorderList
       v-model="shelves"
       label="Shelves, in the order they show"
       row-key="id"
       row-label="name"
     >
+      <template #hint>
+        A drag, the arrow keys on a handle, or the arrows the switch shows; each move is read out.
+      </template>
       <template #row="{ row }">
         {{ row.name }} <span class="work-count">· {{ row.books }} books</span>
       </template>

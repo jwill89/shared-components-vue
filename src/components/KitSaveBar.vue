@@ -92,7 +92,7 @@ useSaveBarRoom(useTemplateRef<HTMLElement>('bar'))
         {{ reloadLabel }}
       </KitButton>
       <template v-else-if="state === 'dirty' || state === 'saving'">
-        <KitButton variant="quiet" :disabled="state === 'saving'" @click="emit('discard')">
+        <KitButton :disabled="state === 'saving'" @click="emit('discard')">
           {{ discardLabel }}
         </KitButton>
         <KitButton variant="primary" :loading="state === 'saving'" @click="emit('save')">

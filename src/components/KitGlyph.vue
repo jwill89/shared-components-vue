@@ -1,13 +1,13 @@
 <script setup lang="ts">
-// The kit's own drawn marks, for a button or a list when the app gives no icon of its own: a
-// cross to close or remove, a chevron that shows a list opens, a check beside a chosen option, a
-// plus to add, arrows to the previous and the next, three dots for a menu of more, a calendar that
-// opens a date's, a column's sort: either way, up, or down; and for the Markdown editor's tools,
-// a link, a clock, a bulleted and a numbered list, and a quote; a dash in a box partly ticked, two
-// sheets for a copy, an eye that shows what a password box hides, a grip a row is moved by, an
-// arrow out of a box for a link that opens elsewhere, a star, filled or only outlined, for a
-// rating, Markdown's own mark, an M and an arrow down in a box, for the editor's Markdown view, and
-// a magnifying glass for a search.
+// The kit's own drawn marks, for a button or a list when the app gives no icon of its own: a cross
+// to close or remove, a chevron that shows a list opens, a check beside a chosen option, a plus to
+// add, arrows to the previous and the next, and up and down a list, three dots for a menu of more,
+// a calendar that opens a date's, a column's sort: either way, up, or down; and for the Markdown
+// editor's tools, a link, a clock, a bulleted and a numbered list, and a quote; a dash in a box
+// partly ticked, two sheets for a copy, an eye that shows what a password box hides, a grip a row
+// is moved by, an arrow out of a box for a link that opens elsewhere, a star, filled or only
+// outlined, for a rating, Markdown's own mark, an M and an arrow down in a box, for the editor's
+// Markdown view, and a magnifying glass for a search.
 // Each takes the size and color of the text around it, and is hidden from screen readers, since
 // the control it sits in names what it does.
 export type KitGlyphName =
@@ -17,6 +17,8 @@ export type KitGlyphName =
   | 'plus'
   | 'previous'
   | 'next'
+  | 'up'
+  | 'down'
   | 'more'
   | 'calendar'
   | 'sort'
@@ -49,6 +51,8 @@ const shapes: Record<KitGlyphName, string> = {
   plus: 'M7 2h2v5h5v2H9v5H7V9H2V7h5z',
   previous: 'M10.6 2.6 5.2 8l5.4 5.4-1.1 1.1L3 8l6.5-6.5z',
   next: 'M5.4 2.6 10.8 8l-5.4 5.4 1.1 1.1L13 8 6.5 1.5z',
+  up: 'M8 2l5.5 5.5-1.1 1.1-3.65-3.65V14h-1.5V4.95L3.6 8.6 2.5 7.5z',
+  down: 'M8 14 2.5 8.5l1.1-1.1 3.65 3.65V2h1.5v9.05l3.65-3.65 1.1 1.1z',
   more: 'M8 1.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm0 5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm0 5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z',
   calendar: 'M5 1h1.5v2h3V1H11v2h3v12H2V3h3zM3.5 6.5v7h9v-7z',
   sort: 'M8 2l4 4.5H4zm0 12-4-4.5h8z',

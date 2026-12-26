@@ -427,7 +427,7 @@ watch(
         <span v-if="file.size !== undefined" class="kit-file-field__size">
           {{ formatBytes(file.size) }}
         </span>
-        <KitButton variant="plain" class="kit-file-field__remove" @click="removeSaved(at)">
+        <KitButton size="small" class="kit-file-field__remove" @click="removeSaved(at)">
           {{ said.remove }}<span class="kit-file-field__hidden">{{ ` ${file.name}` }}</span>
         </KitButton>
       </li>
@@ -444,7 +444,7 @@ watch(
         />
         <span class="kit-file-field__name">{{ file.name }}</span>
         <span class="kit-file-field__size">{{ formatBytes(file.size) }}</span>
-        <KitButton variant="plain" class="kit-file-field__remove" @click="remove(at)">
+        <KitButton size="small" class="kit-file-field__remove" @click="remove(at)">
           {{ said.remove }}<span class="kit-file-field__hidden">{{ ` ${file.name}` }}</span>
         </KitButton>
       </li>

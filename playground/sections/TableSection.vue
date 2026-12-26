@@ -142,7 +142,7 @@ const groupBy = computed(() => (grouping.value === 'none' ? undefined : grouping
       @retry="shown = 'rows'"
     >
       <template #cell-actions="{ row }">
-        <KitButton variant="quiet" @click="toast.info(`Opening ${row.title}`)">
+        <KitButton @click="toast.info(`Opening ${row.title}`)">
           Open <span class="table-hidden">{{ row.title }}</span>
         </KitButton>
       </template>

@@ -177,12 +177,7 @@ function save(): void {
     <KitButton @click="reading = true">Look at the reading</KitButton>
     <KitLightbox v-model:open="reading" v-model:index="readingAt" :images="readingCards">
       <template #actions="{ index }">
-        <KitButton
-          v-if="index === 0"
-          variant="plain"
-          :pressed="upright"
-          @click="upright = !upright"
-        >
+        <KitButton v-if="index === 0" :pressed="upright" @click="upright = !upright">
           Show upright
         </KitButton>
       </template>

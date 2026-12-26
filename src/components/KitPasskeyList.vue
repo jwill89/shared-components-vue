@@ -178,7 +178,6 @@ async function remove(passkey: KitPasskey): Promise<void> {
           <span class="kit-passkey-list__actions">
             <KitButton
               v-if="renamable"
-              variant="plain"
               size="small"
               :aria-label="`${renameLabel} ${passkey.name}`"
               @click="startRename(passkey)"
@@ -186,7 +185,6 @@ async function remove(passkey: KitPasskey): Promise<void> {
               {{ renameLabel }}
             </KitButton>
             <KitButton
-              variant="plain"
               size="small"
               :aria-label="`${removeLabel} ${passkey.name}`"
               @click="remove(passkey)"

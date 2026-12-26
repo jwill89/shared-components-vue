@@ -454,8 +454,8 @@ const highlight = ref('#5865f2cc')
     <h3 class="playground-heading">Button sizes, and a button that leads to a page</h3>
     <div class="control-row">
       <KitButton size="small">Edit the loan</KitButton>
-      <KitButton size="small" variant="quiet">Mark returned</KitButton>
-      <KitIconButton label="Delete the loan" size="small" variant="plain">
+      <KitButton size="small">Mark returned</KitButton>
+      <KitIconButton label="Delete the loan" size="small" variant="danger">
         <PlaygroundIcon name="trash" />
       </KitIconButton>
       <KitButton size="large" variant="primary">Serve</KitButton>
@@ -465,12 +465,7 @@ const highlight = ref('#5865f2cc')
     <h3 class="playground-heading">Toggles and copying</h3>
     <div class="control-row">
       <KitButton :pressed="favorite" @click="favorite = !favorite">Favorite</KitButton>
-      <KitIconButton
-        label="Pin to the top"
-        variant="plain"
-        :pressed="pinned"
-        @click="pinned = !pinned"
-      >
+      <KitIconButton label="Pin to the top" :pressed="pinned" @click="pinned = !pinned">
         <PlaygroundIcon name="arrow" />
       </KitIconButton>
       <KitCopyButton text="823.7 AUS">Copy the call number</KitCopyButton>

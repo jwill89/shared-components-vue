@@ -48,7 +48,7 @@ function toneOf(status: string | undefined): KitToastTone {
       <ToastDescription v-if="toast.description" class="kit-toast__detail" />
     </div>
     <ToastAction v-if="toast.actionProps" as-child>
-      <KitButton variant="plain" class="kit-toast__action">{{ toast.actionProps.label }}</KitButton>
+      <KitButton size="small" class="kit-toast__action">{{ toast.actionProps.label }}</KitButton>
     </ToastAction>
     <ToastClose as-child>
       <KitIconButton class="kit-toast__close" label="Dismiss" variant="plain"

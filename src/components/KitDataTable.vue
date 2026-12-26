@@ -878,19 +878,15 @@ function role(name: string): string | undefined {
           <ul class="kit-data-table__widths">
             <li v-for="column in drawnColumns" :key="column.key" class="kit-data-table__width">
               <span class="kit-data-table__width-name">{{ column.label }}</span>
-              <KitButton variant="quiet" @click="setWidth(column, widthOf(column) - STEP * 4)">
+              <KitButton size="small" @click="setWidth(column, widthOf(column) - STEP * 4)">
                 Narrower <span class="kit-data-table__hidden">{{ column.label }}</span>
               </KitButton>
-              <KitButton variant="quiet" @click="setWidth(column, widthOf(column) + STEP * 4)">
+              <KitButton size="small" @click="setWidth(column, widthOf(column) + STEP * 4)">
                 Wider <span class="kit-data-table__hidden">{{ column.label }}</span>
               </KitButton>
             </li>
           </ul>
-          <KitButton
-            variant="quiet"
-            :disabled="Object.keys(widths).length === 0"
-            @click="widths = {}"
-          >
+          <KitButton size="small" :disabled="Object.keys(widths).length === 0" @click="widths = {}">
             Put the widths back
           </KitButton>
         </KitPopover>

@@ -937,7 +937,7 @@ function role(item: KitDiscordSuggestion): string | undefined {
                   </KitFormField>
                   <div class="kit-markdown-editor__actions">
                     <KitButton type="submit" variant="primary">{{ said.linkApply }}</KitButton>
-                    <KitButton v-if="pressed.link" variant="quiet" @click="removeLink">{{
+                    <KitButton v-if="pressed.link" @click="removeLink">{{
                       said.linkRemove
                     }}</KitButton>
                   </div>

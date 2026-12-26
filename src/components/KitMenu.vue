@@ -40,7 +40,7 @@ defineSlots<{
   <DropdownMenuRoot v-model:open="open" :modal="modal">
     <DropdownMenuTrigger as-child>
       <slot name="trigger">
-        <KitIconButton :label="label" variant="plain">
+        <KitIconButton :label="label">
           <slot name="trigger-icon"><KitGlyph name="more" /></slot>
         </KitIconButton>
       </slot>

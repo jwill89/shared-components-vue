@@ -93,7 +93,7 @@ const shownScheme = computed(() => `${scheme.value}-${String(deviceDark.value)}`
       >
         <template #crumb-icon><PlaygroundIcon name="book" /></template>
         <template #start>
-          <KitButton variant="quiet" href="#pairs">Jump to the pairs</KitButton>
+          <KitButton href="#pairs">Jump to the pairs</KitButton>
         </template>
         <template #help>
           <KitHelpTip topic="the playground">
@@ -151,7 +151,7 @@ const shownScheme = computed(() => `${scheme.value}-${String(deviceDark.value)}`
     <!-- Answers openLightbox(), with a button of the app's own in its bar. -->
     <KitLightboxHost>
       <template #actions="{ image }">
-        <KitButton variant="plain" @click="report(image.alt)">Report it</KitButton>
+        <KitButton @click="report(image.alt)">Report it</KitButton>
       </template>
     </KitLightboxHost>
   </TooltipProvider>

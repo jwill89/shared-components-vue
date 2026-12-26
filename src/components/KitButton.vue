@@ -270,10 +270,6 @@ const routerLink = appRouterLink()
     transition: background-color var(--kit-duration-quick) ease;
   }
 
-  .kit-button--small.kit-button--icon-only::before {
-    inset: calc((var(--kit-control-height) - var(--kit-control-height-small)) / 2);
-  }
-
   .kit-button--small:focus-visible {
     outline: none;
   }

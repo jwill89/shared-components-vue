@@ -53,6 +53,7 @@ shared-components-vue is the component kit every Vue front end uses: Vue 3 compo
 - **One style outside `@layer kit` beats the app.** `layers.spec.ts` reads every stylesheet and style block under `src/` and fails on anything outside the layer.
 - **The kit ships no colors.** Each app sets every color token, so the colors and their contrast are the app's alone; a color given a value in the kit is one an app can forget to set and never notice. `contrast.spec.ts` fails on a color token given a value under `src/`, and on a component drawing with one that `COLOR_TOKENS` doesn't name; Stylelint refuses a color written there.
 - **Every color pair is named and measured.** A color token sits in a pair in `contrast.ts` or in its `UNPAIRED` list with a reason, and `contrast.spec.ts` fails on one in neither. Apps run the pairs through `pairRatio()` in their own colors, so a weight lives only in `contrast.ts` and the component that writes it, never copied into an app. The kit's own run measures them in the playground's colors, in both schemes.
+- **A button that does something has an edge or a fill.** The owner allows no ghost buttons, in the kit or an app. `quiet` and `plain` are for marks inside something with its own edge, and `ghosts.spec.ts` names each component that holds one and fails on any other, and on one with words.
 - **A component starts from the cleanest copy an app already has** (PLAN.md, What to build first), not from scratch.
 
 ## Known traps

@@ -23,7 +23,7 @@ interface Page {
   title: string
 }
 
-/** A list of three pages, its model kept as a page keeps it. */
+/** A list of three pages, its arrows shown, its model kept as a page keeps it. */
 function pages(props: Record<string, unknown> = {}) {
   const state = reactive({
     rows: [
@@ -41,6 +41,7 @@ function pages(props: Record<string, unknown> = {}) {
             label: 'Pages',
             rowKey: 'id',
             rowLabel: 'title',
+            arrows: true,
             ...props,
             modelValue: state.rows,
             'onUpdate:modelValue': (next: Page[]) => {
@@ -110,6 +111,105 @@ describe('KitReorderList', () => {
     expect(await axeFindings(wrapper)).toEqual([])
   })
 
+  it('shows its arrows once its switch is on, and hides them again', async () => {
+    const { wrapper } = pages({ arrows: undefined })
+    const arrows = () => wrapper.findAll('.kit-reorder-list__moves')
+    const toggle = wrapper.get<HTMLButtonElement>('[role="switch"]')
+    expect(wrapper.get(`label[for="${toggle.element.id}"]`).text()).toBe('Arrow buttons')
+    expect(arrows()).toHaveLength(0)
+    // The handle is there either way, and says how it moves its row.
+    expect(wrapper.get('[data-move="handle"]').attributes('title')).toBe(
+      'Move Welcome: drag, or press the up and down arrow keys',
+    )
+    expect(await axeFindings(wrapper)).toEqual([])
+
+    toggle.element.click()
+    await nextTick()
+    expect(toggle.attributes('aria-checked')).toBe('true')
+    expect(arrows()).toHaveLength(3)
+
+    toggle.element.click()
+    await nextTick()
+    expect(arrows()).toHaveLength(0)
+  })
+
+  it('tells the page when its switch is pressed, for the page to keep', async () => {
+    const told: boolean[] = []
+    const { wrapper } = pages({
+      arrows: false,
+      'onUpdate:arrows': (on: boolean) => {
+        told.push(on)
+      },
+    })
+    wrapper.get<HTMLButtonElement>('[role="switch"]').element.click()
+    await nextTick()
+    expect(told).toEqual([true])
+    // The page's own value stands until it passes the new one back.
+    expect(wrapper.find('.kit-reorder-list__moves').exists()).toBe(false)
+  })
+
+  it('draws no switch where the page has one of its own, or with nothing to put in order', async () => {
+    const { wrapper } = pages({ hideSwitch: true })
+    expect(wrapper.find('[role="switch"]').exists()).toBe(false)
+    expect(wrapper.find('.kit-reorder-list__bar').exists()).toBe(false)
+    expect(wrapper.findAll('.kit-reorder-list__moves')).toHaveLength(3)
+
+    const { wrapper: short, state } = pages()
+    state.rows = state.rows.slice(0, 1)
+    await nextTick()
+    expect(short.find('[role="switch"]').exists()).toBe(false)
+  })
+
+  it('gives the page’s class to the list, and its hint a place beside the switch', () => {
+    const wrapper = kept(
+      mount(KitReorderList<Page>, {
+        props: {
+          label: 'Pages',
+          rowKey: 'id',
+          rowLabel: 'title',
+          modelValue: [
+            { id: 1, title: 'Welcome' },
+            { id: 2, title: 'Rules' },
+          ],
+        },
+        attrs: { class: 'my-pages' },
+        slots: { hint: 'Drag a page by its handle.' },
+      }),
+    )
+    expect(wrapper.get('ol').classes()).toContain('my-pages')
+    expect(wrapper.classes()).not.toContain('my-pages')
+    expect(wrapper.get('.kit-reorder-list__bar').text()).toContain('Drag a page by its handle.')
+  })
+
+  it('draws a row’s moves as arrows beside its handle, ahead of what the row shows', () => {
+    const { wrapper } = pages()
+    const row = wrapper.get('li')
+    expect(row.findAll('[data-move]').map((move) => move.attributes('data-move'))).toEqual([
+      'handle',
+      'up',
+      'down',
+    ])
+    expect(row.element.lastElementChild?.textContent).toBe('Welcome')
+    for (const way of ['up', 'down']) {
+      const move = row.get(`[data-move="${way}"]`)
+      expect(move.find(`[data-glyph="${way}"]`).exists()).toBe(true)
+      expect(move.text()).toBe('')
+      // Pointed at, it says what it does.
+      expect(move.attributes('title')).toBe(`Move Welcome ${way}`)
+    }
+  })
+
+  it('shows a page’s own words in place of the arrows', () => {
+    const { wrapper } = pages({ upText: 'Sooner', downText: 'Later' })
+    const moves = wrapper.get('li').findAll('.kit-reorder-list__moves button')
+    expect(moves.map((move) => move.text())).toEqual(['Sooner', 'Later'])
+    expect(moves.map((move) => move.attributes('aria-label'))).toEqual([
+      'Move Welcome up',
+      'Move Welcome down',
+    ])
+    expect(wrapper.find('.kit-reorder-list__moves [data-glyph]').exists()).toBe(false)
+  })
+
   it('moves a row by its buttons, the focus going with it, and says where it went', async () => {
     const { state, moves } = pages()
     button('Move Welcome down').click()
@@ -146,6 +246,7 @@ describe('KitReorderList', () => {
                 label: 'Sections',
                 rowKey: 'id',
                 rowLabel: 'title',
+                arrows: true,
                 modelValue: sections.rows,
                 'onUpdate:modelValue': (next: Page[]) => {
                   sections.rows = next
@@ -158,6 +259,7 @@ describe('KitReorderList', () => {
                     label: `Questions in ${row.title}`,
                     rowKey: 'id',
                     rowLabel: 'title',
+                    arrows: true,
                     modelValue: [
                       { id: 1, title: `${row.title}: name` },
                       { id: 2, title: `${row.title}: age` },
@@ -403,6 +505,7 @@ describe('KitReorderList', () => {
       mount(KitReorderList<Page>, {
         props: {
           label: 'Pages',
+          arrows: true,
           rowKey: (row: Page) => `page-${String(row.id)}`,
           rowLabel: (row: Page) => row.title.toUpperCase(),
           modelValue: [{ id: 1, title: 'Welcome' }],
@@ -431,6 +534,7 @@ describe('KitReorderList', () => {
                   rowKey: 'id',
                   rowLabel: 'title',
                   layout: 'grid',
+                  arrows: true,
                   ...props,
                   modelValue: state.rows,
                   'onUpdate:modelValue': (next: Page[]) => {

@@ -185,7 +185,7 @@ function remove(tag: string): void {
       <KitButton
         v-for="tag in offered"
         :key="tag"
-        variant="quiet"
+        size="small"
         :aria-label="`Add ${tag}`"
         @mousedown.prevent
         @click="add(tag)"

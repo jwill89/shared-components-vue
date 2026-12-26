@@ -243,7 +243,7 @@ function clear(): void {
         </div>
       </div>
     </KitPopover>
-    <KitIconButton v-if="color && !disabled" :label="clearLabel" variant="plain" @click="clear">
+    <KitIconButton v-if="color && !disabled" :label="clearLabel" @click="clear">
       <slot name="clear"><KitGlyph name="cross" /></slot>
     </KitIconButton>
   </span>

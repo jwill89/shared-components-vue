@@ -493,20 +493,14 @@ function onOpenAutoFocus(event: Event): void {
           </p>
           <div class="kit-lightbox__actions">
             <slot v-if="current" name="actions" :image="current" :index="shown" />
-            <KitButton
-              v-if="current?.href"
-              :href="current.href"
-              variant="quiet"
-              target="_blank"
-              rel="noopener"
-            >
+            <KitButton v-if="current?.href" :href="current.href" target="_blank" rel="noopener">
               <template #icon><slot name="original-icon" /></template>
               {{ originalLabel }}
             </KitButton>
-            <KitButton variant="plain" :aria-pressed="fullSize" @click="toggleFullSize">
+            <KitButton :aria-pressed="fullSize" @click="toggleFullSize">
               {{ fullSizeLabel }}
             </KitButton>
-            <KitButton ref="close" variant="plain" @click="open = false">
+            <KitButton ref="close" @click="open = false">
               <template #icon
                 ><slot name="close-icon"><KitGlyph name="cross" /></slot
               ></template>

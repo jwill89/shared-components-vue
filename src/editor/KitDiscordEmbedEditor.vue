@@ -559,7 +559,7 @@ const announcement = computed(() => {
                 @update:model-value="changeField(at, { inline: $event })"
               />
             </KitFormField>
-            <KitButton variant="quiet" @click="removeField(at)">
+            <KitButton @click="removeField(at)">
               <template #icon
                 ><slot name="remove-icon"><KitGlyph name="cross" /></slot
               ></template>
@@ -635,29 +635,30 @@ const announcement = computed(() => {
         :error="error('timestamp')"
         group
       >
-        <KitDatePicker
-          v-bind="field"
-          :model-value="model.timestamp ?? ''"
-          time
-          :open-label="said.openCalendar"
-          :previous-label="said.previousMonth"
-          :next-label="said.nextMonth"
-          @update:model-value="setTime($event)"
-        >
-          <template v-for="name in given((name) => CALENDAR_ICONS.has(name))" #[name]>
-            <slot :name="name" />
-          </template>
-        </KitDatePicker>
+        <div class="kit-discord-embed-editor__moment">
+          <KitDatePicker
+            v-bind="field"
+            :model-value="model.timestamp ?? ''"
+            time
+            :open-label="said.openCalendar"
+            :previous-label="said.previousMonth"
+            :next-label="said.nextMonth"
+            @update:model-value="setTime($event)"
+          >
+            <template v-for="name in given((name) => CALENDAR_ICONS.has(name))" #[name]>
+              <slot :name="name" />
+            </template>
+          </KitDatePicker>
+          <KitIconButton
+            v-if="model.timestamp"
+            class="kit-discord-embed-editor__clear-time"
+            :label="said.clearTime(label)"
+            @click="setTime('')"
+          >
+            <slot name="remove-icon"><KitGlyph name="cross" /></slot>
+          </KitIconButton>
+        </div>
       </KitFormField>
-      <KitIconButton
-        v-if="model.timestamp"
-        class="kit-discord-embed-editor__clear-time"
-        :label="said.clearTime(label)"
-        variant="plain"
-        @click="setTime('')"
-      >
-        <slot name="remove-icon"><KitGlyph name="cross" /></slot>
-      </KitIconButton>
     </div>
 
     <div
@@ -723,7 +724,7 @@ const announcement = computed(() => {
             </KitFormField>
           </div>
           <div class="kit-discord-embed-editor__field-actions">
-            <KitButton variant="quiet" @click="removeButton(at)">
+            <KitButton @click="removeButton(at)">
               <template #icon
                 ><slot name="remove-icon"><KitGlyph name="cross" /></slot
               ></template>
@@ -768,8 +769,19 @@ const announcement = computed(() => {
   }
 
   .kit-discord-embed-editor__time {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), max-content));
-    align-items: end;
+    grid-template-columns: minmax(0, max-content);
+  }
+
+  /* The date, and beside it the button that empties it. */
+  .kit-discord-embed-editor__moment {
+    display: flex;
+    align-items: center;
+    gap: var(--kit-space-xs);
+  }
+
+  .kit-discord-embed-editor__moment > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .kit-discord-embed-editor__fields {

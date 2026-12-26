@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T extends object">
 // A list a person puts in order, its model the rows in the order they stand. Each row moves three
-// ways: by its Up and Down buttons, by the arrow keys on its handle (Home and End take it to
-// either end), and by dragging its handle, which a finger holds without scrolling the page. What
+// ways: by dragging its handle, which a finger holds without scrolling the page, by the arrow keys
+// on the handle (Home and End take it to either end), and by an arrow button up and one down. What
 // was pressed moves with its row and keeps the focus, so a second press goes on from the first,
 // and each move is read out: the row's name, and its place among them ("Emma, 2 of 5"). A row
 // being dragged is lifted and follows the pointer within the list, and the rows it passes slide
@@ -10,18 +10,28 @@
 // that change while one is in hand wait until it is let go. A row's content is its
 // name, or the `row` slot's.
 //
+// The arrows are off until they are asked for, by the switch at the list's top right, so a list
+// that is dragged keeps its rows clear of them, and whoever can't drag has them in one press. A
+// page keeps the choice with `v-model:arrows`, and one with several lists draws one switch of its
+// own for them all (`hide-switch`). Shown, they stand one over the other by the row's handle, ahead
+// of what the row shows, apart from any buttons of the row's own.
+//
 // With `layout="grid"` the rows are cards side by side, for pictures and other things told apart
 // by sight: what a card shows, and its controls under it. It moves the same ways, but its arrow
 // keys go across and up and down the grid, its buttons say earlier and later, a drag carries it
 // anywhere in the grid, and a mouse picks it up by what it shows as well as by its handle. A finger
 // takes the handle, so one on a picture still scrolls the page.
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, useTemplateRef } from 'vue'
 import KitButton from './KitButton.vue'
 import KitGlyph from './KitGlyph.vue'
+import type { KitGlyphName } from './KitGlyph.vue'
+import KitIconButton from './KitIconButton.vue'
+import KitSwitch from './KitSwitch.vue'
 import { announce } from '../composables/useAnnouncer'
 import { fieldOf, textOf } from './dataTable'
 import { cardsAcross, inOrder, nearestPlace, placeWhile } from './grid'
 import type { Place } from './grid'
+import { filled } from './slots'
 
 const props = withDefaults(
   defineProps<{
@@ -34,9 +44,13 @@ const props = withDefaults(
     /** Rows one under another, or cards side by side. */
     layout?: 'list' | 'grid'
     disabled?: boolean
-    /** What a row's Up button says: "Up", or an arrow back in a grid. */
+    /** Leaves out the switch that shows the arrows, for a page that draws one of its own. */
+    hideSwitch?: boolean
+    /** What the switch is called. */
+    switchText?: string
+    /** Words a row's Up button shows in place of its arrow. */
     upText?: string
-    /** What a row's Down button says: "Down", or an arrow on in a grid. */
+    /** Words a row's Down button shows in place of its arrow. */
     downText?: string
     /** A row's Up button's whole name, given the row's. */
     upLabel?: (label: string) => string
@@ -50,6 +64,8 @@ const props = withDefaults(
   {
     layout: 'list',
     disabled: false,
+    hideSwitch: false,
+    switchText: 'Arrow buttons',
     upText: undefined,
     downText: undefined,
     upLabel: undefined,
@@ -65,13 +81,23 @@ const emit = defineEmits<{
   move: [row: T, from: number, to: number]
 }>()
 
+// The list takes the attributes and the class an app gives; the bar over it is the kit's.
+defineOptions({ inheritAttrs: false })
+
 const rows = defineModel<T[]>({ default: () => [] })
+/** Whether each row shows its arrows. */
+const arrows = defineModel<boolean>('arrows', { default: false })
+const switchId = useId()
+/** A list with one row, or none, has no order to change. */
+const switched = computed(() => !props.hideSwitch && rows.value.length > 1)
 
 defineSlots<{
   /** A row's content; its name by default. */
   row?: (props: { row: T; index: number }) => unknown
   /** The handle's icon; a grip by default. */
   'handle-icon'?: () => unknown
+  /** Words beside the switch, over the list, such as how its rows move. */
+  hint?: () => unknown
 }>()
 
 const grid = computed(() => props.layout === 'grid')
@@ -435,82 +461,148 @@ function shiftOf(index: number): Record<string, string> | undefined {
   return { transform: `translateY(${String(by)}px)` }
 }
 
-const last = computed(() => shown.value.length - 1)
+/** One of a row's two arrow buttons: what it is named and shows, and where it takes the row. */
+interface Move {
+  control: 'up' | 'down'
+  name: string
+  text: string | undefined
+  glyph: KitGlyphName
+  to: number
+  /** Whether the row is already at this end of the list. */
+  end: boolean
+}
+
+function movesOf(row: T, index: number): Move[] {
+  const name = nameOf(row)
+  return [
+    {
+      control: 'up',
+      name: names.value.up(name),
+      text: props.upText,
+      glyph: grid.value ? 'previous' : 'up',
+      to: index - 1,
+      end: index === 0,
+    },
+    {
+      control: 'down',
+      name: names.value.down(name),
+      text: props.downText,
+      glyph: grid.value ? 'next' : 'down',
+      to: index + 1,
+      end: index === shown.value.length - 1,
+    },
+  ]
+}
 </script>
 
 <template>
-  <ol
-    ref="list"
-    class="kit-reorder-list"
-    :class="{ 'kit-reorder-list--moving': drag, 'kit-reorder-list--grid': grid }"
-    :aria-label="label"
-  >
-    <li
-      v-for="(row, index) in shown"
-      :key="keyOf(row)"
-      class="kit-reorder-list__row"
-      :class="{ 'kit-reorder-list__row--held': drag?.from === index }"
-      :style="shiftOf(index)"
+  <div class="kit-reorder-list__frame">
+    <div v-if="switched || filled($slots.hint)" class="kit-reorder-list__bar">
+      <div v-if="filled($slots.hint)" class="kit-reorder-list__hint"><slot name="hint" /></div>
+      <div v-if="switched" class="kit-reorder-list__switch">
+        <label :for="switchId">{{ switchText }}</label>
+        <KitSwitch :id="switchId" v-model="arrows" />
+      </div>
+    </div>
+    <ol
+      ref="list"
+      v-bind="$attrs"
+      class="kit-reorder-list"
+      :class="{ 'kit-reorder-list--moving': drag, 'kit-reorder-list--grid': grid }"
+      :aria-label="label"
     >
-      <!-- A card shows what it is over its controls, and is read and tabbed through in that order. -->
-      <span
-        v-if="grid"
-        class="kit-reorder-list__content"
-        @pointerdown="press($event, index)"
-        @pointermove="pull"
-        @pointerup="drop"
-        @pointercancel="letGo"
-        @dragstart.prevent
+      <li
+        v-for="(row, index) in shown"
+        :key="keyOf(row)"
+        class="kit-reorder-list__row"
+        :class="{ 'kit-reorder-list__row--held': drag?.from === index }"
+        :style="shiftOf(index)"
       >
-        <slot name="row" :row="row" :index="index">{{ nameOf(row) }}</slot>
-      </span>
-      <button
-        type="button"
-        class="kit-reorder-list__handle"
-        data-move="handle"
-        :aria-label="names.handle(nameOf(row))"
-        :disabled="disabled"
-        @pointerdown="grab($event, index)"
-        @pointermove="carry"
-        @pointerup="drop"
-        @pointercancel="letGo"
-        @keydown="onHandleKey($event, index)"
-      >
-        <slot name="handle-icon"><KitGlyph name="grip" /></slot>
-      </button>
-      <span v-if="!grid" class="kit-reorder-list__content">
-        <slot name="row" :row="row" :index="index">{{ nameOf(row) }}</slot>
-      </span>
-      <span class="kit-reorder-list__moves">
-        <KitButton
-          variant="plain"
-          size="small"
-          data-move="up"
-          :aria-label="names.up(nameOf(row))"
-          :disabled="disabled || index === 0"
-          @click="step(index, index - 1, 'up')"
+        <!-- A card shows what it is over its controls, and is read and tabbed through in that order. -->
+        <span
+          v-if="grid"
+          class="kit-reorder-list__content"
+          @pointerdown="press($event, index)"
+          @pointermove="pull"
+          @pointerup="drop"
+          @pointercancel="letGo"
+          @dragstart.prevent
         >
-          <KitGlyph v-if="grid && !upText" name="previous" />
-          <template v-else>{{ upText ?? 'Up' }}</template>
-        </KitButton>
-        <KitButton
-          variant="plain"
-          size="small"
-          data-move="down"
-          :aria-label="names.down(nameOf(row))"
-          :disabled="disabled || index === last"
-          @click="step(index, index + 1, 'down')"
+          <slot name="row" :row="row" :index="index">{{ nameOf(row) }}</slot>
+        </span>
+        <button
+          type="button"
+          class="kit-reorder-list__handle"
+          data-move="handle"
+          :aria-label="names.handle(nameOf(row))"
+          :title="names.handle(nameOf(row))"
+          :disabled="disabled"
+          @pointerdown="grab($event, index)"
+          @pointermove="carry"
+          @pointerup="drop"
+          @pointercancel="letGo"
+          @keydown="onHandleKey($event, index)"
         >
-          <KitGlyph v-if="grid && !downText" name="next" />
-          <template v-else>{{ downText ?? 'Down' }}</template>
-        </KitButton>
-      </span>
-    </li>
-  </ol>
+          <slot name="handle-icon"><KitGlyph name="grip" /></slot>
+        </button>
+        <span v-if="arrows" class="kit-reorder-list__moves">
+          <template v-for="move in movesOf(row, index)" :key="move.control">
+            <KitButton
+              v-if="move.text"
+              size="small"
+              :data-move="move.control"
+              :aria-label="move.name"
+              :disabled="disabled || move.end"
+              @click="step(index, move.to, move.control)"
+            >
+              {{ move.text }}
+            </KitButton>
+            <KitIconButton
+              v-else
+              size="small"
+              :data-move="move.control"
+              :label="move.name"
+              :disabled="disabled || move.end"
+              @click="step(index, move.to, move.control)"
+            >
+              <KitGlyph :name="move.glyph" />
+            </KitIconButton>
+          </template>
+        </span>
+        <span v-if="!grid" class="kit-reorder-list__content">
+          <slot name="row" :row="row" :index="index">{{ nameOf(row) }}</slot>
+        </span>
+      </li>
+    </ol>
+  </div>
 </template>
 
 <style>
 @layer kit {
+  /* What the list says of itself at the start, and its switch at the end. */
+  .kit-reorder-list__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--kit-space-md);
+    min-height: var(--kit-control-height);
+  }
+
+  .kit-reorder-list__hint {
+    flex: 1 1 12rem;
+    min-width: 0;
+    color: var(--kit-text-muted);
+    font-size: var(--kit-text-size-sm);
+  }
+
+  .kit-reorder-list__switch {
+    display: flex;
+    align-items: center;
+    gap: var(--kit-space-xs);
+    margin-inline-start: auto;
+    font-size: var(--kit-text-size-sm);
+  }
+
   .kit-reorder-list {
     margin: 0;
     padding: 0;
@@ -518,29 +610,31 @@ const last = computed(() => shown.value.length - 1)
     list-style: none;
   }
 
-  /* A row too narrow for its words beside its buttons puts Up and Down on a line of their own
-     under the words, at its end, rather than squeeze the words. */
+  /* A row too narrow for its words beside its handle and arrows puts the words on a line of their
+     own under them, rather than squeeze the words. */
   .kit-reorder-list__row {
     position: relative;
     box-sizing: border-box;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--kit-space-xs);
     min-height: var(--kit-control-height);
     border-top: var(--kit-control-border-width) solid var(--kit-hairline);
   }
 
   .kit-reorder-list__content {
-    flex: 1 1 12rem;
+    flex: 1 1 9rem;
     min-width: 0;
     overflow-wrap: anywhere;
   }
 
+  /* One arrow over the other, each a target's size and drawn smaller within it, by the handle, so
+     the three read as one control. */
   .kit-reorder-list__moves {
     display: flex;
-    gap: var(--kit-space-xs);
-    margin-inline-start: auto;
+    flex: none;
+    flex-direction: column;
+    margin-inline-end: var(--kit-space-xs);
   }
 
   /* Cards side by side, as many as fit, each at least as wide as its three controls. An app sets
@@ -555,6 +649,7 @@ const last = computed(() => shown.value.length - 1)
   .kit-reorder-list--grid > .kit-reorder-list__row {
     display: grid;
     grid-template: 1fr auto / auto 1fr;
+    gap: var(--kit-space-xs);
     min-width: 0;
     border-top: 0;
   }
@@ -566,7 +661,8 @@ const last = computed(() => shown.value.length - 1)
   }
 
   .kit-reorder-list--grid > .kit-reorder-list__row > .kit-reorder-list__moves {
-    gap: 0;
+    flex-direction: row;
+    margin-inline: auto 0;
   }
 
   /* The handle takes the touch for itself: a finger on it drags the row and doesn't scroll. */

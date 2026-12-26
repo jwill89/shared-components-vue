@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-25
+
+### Added
+
+- KitReorderList's switch, "Arrow buttons", at the list's top right, shows and hides the arrow buttons by its rows' handles. `v-model:arrows` keeps the choice, `switch-text` names the switch, and `hide-switch` leaves it out where a page draws one for several lists. A `hint` slot puts words on the same line.
+
+### Changed
+
+- KitReorderList's Up and Down buttons start hidden, for its switch to show; a list that should show them from the start sets `arrows`. Shown, they are arrow buttons drawn with an edge, one over the other beside the row's handle, where they were bare words at the row's far end that didn't look like buttons or say they were for the order. A grid's arrows take the same edge. `upText` and `downText` still put words in place of the arrows.
+- KitReorderList's list sits in a frame with the switch over it. The list still takes the class and attributes an app gives.
+- KitReorderList's handle says how it moves its row when it is pointed at.
+- KitIconButton has an edge unless its `variant` says otherwise, as KitButton does; it was `quiet`, an icon with neither an edge nor a fill, which didn't look like something to press. One that should stay bare sets `variant="plain"`.
+- The kit's own buttons that do something have an edge too: KitMenu's trigger, KitAccordion's "Open all" and "Close all", KitLightbox's bar, a toast's action, KitFileField's Remove, KitPasskeyList's Rename and Remove, KitDataTable's column widths, KitTagInput's suggestions, KitSaveBar's Discard, KitColorField's clear button, and what removes a part in the editors. KitDiscordEmbedEditor's button that clears the footer's time stands beside the date, not level with the hint under it. Marks inside something with its own edge stay bare: a field's or a chip's own button, the cross in a dialog's, drawer's or toast's corner, and the Markdown editor's tools.
+- A small KitIconButton is drawn as wide as it is pressed, 44 px, so a row of them is spaced as buttons with words are; it was drawn 30 px wide, with 14 px more between two.
+
 ## [0.30.1] - 2026-12-25
 
 ### Changed
@@ -587,7 +602,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.30.1...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.31.0...HEAD
+[0.31.0]: https://github.com/jwill89/shared-components-vue/compare/v0.30.1...v0.31.0
 [0.30.1]: https://github.com/jwill89/shared-components-vue/compare/v0.30.0...v0.30.1
 [0.30.0]: https://github.com/jwill89/shared-components-vue/compare/v0.29.2...v0.30.0
 [0.29.2]: https://github.com/jwill89/shared-components-vue/compare/v0.29.1...v0.29.2

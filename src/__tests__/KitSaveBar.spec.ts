@@ -51,7 +51,7 @@ describe('KitSaveBar', () => {
     expect(await axeFindings(wrapper)).toEqual([])
 
     await wrapper.get('button.kit-button--primary').trigger('click')
-    await wrapper.get('button.kit-button--quiet').trigger('click')
+    await wrapper.get('button.kit-button--secondary').trigger('click')
     expect(wrapper.emitted('save')).toHaveLength(1)
     expect(wrapper.emitted('discard')).toHaveLength(1)
   })
