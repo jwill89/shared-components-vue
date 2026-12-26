@@ -23,7 +23,7 @@ tasks:
       - npm run dev
 
   build:
-    desc: Build the package into dist/ - one ES module, its type declarations and one stylesheet
+    desc: Build the package into dist/ - an ES module for each source module, their type declarations and one stylesheet
     cmds:
       - npm run build
 

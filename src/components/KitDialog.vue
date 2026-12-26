@@ -288,24 +288,26 @@ function onOpenAutoFocus(event: Event): void {
     background: var(--kit-scrim);
   }
 
+  /* Centered by its margins, not by a transform of half its size: that puts a dialog an odd
+     number of pixels high or wide halfway between two, which blurs its edges and all it holds. */
   .kit-dialog {
     box-sizing: border-box;
     position: fixed;
-    top: 50%;
-    left: 50%;
+    inset: 0;
     z-index: var(--kit-layer-dialog);
     display: flex;
     flex-direction: column;
     gap: var(--kit-space-md);
     width: min(calc(100% - 2 * var(--kit-space-md)), var(--kit-width-dialog));
+    height: fit-content;
     max-height: calc(100% - 2 * var(--kit-space-md));
+    margin: auto;
     padding: var(--kit-space-lg);
     border: var(--kit-control-border-width) solid var(--kit-control-border);
     border-radius: var(--kit-radius-md);
     background: var(--kit-surface-raised);
     color: var(--kit-text);
     box-shadow: var(--kit-shadow-overlay);
-    transform: translate(-50%, -50%);
   }
 
   /* A question asked from inside a dialog opens over it. Dialogs share one layer, where the one

@@ -3,13 +3,17 @@ import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import { vitestDefaults } from './shared/test/web/vitest.js'
 
-// The package build (`npm run build`): Vite's library mode bundles src/bundle.ts (the exports
-// and the tokens) into one ES module and every style, the tokens' and the components', into one
-// stylesheet that an app imports once. Vue, Reka UI, the date library Reka and the date picker
-// share, and TanStack Table stay imports, so an app's copy of each is the one that runs. src/tokens/contrast.ts is a
-// second entry, `/contrast`, which an app's tests import to measure the kit's color pairs in its
-// own colors; it imports nothing, so it shares no code with the first. vue-tsc writes the type declarations after it, from the two entries'
-// sources (tsconfig.build.json).
+// The package build (`npm run build`): Vite's library mode writes an ES module for each source
+// module, and every style, the tokens' and the components', into one stylesheet that an app
+// imports once. An app's bundler can't split a file, so from one that held them all, every
+// component the app uses would go to each page that uses any; with a file each, a component goes
+// in the chunk that uses it.
+// index.js, from src/bundle.ts (the exports and the tokens), only re-exports them. Vue and the
+// package's dependencies stay imports, so an app's copy of each is the one that runs.
+// src/tokens/contrast.ts is a second entry, `/contrast`, which an app's tests import to measure
+// the kit's color pairs in its own colors; it imports nothing, so it shares no code with the
+// first. vue-tsc writes the type declarations after it, from the entries' sources
+// (tsconfig.build.json).
 //
 // Nothing is lowered or minified here: the app's own build does both for the browsers it
 // serves, in one pass with its own styles.
@@ -28,7 +32,6 @@ export default defineConfig({
         editor: fileURLToPath(new URL('./src/editor/index.ts', import.meta.url)),
       },
       formats: ['es'],
-      fileName: (_format, name) => `${name}.js`,
       cssFileName: 'style',
     },
     rolldownOptions: {
@@ -41,6 +44,7 @@ export default defineConfig({
         /^@tiptap\//,
         'marked',
       ],
+      output: { preserveModules: true, preserveModulesRoot: 'src', entryFileNames: '[name].js' },
     },
     sourcemap: true,
   },

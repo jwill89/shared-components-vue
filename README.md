@@ -9,7 +9,7 @@ The kit has the buttons, the spinner, the form field and its text, number, tag, 
 Install the package a release carries, by its URL. It is already built, so nothing builds or runs on install, and the lockfile pins its hash:
 
 ```bash
-npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.30.0/jwill89-shared-components-vue-0.30.0.tgz
+npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.30.1/jwill89-shared-components-vue-0.30.1.tgz
 ```
 
 To take a later release, install its file the same way.

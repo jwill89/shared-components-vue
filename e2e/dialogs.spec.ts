@@ -24,6 +24,34 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
 }
 
+test('a dialog sits in the middle of the screen, on whole pixels', async ({ page }) => {
+  // One of the two heights leaves half a pixel over and under it, whatever its own height, and
+  // one of the two widths beside it.
+  for (const [width, height] of [
+    [1280, 900],
+    [1281, 901],
+    [390, 844],
+    [391, 845],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Add a book' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add a book' })
+    await expect(dialog).toBeVisible()
+
+    const box = await dialog.boundingBox()
+    if (!box) {
+      throw new Error('the dialog has no box')
+    }
+    expect(Math.abs(box.x - (width - box.x - box.width))).toBeLessThanOrEqual(1)
+    expect(Math.abs(box.y - (height - box.y - box.height))).toBeLessThanOrEqual(1)
+    // The browser draws a box on whole pixels wherever its layout puts it, but not one a
+    // transform has moved by part of a pixel, whose one-pixel edges blur over two.
+    await expect(dialog).toHaveCSS('transform', 'none')
+    await expect(dialog).toHaveCSS('translate', 'none')
+  }
+})
+
 test('a question asked from inside a dialog opens over it, and is answered there', async ({
   page,
 }) => {
