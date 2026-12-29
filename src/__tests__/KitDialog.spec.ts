@@ -9,7 +9,7 @@ import KitSegmentedControl from '../components/KitSegmentedControl.vue'
 import KitSelect from '../components/KitSelect.vue'
 import KitSwitch from '../components/KitSwitch.vue'
 import KitTextarea from '../components/KitTextarea.vue'
-import { axeFindings, kept, unmountKept } from './helpers'
+import { axeFindings, keyHeard, kept, unmountKept } from './helpers'
 
 afterEach(unmountKept)
 
@@ -121,6 +121,15 @@ describe('KitDialog', () => {
     dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await settle()
     expect(open.value).toBe(false)
+  })
+
+  it('cancels the Escape it closes on, so a page’s own handler can pass it over', async () => {
+    page({})
+    button('Open').click()
+    await settle()
+    expect(keyHeard(dialog(), 'Escape')).toEqual([{ key: 'Escape', cancelled: true }])
+    await settle()
+    expect(keyHeard(document.body, 'Escape')).toEqual([{ key: 'Escape', cancelled: false }])
   })
 
   it('closes on a press outside it, unless it is a form', async () => {

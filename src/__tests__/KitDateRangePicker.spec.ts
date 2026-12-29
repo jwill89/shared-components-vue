@@ -153,6 +153,22 @@ describe('KitDateRangePicker', () => {
     expect(wrapper.find('.kit-date-field__zone').exists()).toBe(false)
   })
 
+  it('takes the month’s last day for one it doesn’t have, once focus leaves', async () => {
+    const { wrapper, state } = range('2026-10-02', '2026-10-31')
+    await nextTick()
+    const month = wrapper.findAll('[aria-label="To"] .kit-date-field__part')[1]?.element
+    for (const key of ['1', '1']) {
+      month?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+      await nextTick()
+    }
+    // There is no 31 November, so the day stays as typed and there is no end yet.
+    expect(words(wrapper.element).slice(3)).toEqual(['31', '11', '2026'])
+    expect(state).toEqual({ start: '2026-10-02', end: '' })
+    month?.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    await nextTick()
+    expect(state).toEqual({ start: '2026-10-02', end: '2026-11-30' })
+  })
+
   it('lets Escape in a part through uncancelled, so a dialog around it closes', async () => {
     const { wrapper } = range('2026-12-01', '2026-12-09')
     await nextTick()

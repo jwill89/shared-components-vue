@@ -293,6 +293,30 @@ describe('KitDatePicker', () => {
     expect(state.value).toBe('2027-03-24T10:00:00Z')
   })
 
+  it('keeps a day its month doesn’t have as typed, for the month typed next', async () => {
+    const { wrapper, state } = picker('2026-11-20')
+    await nextTick()
+    await type(wrapper.element, ['31'])
+    expect(parts(wrapper.element)).toEqual(['31', '11', '2026'])
+    // There is no 31 November, so there is no date yet.
+    expect(state.value).toBe('')
+    await type(wrapper.element, ['12'], 1)
+    expect(state.value).toBe('2026-12-31')
+  })
+
+  it('takes the month’s last day for one it doesn’t have, once focus leaves', async () => {
+    const { wrapper, state } = picker('2026-10-31')
+    await nextTick()
+    await type(wrapper.element, ['11'], 1)
+    expect(state.value).toBe('')
+    wrapper
+      .findAll('.kit-date-field__part')[1]
+      ?.element.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    await nextTick()
+    expect(state.value).toBe('2026-11-30')
+    expect(parts(wrapper.element)).toEqual(['30', '11', '2026'])
+  })
+
   it('lets Escape in a part through uncancelled, so a dialog around it closes', async () => {
     const { wrapper } = picker('2026-11-20')
     await nextTick()

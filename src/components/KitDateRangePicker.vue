@@ -8,7 +8,7 @@
 // It takes days only: a start and an end with their times are two KitDatePickers with `time`,
 // the end's `min` the start, since two moments side by side don't sit in one box tidily.
 // A screen reader hears the calendar as `calendarLabel` and the month shown ("Calendar, June
-// 2026"). Escape in a part closes a dialog around it (`passEscape`).
+// 2026"). Escape in a part closes a dialog around it.
 import { computed } from 'vue'
 import type { DateRange } from 'reka-ui'
 import type { DateValue } from '@internationalized/date'
@@ -32,7 +32,7 @@ import {
   DateRangePickerTrigger,
 } from 'reka-ui'
 import KitGlyph from './KitGlyph.vue'
-import { localLocale, partAttrs, partText, passEscape, readDay, writeDay } from './dates'
+import { localLocale, partAttrs, partText, readDay, writeDay } from './dates'
 
 const props = withDefaults(
   defineProps<{
@@ -124,7 +124,6 @@ const ends = computed(() => [
       :class="{ 'is-invalid': invalid }"
       :aria-labelledby="labelledBy"
       :aria-describedby="describedBy"
-      @keydown.capture="passEscape"
     >
       <span class="kit-date-field__parts">
         <!-- The dash ends the first group, so it wraps with the first date, never alone. -->

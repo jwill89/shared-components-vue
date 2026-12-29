@@ -9,7 +9,7 @@ The kit has the buttons, the spinner, the form field and its text, number, tag, 
 Install the package a release carries, by its URL. It is already built, so nothing builds or runs on install, and the lockfile pins its hash:
 
 ```bash
-npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.31.0/jwill89-shared-components-vue-0.31.0.tgz
+npm install https://github.com/jwill89/shared-components-vue/releases/download/v0.32.0/jwill89-shared-components-vue-0.32.0.tgz
 ```
 
 To take a later release, install its file the same way.
@@ -514,7 +514,7 @@ The rest is asked for, and a table that asks for none of it is drawn as before:
 
 ### Tooltips, covers and pictures
 
-`KitTooltip` puts a short note on the one control in its slot, shown on hover and on focus and gone on Escape. It adds to the control's name and never stands in for it, so an icon-only control still takes its own `label`. Every tooltip needs Reka's `TooltipProvider`, mounted once at the app's root around everything else; without it, a tooltip breaks the whole part of the page it sits in.
+`KitTooltip` puts a short note on the one control in its slot, shown on hover and on focus and gone on Escape. It adds to the control's name and never stands in for it, so an icon-only control still takes its own `label`. Every tooltip needs Reka's `TooltipProvider`, mounted once at the app's root around everything else; without it, a tooltip breaks the whole part of the page it sits in. The app takes it from `reka-ui` at the version the kit pins, since a provider from another version is one the kit's tooltips can't find.
 
 ```vue
 <KitTooltip text="Copies the link to this shelf">

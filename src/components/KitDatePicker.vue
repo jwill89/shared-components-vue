@@ -10,7 +10,7 @@
 // The calendar opens from the button at the field's end, the arrow keys move through its days,
 // and its weeks start on the locale's first day. It is drawn beside the field, as a tooltip is,
 // and its icons come from the slots. A screen reader hears the calendar as `calendarLabel` and
-// the month shown ("Calendar, June 2026"). Escape in a part closes a dialog around it (`passEscape`).
+// the month shown ("Calendar, June 2026"). Escape in a part closes a dialog around it.
 import { computed, shallowRef, useId, watch } from 'vue'
 import type { DateValue } from '@internationalized/date'
 import {
@@ -39,7 +39,6 @@ import {
   midnight,
   partAttrs,
   partText,
-  passEscape,
   readDay,
   readMoment,
   writeDay,
@@ -161,7 +160,6 @@ const described = computed(
       :class="{ 'is-invalid': invalid }"
       :aria-labelledby="labelledBy"
       :aria-describedby="described"
-      @keydown.capture="passEscape"
     >
       <span class="kit-date-field__parts">
         <template v-for="(segment, at) in segments" :key="`${segment.part}-${String(at)}`">

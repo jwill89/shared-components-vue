@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-28
+
+### Changed
+
+- Reka UI is 2.13.1, still pinned to one version. An app that depends on `reka-ui` itself, for its `TooltipProvider` say, moves to 2.13.1 together with this release: on another version npm installs two copies, and the kit's tooltips fail, as they can't find a provider that comes from the other copy.
+- KitDatePicker and KitDateRangePicker keep a typed day its month doesn't have, such as 31 November, as it is typed, for the month or year to be typed next. The model is `''` until then, and once focus leaves the field it takes the month's last day. Such a day was changed at once: 31 typed over a day in November came out as 1.
+- The Escape that closes a dialog, drawer, menu, popover, tooltip or open list is cancelled as it closes it. A page's own Escape handler on the window that leaves a cancelled key alone (`event.defaultPrevented`) no longer runs for it too.
+
+### Fixed
+
+- Focus going back to the button that opened a dialog, drawer, menu or popover no longer scrolls the page to it.
+- A browser's shortcut, such as Ctrl+C or Ctrl+R, works from a part of a date or time, which had swallowed it.
+- Backspace in the hour of KitTimeField, or of KitDatePicker with `time`, takes a digit off the hour shown on a 12-hour clock. It took it off the 24-hour one, so 3 PM became 1.
+- KitTabs opens a tab clicked with no press before it, as some assistive technology does.
+
 ## [0.31.0] - 2026-12-25
 
 ### Added
@@ -602,7 +617,8 @@ The first release: the jobs the apps repeat most, and the pieces the rest build 
 - `confirm()`, which asks through the app's one KitConfirmHost and resolves to the answer, one question at a time. It refuses to ask while no host is mounted, rather than waiting for an answer that can't come.
 - Toasts, raised with `useToast()` and shown by the app's one KitToastHost: success, error, warning and info, at the screen's top edge and above any dialog, each for a few seconds and held while hovered or focused. A screen reader hears each one, errors and warnings at once, including while a dialog is open. A press on a toast leaves an open dialog open.
 
-[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.31.0...HEAD
+[Unreleased]: https://github.com/jwill89/shared-components-vue/compare/v0.32.0...HEAD
+[0.32.0]: https://github.com/jwill89/shared-components-vue/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/jwill89/shared-components-vue/compare/v0.30.1...v0.31.0
 [0.30.1]: https://github.com/jwill89/shared-components-vue/compare/v0.30.0...v0.30.1
 [0.30.0]: https://github.com/jwill89/shared-components-vue/compare/v0.29.2...v0.30.0

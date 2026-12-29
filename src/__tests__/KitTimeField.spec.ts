@@ -65,6 +65,28 @@ describe('KitTimeField', () => {
     expect(parts(wrapper.element)[1]?.getAttribute('aria-valuetext')).toBe('30')
   })
 
+  it('writes noon and midnight as 12 on a 12-hour clock, as they are read', async () => {
+    const { wrapper, state } = clock('12:30', { hourCycle: 12 })
+    await nextTick()
+    const shown = (): string[] => parts(wrapper.element).map((part) => part.textContent.trim())
+    expect(shown()).toEqual(['12', '30', 'PM'])
+    expect(parts(wrapper.element)[0]?.getAttribute('aria-valuetext')).toBe('12 PM')
+    state.value = '00:30'
+    await nextTick()
+    expect(shown()).toEqual(['12', '30', 'AM'])
+    expect(parts(wrapper.element)[0]?.getAttribute('aria-valuetext')).toBe('12 AM')
+  })
+
+  it('takes the last digit off the hour it shows on a 12-hour clock', async () => {
+    const { wrapper, state } = clock('15:30', { hourCycle: 12 })
+    await nextTick()
+    press(parts(wrapper.element)[0], 'Backspace')
+    await nextTick()
+    // 3 PM has one digit to take off, though the time holds it as 15.
+    expect(parts(wrapper.element)[0]?.hasAttribute('data-placeholder')).toBe(true)
+    expect(state.value).toBe('')
+  })
+
   it('writes nothing once a part is cleared, and takes the browser’s locale by default', async () => {
     const { wrapper, state } = clock('20:30', { locale: undefined })
     await nextTick()
